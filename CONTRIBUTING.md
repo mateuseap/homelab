@@ -21,7 +21,7 @@ production and `develop` is the staging line.
    git checkout develop && git pull
    git checkout -b feat/<short-name>   # or fix/, docs/, chore/
    ```
-2. Make the change. Keep manifests small and one concern per file (match the existing `apps/` and `platform/` layout). Set resource `requests` and `limits` on every container; the node is 1 vCPU / 4 GB.
+2. Make the change. Keep manifests small and one concern per file (match the existing `apps/` and `platform/` layout). Set resource `requests` and `limits` on every container; the node is 2 vCPU / 8 GB.
 3. Validate locally where possible:
    ```bash
    kubectl apply --dry-run=client -f <changed-file>   # schema sanity

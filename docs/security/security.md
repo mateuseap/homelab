@@ -1,6 +1,6 @@
 # Security
 
-This is a single-node homelab on a public VPS (1 vCPU / 4 GB, 179.197.71.43) with a public git repo. The security model follows from those two facts: secrets must be safe to commit, traffic must be encrypted end to end at the edge, and internal surfaces must not be exposed publicly. This document describes the model, the host hardening already applied, and the honest tradeoffs of running on one node.
+This is a single-node homelab on a public VPS (2 vCPU / 8 GB, 179.197.71.43) with a public git repo. The security model follows from those two facts: secrets must be safe to commit, traffic must be encrypted end to end at the edge, and internal surfaces must not be exposed publicly. This document describes the model, the host hardening already applied, and the honest tradeoffs of running on one node.
 
 ## Secrets: the sealed-secrets model
 
@@ -90,7 +90,7 @@ The High Sierra MacBook cannot run a maintained WireGuard client, so it uses SSH
 
 On a single-NIC VPS the node IP equals the public IP, so the kubelet (10250) and the k3s API (6443) are reachable from the internet. Both are authenticated and return `401` without credentials, so this is a low-severity exposure, not an open door. Host-level blocking is risky here because the same interface carries the control plane, so blocking it wrong can lock out the cluster.
 
-The recommended defense in depth is a **provider-level firewall** (the cloud panel), restricting 6443 and 10250 to known admin IPs while leaving 80, 443, and the LiveKit media ports open. This is the one meaningful hardening step left that does not risk the control plane, and it is the honest cost of running Kubernetes on one public node rather than a private control plane. There is no HA and no network policy engine beyond namespace isolation; both are conscious tradeoffs for a 1 vCPU homelab.
+The recommended defense in depth is a **provider-level firewall** (the cloud panel), restricting 6443 and 10250 to known admin IPs while leaving 80, 443, and the LiveKit media ports open. This is the one meaningful hardening step left that does not risk the control plane, and it is the honest cost of running Kubernetes on one public node rather than a private control plane. There is no HA and no network policy engine beyond namespace isolation; both are conscious tradeoffs for a 2 vCPU homelab.
 
 ## TCC site: app-level login
 

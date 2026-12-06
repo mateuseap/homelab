@@ -15,7 +15,7 @@ A typical web app has:
 - **`ingress.yaml`**: the public route (see step 4).
 - Stateful pieces as needed: a StatefulSet with `volumeClaimTemplates` for databases (see `apps/chesskernel/postgres.yaml`), a Deployment with `strategy: Recreate` and a single PVC for single-writer caches (see `apps/chesskernel/redis.yaml`).
 
-Set resource `requests` and `limits` on every container. The node is 1 vCPU / 4 GB and CPU is the scarce resource; unbounded pods starve everything else. Copy the sizing in the existing apps as a baseline.
+Set resource `requests` and `limits` on every container. The node is 2 vCPU / 8 GB and CPU is the scarce resource; unbounded pods starve everything else. Copy the sizing in the existing apps as a baseline.
 
 First-party images are pulled from GHCR as `ghcr.io/mateuseap/<name>-<component>:latest` with `imagePullPolicy: Always`. CI in each app repo builds and pushes `:latest` on merge. Third-party services may use their upstream registry, as 9Router does with `decolua/9router:latest`. Roll out the affected Deployment with `kubectl rollout restart` (see [Upgrading](#upgrading-components)).
 

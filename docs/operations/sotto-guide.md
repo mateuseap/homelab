@@ -29,7 +29,7 @@ Nothing is recorded or stored. Refreshing the page loses the transcript.
 | `server` | `ghcr.io/mateuseap/sotto-server` | 50m | 120-300Mi | holds the WebSocket + Deepgram streams |
 
 **Session cap: `MAX_SESSIONS=5`.** Each open session is one live Deepgram
-stream, i.e. real money and one held connection on a 1 vCPU node. The 6th
+stream, i.e. real money and one held connection on a 2 vCPU node. The 6th
 concurrent session gets rejected, not queued. This is the actual capacity
 ceiling, not the auth gate, which only keeps strangers out.
 
