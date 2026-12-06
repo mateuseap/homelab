@@ -57,7 +57,7 @@ flowchart LR
 | `tcc.lab.mateuseap.com` | TCC site (thesis PDF, slides, notebooks) | `tcc-tls`; app-level bcrypt login, same model as Sotto; `noindex` headers |
 | `capoaberto.com.br`, `www.capoaberto.com.br`, `capoaberto.lab.mateuseap.com` | Capo Aberto web and API | Own A records for the `.com.br` hosts; `/api` stripped by a Traefik Middleware |
 | `staging.capoaberto.com.br` | Capo Aberto staging | Separate Ingress per host; `noindex` header Middleware |
-| `originlabsbr.com`, `originlabsbr.com.br`, `originlabs.lab.mateuseap.com` | Origin Labs landing | Own A records for the company domains |
+| `originlabs.lab.mateuseap.com` | Origin Labs landing | `originlabs-landing-tls` |
 | `9router.lab.mateuseap.com` | Authenticated 9Router AI gateway | `9router-tls`; API key required; OAuth tokens and issued API keys stored on its PVC |
 
 ### Why ChessKernel has two Ingress objects
