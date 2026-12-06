@@ -26,6 +26,14 @@ harden_host() {
     grep -q '^vm.swappiness' /etc/sysctl.conf || echo 'vm.swappiness=10' >> /etc/sysctl.conf
   fi
 
+  # k3s, containerd, and kubelet watchers exhaust the Ubuntu default of 128
+  # inotify instances per user, which left systemd-udevd unable to start.
+  cat > /etc/sysctl.d/60-k3s-inotify.conf <<'EOF'
+fs.inotify.max_user_instances=8192
+fs.inotify.max_user_watches=524288
+EOF
+  sysctl -q -p /etc/sysctl.d/60-k3s-inotify.conf
+
   # fail2ban plus persistent iptables tooling.
   if ! command -v fail2ban-client >/dev/null 2>&1 || ! command -v netfilter-persistent >/dev/null 2>&1; then
     log "Installing fail2ban and iptables-persistent..."
