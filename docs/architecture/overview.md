@@ -1,6 +1,6 @@
 # Platform Overview
 
-This homelab is one VPS (1 vCPU, 4 GB, 179.197.71.43) running single-node k3s, declared entirely in this git repo. ArgoCD watches the repo and makes the cluster match it. Eight user-facing applications are self-hosted on top: ChessKernel, PixelHub, Mixtape, Sotto, 9Router, TCC, Capo Aberto (production and staging), and Origin Labs Landing. ArgoCD, Traefik, cert-manager, sealed-secrets, Prometheus, Grafana, exporters, data stores, and backup jobs are supporting infrastructure. HomeLab Landing is an externally hosted public showcase, not one of the self-hosted applications.
+This homelab is one VPS (1 vCPU, 4 GB, 179.197.71.43) running single-node k3s, declared entirely in this git repo. ArgoCD watches the repo and makes the cluster match it. Fourteen applications are self-hosted on top: ChessKernel, PixelHub, Mixtape, Gabarito, Sotto, 9Router, TCC, Capo Aberto (production and staging), Origin Labs Landing, Bichos, Testemunha, the Featherweight Java presentation, and HomeLab Landing. ArgoCD, Traefik, cert-manager, sealed-secrets, Prometheus, Grafana, exporters, data stores, and backup jobs are supporting infrastructure.
 
 For the decisions behind this design, see the [ADRs](../adr/). For the original design note, see [docs/specs](../specs/). For step-by-step operations, see the [runbook](../RUNBOOK.md).
 
@@ -104,15 +104,13 @@ Adding a project is one folder in `apps/` and one Application in `argocd/`, then
 
 ## Traffic path
 
-Cluster hostnames resolve to the node through the `*.lab.mateuseap.com` wildcard record, plus ChessKernel's own domain. Traefik terminates TLS once and routes by `Host` header to the right backend Service. WebSocket (`wss`) rides the same path. The one exception is LiveKit's WebRTC media, which cannot go through Traefik because it is UDP. HomeLab Landing is externally hosted and does not use this cluster traffic path.
+Cluster hostnames resolve to the node through the `*.lab.mateuseap.com` wildcard record, plus ChessKernel's own domain. Traefik terminates TLS once and routes by `Host` header to the right backend Service. WebSocket (`wss`) rides the same path. The one exception is LiveKit's WebRTC media, which cannot go through Traefik because it is UDP. HomeLab Landing is served by the same path at `homelab.mateuseap.com`, a direct subdomain with its own A record.
 
 ```mermaid
 flowchart LR
     User["Browser"]
-    Landing["HomeLab Landing<br/>externally hosted"]
 
     User -- "HTTPS / WSS :443<br/>Host header" --> Traefik["Traefik<br/>(TLS + host routing)"]
-    User --> Landing
 
     Traefik -- "chesskernel.com<br/>chesskernel.lab" --> CClient["chesskernel client"]
     Traefik -- "pixelhub.lab" --> PClient["pixelhub client"]
@@ -122,6 +120,7 @@ flowchart LR
     Traefik -- "argo.lab" --> Argo["argocd-server"]
     Traefik -- "grafana.lab" --> Graf["grafana"]
     Traefik -- "livekit.lab (wss signaling)" --> LK["livekit :7880"]
+    Traefik -- "homelab" --> Landing["landing"]
 
     CClient -- "/api, /socket.io" --> CServer["server :3001"]
     PClient -- "/colyseus" --> PServer["server :2567"]
