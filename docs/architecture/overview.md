@@ -1,6 +1,6 @@
 # Platform Overview
 
-This homelab is one VPS (1 vCPU, 4 GB, 179.197.71.43) running single-node k3s, declared entirely in this git repo. ArgoCD watches the repo and makes the cluster match it. Fourteen applications are self-hosted on top: ChessKernel, PixelHub, Mixtape, Gabarito, Sotto, 9Router, TCC, Capo Aberto (production and staging), Origin Labs Landing, Bichos, Testemunha, the Featherweight Java presentation, and HomeLab Landing. ArgoCD, Traefik, cert-manager, sealed-secrets, Prometheus, Grafana, exporters, data stores, and backup jobs are supporting infrastructure.
+This homelab is one VPS (2 vCPU, 8 GB, 179.197.71.43) running single-node k3s, declared entirely in this git repo. ArgoCD watches the repo and makes the cluster match it. Fourteen applications are self-hosted on top: ChessKernel, PixelHub, Mixtape, Gabarito, Sotto, 9Router, TCC, Capo Aberto (production and staging), Origin Labs Landing, Bichos, Testemunha, the Featherweight Java presentation, and HomeLab Landing. ArgoCD, Traefik, cert-manager, sealed-secrets, Prometheus, Grafana, exporters, data stores, and backup jobs are supporting infrastructure.
 
 For the decisions behind this design, see the [ADRs](../adr/). For the original design note, see [docs/specs](../specs/). For step-by-step operations, see the [runbook](../RUNBOOK.md).
 
@@ -8,7 +8,7 @@ For the decisions behind this design, see the [ADRs](../adr/). For the original 
 
 ```mermaid
 graph TB
-    subgraph Node["k3s node (1 vCPU / 4 GB VPS)"]
+    subgraph Node["k3s node (2 vCPU / 8 GB VPS)"]
         Traefik["Traefik<br/>(bundled ingress, TLS termination)"]
 
         subgraph argocd["ns: argocd"]

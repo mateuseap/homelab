@@ -24,7 +24,7 @@ Hand-configured servers rot: undocumented tweaks pile up, migrations become arch
 
 ## What runs on it
 
-Fourteen applications are self-hosted on the 1 vCPU / 4 GB VPS, one folder each under [`apps/`](apps/) and one Application each under [`argocd/`](argocd/). Capo Aberto counts production and staging as two.
+Fourteen applications are self-hosted on the 2 vCPU / 8 GB VPS, one folder each under [`apps/`](apps/) and one Application each under [`argocd/`](argocd/). Capo Aberto counts production and staging as two.
 
 | App | Purpose |
 |-----|---------|
@@ -66,7 +66,7 @@ The host is hardened by `bootstrap/install.sh`: 2 GB swap, fail2ban, key-only SS
 ```mermaid
 flowchart TB
     gh["GitHub: mateuseap/homelab<br/>(source of truth)"]
-    subgraph node["k3s node (1 vCPU / 4 GB VPS)"]
+    subgraph node["k3s node (2 vCPU / 8 GB VPS)"]
         argo["ArgoCD<br/>watches the repo, applies manifests"]
         traefik["Traefik ingress<br/>TLS termination, host routing"]
         cm["cert-manager<br/>Let's Encrypt certificates"]
