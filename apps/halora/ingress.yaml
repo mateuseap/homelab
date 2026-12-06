@@ -1,0 +1,22 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: halora-site
+  namespace: halora
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: designsystem.lab.mateuseap.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: halora-site
+                port: { number: 80 }
+  tls:
+    - hosts: [designsystem.lab.mateuseap.com]
+      secretName: halora-site-tls
