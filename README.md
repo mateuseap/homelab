@@ -36,7 +36,7 @@ Eight user-facing applications are self-hosted on the 1 vCPU / 4 GB VPS:
 | 🎓 **TCC** | Private site for my undergraduate thesis: PDF, meeting slides, and executed notebooks behind an app-level login (`tcc.lab.mateuseap.com`) |
 | 🧭 **9Router** | Self-hosted AI gateway providing authenticated rate-limit fallback for Claude Code (`9router.lab.mateuseap.com`) |
 | 🎪 **Capo Aberto** | Production web app and API at [capoaberto.com.br](https://capoaberto.com.br), with a separate staging environment at `staging.capoaberto.com.br` |
-| 🏢 **Origin Labs Landing** | Company landing page at [originlabsbr.com](https://originlabsbr.com) |
+| 🏢 **Origin Labs Landing** | Company landing page (`originlabs.lab.mateuseap.com`) |
 
 Infrastructure services support those apps:
 

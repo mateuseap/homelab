@@ -17,9 +17,9 @@ spec:
       containers:
         - name: 9router
           # Third-party image on Docker Hub, not built by this user's own
-          # CI. Pin the multi-platform v0.5.112 image index so deploys are
+          # CI. Pin the multi-platform v0.5.128 image index so deploys are
           # reproducible and upgrades remain explicit and reviewable.
-          image: decolua/9router@sha256:fab111d99b23bde6c8944ca22982603ab0b09e917a0b1e4ce42a24b05753bec9
+          image: decolua/9router@sha256:1e9fd8d38d668f209ffccb9259a2548d6f456ac706f2139fe94ae222fd6eba21
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
