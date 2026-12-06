@@ -24,31 +24,40 @@ Hand-configured servers rot: undocumented tweaks pile up, migrations become arch
 
 ## What runs on it
 
-Eight user-facing applications are self-hosted on the 1 vCPU / 4 GB VPS:
+Fourteen applications are self-hosted on the 2 vCPU / 8 GB VPS, one folder each under [`apps/`](apps/) and one Application each under [`argocd/`](argocd/). Capo Aberto counts production and staging as two.
 
 | App | Purpose |
 |-----|---------|
-| ♟️ **[ChessKernel](https://github.com/mateuseap/chesskernel)** | Chess platform at [chesskernel.com](https://chesskernel.com) |
-| 👾 **[PixelHub](https://github.com/mateuseap/pixelhub)** | Gather-style 2D world with proximity chat and voice |
+| ♟ **[ChessKernel](https://github.com/mateuseap/chesskernel)** | Chess platform at [chesskernel.com](https://chesskernel.com), with Postgres and Redis |
+| 👾 **[PixelHub](https://github.com/mateuseap/pixelhub)** | Gather-style 2D world with proximity chat and voice through LiveKit (`pixelhub.lab.mateuseap.com`) |
 | 🎵 **[Mixtape](https://github.com/mateuseap/mixtape)** | Open library of interactive 3D sound equipment (MP3 player, CD player) |
 | ✅ **[Gabarito](https://github.com/mateuseap/gabarito)** | Practice exams in the real test format, starting with the ETE-PE 2027 selection |
 | 🎙 **Sotto** | Bilingual English/Portuguese live transcription with AI-generated summaries through 9Router (`sotto.lab.mateuseap.com`) |
-| 🎓 **TCC** | Private site for my undergraduate thesis: PDF, meeting slides, and executed notebooks behind an app-level login (`tcc.lab.mateuseap.com`) |
+| 🎓 **TCC** | Private site for my undergraduate thesis behind an app-level login (`tcc.lab.mateuseap.com`) |
 | 🧭 **9Router** | Self-hosted AI gateway providing authenticated rate-limit fallback for Claude Code (`9router.lab.mateuseap.com`) |
-| 🎪 **Capo Aberto** | Production web app and API at [capoaberto.com.br](https://capoaberto.com.br), with a separate staging environment at `staging.capoaberto.com.br` |
+| 🎪 **Capo Aberto** | Production web app and API at [capoaberto.com.br](https://capoaberto.com.br) |
+| 🎪 **Capo Aberto staging** | Separate staging environment at `staging.capoaberto.com.br` |
 | 🏢 **Origin Labs Landing** | Company landing page (`originlabs.lab.mateuseap.com`) |
+| 🐞 **Bichos** | Interactive presentation with a battle screen and a 6-minute tournament (`bichos.lab.mateuseap.com`) |
+| 🕵 **Testemunha** | Static interactive site from the media-interaction repository (`testemunha.lab.mateuseap.com`) |
+| ☕ **Featherweight Java presentation** | Seminar slides, a disposable static deployment (`fj.lab.mateuseap.com`) |
+| 🏗 **[HomeLab Landing](https://github.com/mateuseap/homelab-landing)** | This platform's public showcase at [homelab.mateuseap.com](https://homelab.mateuseap.com), redesigned and served by the cluster itself |
 
-Infrastructure services support those apps:
+Removed over time: Forja-Mundo was deleted, and Faz Aí was renamed Bichos.
+
+The platform layer is six more ArgoCD Applications, for 20 in total:
 
 | Service | Purpose |
 |---------|---------|
 | 🛰 **ArgoCD** | GitOps engine and live app dashboard (`argo.lab.mateuseap.com`) |
-| 📈 **Grafana + Prometheus** | Metrics, trimmed for a 1 vCPU node (`grafana.lab.mateuseap.com`) |
+| 📈 **Grafana + Prometheus** | kube-prometheus-stack with three dashboards: Homelab Overview and two for Capo Aberto (`grafana.lab.mateuseap.com`) |
+| 📜 **Loki + Alloy** | Container logs from the Capo Aberto, monitoring, logging and ArgoCD namespaces, 72 hours of retention |
 | 🔐 **cert-manager** | Automatic Let's Encrypt TLS for every cluster host |
 | 🗝 **sealed-secrets** | Encrypted secrets, safe in public git |
-| 💾 **Nightly backups** | `pg_dump` to Cloudflare R2, 14-day rotation |
+| 💾 **Nightly backups** | `pg_dump` at 03:00 UTC to Cloudflare R2 for the chesskernel and capoaberto_staging databases, 14-day rotation |
+| 🔌 **WireGuard hub** | Host-level remote access on UDP 51820, deployed by script because ArgoCD cannot manage host state |
 
-The externally hosted **[HomeLab Landing](https://github.com/mateuseap/homelab-landing)** is the public showcase. It is separate from the self-hosted applications and cluster infrastructure.
+The host is hardened by `bootstrap/install.sh`: 2 GB swap, fail2ban, key-only SSH, a firewalled node-exporter port, and raised inotify limits. The [runbook](docs/RUNBOOK.md) also records the journald recovery steps.
 
 ## Architecture at a glance
 
@@ -57,7 +66,7 @@ The externally hosted **[HomeLab Landing](https://github.com/mateuseap/homelab-l
 ```mermaid
 flowchart TB
     gh["GitHub: mateuseap/homelab<br/>(source of truth)"]
-    subgraph node["k3s node (1 vCPU / 4 GB VPS)"]
+    subgraph node["k3s node (2 vCPU / 8 GB VPS)"]
         argo["ArgoCD<br/>watches the repo, applies manifests"]
         traefik["Traefik ingress<br/>TLS termination, host routing"]
         cm["cert-manager<br/>Let's Encrypt certificates"]
@@ -159,8 +168,9 @@ Point `*.lab.yourdomain.com` at the machine, seal your secrets, restore the late
 | Kubernetes | k3s (single node, Traefik, local-path storage) |
 | GitOps | ArgoCD v3.4.5 (app-of-apps, sync waves, auto prune + self-heal) |
 | TLS | cert-manager v1.15.3 + Let's Encrypt HTTP-01 |
-| Secrets | sealed-secrets |
 | Monitoring | kube-prometheus-stack 62.7.0 (5-day retention, alertmanager off) |
+| Logging | Loki 6.16.0 (single binary, 72h retention) + Alloy 0.12.5 |
+| Secrets | sealed-secrets chart 2.19.1 |
 | Backups | CronJob `pg_dump` to Cloudflare R2 (S3-compatible) |
 | Registry | GHCR, images built by GitHub Actions in each app repo |
 
@@ -170,7 +180,7 @@ Point `*.lab.yourdomain.com` at the machine, seal your secrets, restore the late
 |------|------|
 | [`bootstrap/`](bootstrap/) | `install.sh`: fresh VPS to full platform, idempotent and upgrade-safe |
 | [`argocd/`](argocd/) | One Application manifest per deployed unit (app-of-apps) |
-| [`platform/`](platform/) | Cluster plumbing: TLS issuer, monitoring values, ArgoCD ingress |
+| [`platform/`](platform/) | Cluster plumbing: TLS issuer, namespaces, dashboards, monitoring and logging values, ArgoCD ingress |
 | [`apps/`](apps/) | Per-project manifests |
 | [`docs/RUNBOOK.md`](docs/RUNBOOK.md) | Operate, migrate, restore, add projects |
 | [`docs/specs/`](docs/specs/) | Design decisions and their rationale |
@@ -189,7 +199,7 @@ Point `*.lab.yourdomain.com` at the machine, seal your secrets, restore the late
 | [Design Spec](docs/specs/) | Original platform design note and rationale |
 | [References](docs/references.md) | Curated study links for every technology in the stack |
 
-Monitoring uses one curated **Homelab Overview** dashboard with six sections (VPS, Kubernetes, ChessKernel, PixelHub, Sotto, 9Router). ChessKernel and PixelHub expose cluster-internal application `/metrics` through ServiceMonitors, LiveKit exposes its cluster-internal native metrics endpoint, and Kubernetes metrics provide resource and health panels for Sotto and 9Router.
+Monitoring ships three dashboards. The curated **Homelab Overview** has six sections (VPS, Kubernetes, ChessKernel, PixelHub, Sotto, 9Router). ChessKernel and PixelHub expose cluster-internal application `/metrics` through ServiceMonitors, LiveKit exposes its cluster-internal native metrics endpoint, and Kubernetes metrics provide resource and health panels for Sotto and 9Router.
 
 ## Contributing
 

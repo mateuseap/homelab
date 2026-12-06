@@ -176,7 +176,7 @@ Full preflight, backup, client setup, WayVNC tunnel, diagnosis, and recovery pro
 | App red in ArgoCD | `kubectl -n <ns> describe pod ...`, usually missing sealed secret |
 | No TLS cert | `kubectl describe certificate -A`, DNS must already resolve for HTTP-01 |
 | Node pressure | Grafana, the VPS section of the Homelab Overview dashboard; CPU throttling shows here first |
-| ArgoCD UI slow | It shares 1 vCPU with everything, normal during syncs |
+| ArgoCD UI slow | It shares 2 vCPUs with everything, normal during syncs |
 | Every site refuses 443, `kubectl` times out, `k3s` still "active" | `systemctl status systemd-journald`. An unattended upgrade that re-executes systemd can leave journald stopped, which blocks k3s on its log stream. Run `systemctl reset-failed`, start `systemd-journald.socket systemd-journald-dev-log.socket systemd-journald`, then `systemctl restart k3s` and check `systemctl --failed` |
 
 ## pixelhub voice (LiveKit)
