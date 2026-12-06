@@ -17,7 +17,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: originlabs-landing
-          image: ghcr.io/originlabsbr/originlabs-landing:2505343b7dfbf7e7fc8dbf656e33419d08185a15
+          image: ghcr.io/originlabsbr/originlabs-landing:47cf95c295fdcaee842f31e79644f8e3e09b87df
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
