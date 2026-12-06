@@ -128,3 +128,16 @@ metadata:
       browser. Public at gabarito.lab.mateuseap.com.
   labels:
     app.kubernetes.io/part-of: homelab
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: halora
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+    homelab.mateuseap.com/description: >-
+      Halora: the Origin Labs design system. Documentation site and versioned
+      CDN for the CSS and JS bundles, served by unprivileged nginx. Public at
+      designsystem.lab.mateuseap.com.
+  labels:
+    app.kubernetes.io/part-of: homelab

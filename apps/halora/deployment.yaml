@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: halora-site
+  namespace: halora
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: halora-site }
+  template:
+    metadata:
+      labels: { app: halora-site }
+    spec:
+      imagePullSecrets:
+        - name: ghcr-pull
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: halora-site
+          # Halora documentation site and versioned CDN, built by originlabsbr/halora CI.
+          image: ghcr.io/originlabsbr/halora-site:42aa7761580df6f3829e49b91f5679d3fa5fccbf
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          ports: [{ containerPort: 8080 }]
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 96Mi }
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            initialDelaySeconds: 20
+            periodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: halora-site
+  namespace: halora
+spec:
+  selector: { app: halora-site }
+  ports: [{ name: http, port: 80, targetPort: 8080 }]
