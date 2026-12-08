@@ -18,7 +18,7 @@ spec:
       containers:
         - name: halora-site
           # Halora documentation site and versioned CDN, built by originlabsbr/halora CI.
-          image: ghcr.io/originlabsbr/halora-site:6ee56fd96ec5f2c2d276ea4fd0a1b73ded50706e
+          image: ghcr.io/originlabsbr/halora-site:ea47e47e8626c6da2bfd6d8cf4996ebea3a88f0e
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
