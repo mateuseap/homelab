@@ -24,7 +24,7 @@ Hand-configured servers rot: undocumented tweaks pile up, migrations become arch
 
 ## What runs on it
 
-Fifteen applications are self-hosted on the 2 vCPU / 8 GB VPS, one folder each under [`apps/`](apps/) and one Application each under [`argocd/`](argocd/). Capo Aberto counts production and staging as two.
+Sixteen applications are self-hosted on the 2 vCPU / 8 GB VPS, one folder each under [`apps/`](apps/) and one Application each under [`argocd/`](argocd/). Capo Aberto counts production and staging as two.
 
 | App | Purpose |
 |-----|---------|
@@ -40,13 +40,14 @@ Fifteen applications are self-hosted on the 2 vCPU / 8 GB VPS, one folder each u
 | 🏢 **Origin Labs Landing** | Company landing page (`originlabs.lab.mateuseap.com`) |
 | 🎨 **[Halora](https://github.com/originlabsbr/halora)** | The Origin Labs design system: documentation and versioned CDN at [designsystem.lab.mateuseap.com](https://designsystem.lab.mateuseap.com). The portfolio, the blog, Gabarito, and the Origin Labs and HomeLab landings are built on it |
 | 🐞 **Bichos** | Interactive presentation with a battle screen and a 6-minute tournament (`bichos.lab.mateuseap.com`) |
+| ✏️ **Rabisco** | Classroom drawing game judged by a doodle classifier that runs on each phone (`rabisco.lab.mateuseap.com`) |
 | 🕵 **Testemunha** | Static interactive site from the media-interaction repository (`testemunha.lab.mateuseap.com`) |
 | ☕ **Featherweight Java presentation** | Seminar slides, a disposable static deployment (`fj.lab.mateuseap.com`) |
 | 🏗 **[HomeLab Landing](https://github.com/mateuseap/homelab-landing)** | This platform's public showcase at [homelab.mateuseap.com](https://homelab.mateuseap.com), redesigned and served by the cluster itself |
 
 Removed over time: Forja-Mundo was deleted, and Faz Aí was renamed Bichos.
 
-The platform layer is six more ArgoCD Applications, for 21 in total:
+The platform layer is six more ArgoCD Applications, for 22 in total:
 
 | Service | Purpose |
 |---------|---------|
