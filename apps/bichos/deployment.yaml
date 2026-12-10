@@ -24,10 +24,10 @@ spec:
           args:
             - |
               curl --fail --location --silent --show-error \
-                https://github.com/mateuseap/media-interaction/archive/6ca8b18ce69ae0177e188b5b770db2b9a4f0de65.tar.gz \
+                https://github.com/mateuseap/media-interaction/archive/566a398aa6a1d2253862a8ff2b9a2f77e45c6d29.tar.gz \
                 | tar -xz --strip-components=3 \
                     -C /site \
-                    media-interaction-6ca8b18ce69ae0177e188b5b770db2b9a4f0de65/movimento-3/bichos
+                    media-interaction-566a398aa6a1d2253862a8ff2b9a2f77e45c6d29/movimento-3/bichos
               test -f /site/index.html
           securityContext:
             allowPrivilegeEscalation: false
