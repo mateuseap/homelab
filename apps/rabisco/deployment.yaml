@@ -24,10 +24,10 @@ spec:
           args:
             - |
               curl --fail --location --silent --show-error \
-                https://github.com/mateuseap/media-interaction/archive/e9f70f8a0144be7b6afe7387b92ec542bfe938ed.tar.gz \
+                https://github.com/mateuseap/media-interaction/archive/dc364dc524d04cd4d59a7a630ea76afa070d4625.tar.gz \
                 | tar -xz --strip-components=3 \
                     -C /site \
-                    media-interaction-e9f70f8a0144be7b6afe7387b92ec542bfe938ed/movimento-3/rabisco
+                    media-interaction-dc364dc524d04cd4d59a7a630ea76afa070d4625/movimento-3/rabisco
               test -f /site/index.html
           securityContext:
             allowPrivilegeEscalation: false
