@@ -1,15 +1,15 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: fj-presentation
-  namespace: fj-presentation
+  name: compilers-showcase
+  namespace: compilers-showcase
 spec:
   replicas: 1
   selector:
-    matchLabels: { app: fj-presentation }
+    matchLabels: { app: compilers-showcase }
   template:
     metadata:
-      labels: { app: fj-presentation }
+      labels: { app: compilers-showcase }
     spec:
       securityContext:
         runAsNonRoot: true
@@ -18,18 +18,30 @@ spec:
         fsGroup: 101
         seccompProfile: { type: RuntimeDefault }
       initContainers:
-        - name: fetch-presentation
+        - name: fetch-presentations
           image: curlimages/curl:8.12.1
           command: [/bin/sh, -ec]
           args:
             - |
+              # Pinned revisions: bump a SHA to publish a new version of a deck.
+              FJ_SHA=1948df1c507e9cf071b4978a0f90fd7a1c02c3af
+              RP_SHA=a56fcd48061311b21207d02071e3cb3c48d880c6
+              mkdir -p /site/fj /site/rpython
               curl --fail --location --silent --show-error \
-                https://github.com/mateuseap/compilers/archive/1948df1c507e9cf071b4978a0f90fd7a1c02c3af.tar.gz \
-                | tar -xz --strip-components=3 \
-                    -C /site \
-                    compilers-1948df1c507e9cf071b4978a0f90fd7a1c02c3af/seminario-featherweight-java/apresentacao
+                "https://github.com/mateuseap/compilers/archive/$FJ_SHA.tar.gz" \
+                | tar -xz --strip-components=3 -C /site/fj \
+                    "compilers-$FJ_SHA/seminario-featherweight-java/apresentacao"
+              curl --fail --location --silent --show-error \
+                "https://github.com/mateuseap/r-python/archive/$RP_SHA.tar.gz" \
+                | tar -xz --strip-components=3 -C /site/rpython \
+                    "r-python-$RP_SHA/docs/presentation"
+              cp /landing/index.html /site/index.html
               test -f /site/index.html
-              test -f /site/assets/tapl-fig19-3.png
+              test -f /site/fj/index.html
+              test -f /site/fj/assets/tapl-fig19-3.png
+              test -f /site/rpython/index.html
+              test -f /site/rpython/type-checker.html
+              test -f /site/rpython/interpreter-tacl.html
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: { drop: [ALL] }
@@ -39,6 +51,7 @@ spec:
             limits: { memory: 32Mi }
           volumeMounts:
             - { name: site, mountPath: /site }
+            - { name: landing, mountPath: /landing, readOnly: true }
             - { name: tmp, mountPath: /tmp }
       containers:
         - name: nginx
@@ -66,6 +79,8 @@ spec:
             - { name: tmp, mountPath: /tmp }
       volumes:
         - { name: site, emptyDir: {} }
+        - name: landing
+          configMap: { name: compilers-showcase-landing }
         - { name: nginx-cache, emptyDir: {} }
         - { name: nginx-run, emptyDir: {} }
         - { name: tmp, emptyDir: {} }
