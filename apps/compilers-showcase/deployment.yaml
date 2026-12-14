@@ -25,7 +25,7 @@ spec:
             - |
               # Pinned revisions: bump a SHA to publish a new version of a deck.
               FJ_SHA=1948df1c507e9cf071b4978a0f90fd7a1c02c3af
-              RP_SHA=ee57451c56fae292b06dd8342e3c1a18ebb765b2
+              RP_SHA=bc03b07f2696aa58cc83e18d4c412da88cd8a7b0
               mkdir -p /site/fj /site/rpython /tmp/rp
               curl --fail --location --silent --show-error \
                 "https://github.com/mateuseap/compilers/archive/$FJ_SHA.tar.gz" \
