@@ -40,7 +40,7 @@ Sixteen applications are self-hosted on the 2 vCPU / 8 GB VPS, one folder each u
 | 🏢 **Origin Labs Landing** | Company landing page (`originlabs.lab.mateuseap.com`) |
 | 🎨 **[Halora](https://github.com/originlabsbr/halora)** | The Origin Labs design system: documentation and versioned CDN at [designsystem.lab.mateuseap.com](https://designsystem.lab.mateuseap.com). The portfolio, the blog, Gabarito, the Compilers showcase, and the Origin Labs and HomeLab landings are built on it |
 | 🐞 **Bichos** | Interactive presentation with a battle screen and a 6-minute tournament (`bichos.lab.mateuseap.com`) |
-| ✏️ **Rabisco** | Classroom drawing game judged by a doodle classifier that runs on each phone (`rabisco.lab.mateuseap.com`) |
+| ✏️ **Rabisco** | Drawing game for friends or the classroom, with phone-only rooms, round results and sounds, judged by a doodle classifier that runs on each phone (`rabisco.lab.mateuseap.com`) |
 | 🕵 **Testemunha** | Static interactive site from the media-interaction repository (`testemunha.lab.mateuseap.com`) |
 | ☕ **Compilers showcase** | CIN0150 Compiladores (CIn-UFPE, 2026.2) material built on Halora: the Featherweight Java seminar, the three R-Python class phases (parser, type checker, interpreter and TAC) and the R-Python technical documentation and presentation script rendered from the repository (`compilers.lab.mateuseap.com`) |
 | 🏗 **[HomeLab Landing](https://github.com/mateuseap/homelab-landing)** | This platform's public showcase at [homelab.mateuseap.com](https://homelab.mateuseap.com), redesigned and served by the cluster itself |
