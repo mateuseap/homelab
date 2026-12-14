@@ -25,18 +25,26 @@ spec:
             - |
               # Pinned revisions: bump a SHA to publish a new version of a deck.
               FJ_SHA=1948df1c507e9cf071b4978a0f90fd7a1c02c3af
-              RP_SHA=a56fcd48061311b21207d02071e3cb3c48d880c6
-              mkdir -p /site/fj /site/rpython
+              RP_SHA=ee57451c56fae292b06dd8342e3c1a18ebb765b2
+              mkdir -p /site/fj /site/rpython /tmp/rp
               curl --fail --location --silent --show-error \
                 "https://github.com/mateuseap/compilers/archive/$FJ_SHA.tar.gz" \
                 | tar -xz --strip-components=3 -C /site/fj \
                     "compilers-$FJ_SHA/seminario-featherweight-java/apresentacao"
-              curl --fail --location --silent --show-error \
-                "https://github.com/mateuseap/r-python/archive/$RP_SHA.tar.gz" \
-                | tar -xz --strip-components=3 -C /site/rpython \
-                    "r-python-$RP_SHA/docs/presentation"
+              curl --fail --location --silent --show-error -o /tmp/rp.tar.gz \
+                "https://github.com/mateuseap/r-python/archive/$RP_SHA.tar.gz"
+              tar -xzf /tmp/rp.tar.gz --strip-components=3 -C /site/rpython \
+                "r-python-$RP_SHA/docs/presentation"
+              # The study guide page renders this markdown, so it always matches the repo.
+              tar -xzf /tmp/rp.tar.gz --strip-components=2 -C /tmp/rp \
+                "r-python-$RP_SHA/docs/PRESENTATION_STUDY_GUIDE.md"
+              cp /tmp/rp/PRESENTATION_STUDY_GUIDE.md /site/rpython/guia-de-estudos.md
+              rm -rf /tmp/rp /tmp/rp.tar.gz
               cp /landing/index.html /site/index.html
+              cp /landing/guia.html /site/guia.html
               test -f /site/index.html
+              test -f /site/guia.html
+              test -f /site/rpython/guia-de-estudos.md
               test -f /site/fj/index.html
               test -f /site/fj/assets/tapl-fig19-3.png
               test -f /site/rpython/index.html

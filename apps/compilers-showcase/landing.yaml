@@ -1,5 +1,6 @@
-# Landing page for compilers.lab.mateuseap.com. The init container copies it
-# into the site volume, so edits need `kubectl rollout restart` to show up.
+# Landing and study guide pages for compilers.lab.mateuseap.com. The init
+# container copies them into the site volume, so edits need
+# `kubectl rollout restart` to show up.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -8,127 +9,255 @@ metadata:
 data:
   index.html: |
     <!doctype html>
-    <html lang="pt-BR">
+    <html lang="pt-BR" data-theme="light">
     <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <script>
+      (function () {
+        var root = document.documentElement;
+        try {
+          var stored = localStorage.getItem("theme");
+          root.setAttribute("data-theme", stored === "light" || stored === "dark" ? stored
+            : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        } catch (e) {}
+      })();
+    </script>
     <title>Compiladores</title>
-    <meta name="description" content="Apresentações de compiladores: seminário de Featherweight Java e as três fases de classes no R-Python.">
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23231F20'/%3E%3Cpath d='M14 13h36v8H24v8h21v8H24v14H14z' fill='%23DB1E2F'/%3E%3C/svg%3E">
+    <meta name="description" content="CIN0150 Compiladores (2026.2), CIn-UFPE: seminário de Featherweight Java, as três fases de classes no R-Python e o guia de estudos.">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23ff4d00'/%3E%3Cpath d='M20 18h24v7H28v6h14v7H28v10h-8z' fill='%230a0a0a'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://designsystem.lab.mateuseap.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+    <!-- Halora v0.4.1, same pinned CDN build and hashes as the HomeLab landing. -->
+    <link rel="stylesheet" href="https://designsystem.lab.mateuseap.com/cdn/halora@0.4.1/halora.min.css" integrity="sha384-laVx2JQoZO6C5c9L8bLDbthqRfyi4Jy1rlNMuGm2QKYe0Gf4O51EN6kON/BmDAw9" crossorigin="anonymous">
+    <script src="https://designsystem.lab.mateuseap.com/cdn/halora@0.4.1/halora.iife.js" integrity="sha384-R6mBDxS9qtz7Wsloqr841xqhWvwNUW8A8oz2xbR27DatXmzgQd26TjYGdBzrLe6N" crossorigin="anonymous" defer></script>
     <style>
-    :root {
-      --red: #DB1E2F;
-      --red-dark: #AF0421;
-      --ink: #231F20;
-      --ink-2: #5B5657;
-      --ink-3: #8C8788;
-      --line: #E0E1E0;
-      --paper: #FFFFFF;
-      --paper-2: #F3F3F2;
-      --code-bg: #FAFAF9;
-      --sans: "Figtree", "Helvetica Neue", Arial, sans-serif;
-      --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --ink: #F3F1F1;
-        --ink-2: #C4BFC0;
-        --ink-3: #8C8788;
-        --line: #3A3536;
-        --paper: #1A1718;
-        --paper-2: #231F20;
-        --code-bg: #262122;
-        --red: #F0414F;
-      }
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: var(--paper);
-      color: var(--ink);
-      font: 18px/1.5 var(--sans);
-      border-left: 8px solid var(--red);
-      min-height: 100vh;
-    }
-    main { max-width: 1040px; margin: 0 auto; padding: 72px 32px 48px; }
-    .kicker { color: var(--red); font-weight: 600; font-size: 16px; letter-spacing: .02em; }
-    h1 { font-size: clamp(40px, 7vw, 76px); line-height: 1.02; letter-spacing: -.03em; margin: 12px 0 20px; font-weight: 800; }
-    .lead { font-size: clamp(18px, 2.4vw, 23px); color: var(--ink-2); max-width: 44ch; margin: 0; }
-    h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); margin: 64px 0 16px; font-weight: 700; }
-    .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
-    a.card {
-      display: flex; flex-direction: column; gap: 10px;
-      padding: 24px; border: 1px solid var(--line); border-radius: 14px;
-      background: var(--paper); color: inherit; text-decoration: none;
-      transition: border-color .15s, transform .15s, background .15s;
-    }
-    a.card:hover, a.card:focus-visible { border-color: var(--red); background: var(--paper-2); transform: translateY(-2px); outline: none; }
-    .tag { font: 600 13px/1 var(--mono); color: var(--red); }
-    .card h3 { margin: 0; font-size: 24px; line-height: 1.15; letter-spacing: -.01em; }
-    .card p { margin: 0; color: var(--ink-2); font-size: 16px; }
-    .card .go { margin-top: auto; padding-top: 8px; font-weight: 600; font-size: 15px; color: var(--ink); }
-    .card .go::after { content: " \2192"; color: var(--red); }
-    .feature { grid-column: 1 / -1; }
-    .feature h3 { font-size: 30px; }
-    code { font: 600 .88em var(--mono); background: var(--code-bg); padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line); }
-    .links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 20px; font-size: 16px; }
-    .links a { color: var(--ink-2); text-underline-offset: 3px; }
-    .links a:hover { color: var(--red); }
-    footer { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 14px; }
-    @media (max-width: 560px) {
-      body { border-left-width: 5px; }
-      main { padding: 48px 16px 32px; }
-      h2 { margin-top: 48px; }
-    }
-    @media (prefers-reduced-motion: reduce) { a.card { transition: none; } a.card:hover { transform: none; } }
+      .hero { padding: clamp(56px, 10vw, 112px) 0 32px; text-align: center; }
+      .hero .ha-lede { margin-inline: auto; }
+      .course { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 24px; }
+      .section { padding: 32px 0; }
+      .section h2 { margin-bottom: 16px; }
+      .ha-card { height: 100%; }
+      .ha-card__title a { color: inherit; text-decoration: none; }
+      .ha-card__title a::after { content: ""; position: absolute; inset: 0; }
+      .ha-card { position: relative; }
+      .ha-card:focus-within { outline: 2px solid var(--ha-cor, currentColor); outline-offset: 2px; }
+      .badge { display: grid; place-items: center; font-family: var(--ha-font-mono); font-size: 14px; font-weight: var(--ha-font-weight-medium); color: var(--ha-text); }
+      .feature { grid-column: 1 / -1; }
+      .repo-links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 20px; }
+      @media (max-width: 560px) { .ha-container { padding-inline: 16px; } }
     </style>
     </head>
     <body>
-    <main>
-      <div class="kicker">CIn-UFPE · Compiladores</div>
-      <h1>Compiladores</h1>
-      <p class="lead">Seminário de Featherweight Java e a extensão do R-Python com classes, do parser até o código de três endereços.</p>
+    <div class="ha-page-lights" aria-hidden="true"></div>
+    <a class="ha-skip-link" href="#main">Pular para o conteúdo</a>
 
-      <h2>Seminário</h2>
-      <div class="grid">
-        <a class="card feature" href="fj/">
-          <span class="tag">TAPL, capítulo 19</span>
-          <h3>Featherweight Java</h3>
-          <p>O núcleo mínimo de Java usado para provar propriedades do sistema de tipos: sintaxe, tipagem e avaliação.</p>
-          <span class="go">Abrir apresentação</span>
+    <header class="ha-header ha-header--compact-brand" id="topbar">
+      <div class="ha-header__bar">
+        <a class="ha-brand" href="./" aria-label="Compiladores">
+          <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#ff4d00"/><path d="M20 18h24v7H28v6h14v7H28v10h-8z" fill="#0a0a0a"/></svg>
+          <span class="ha-brand__name">Compiladores</span>
         </a>
+        <nav class="ha-header__nav" aria-label="Seções">
+          <a href="#seminario">Seminário</a>
+          <a href="#rpython">R-Python</a>
+          <a href="guia.html">Guia de estudos</a>
+        </nav>
+        <div class="ha-header__actions">
+          <button class="ha-icon-button ha-theme-toggle" data-ha-theme-toggle type="button" aria-label="Alternar tema" title="Alternar tema">
+            <span class="ha-theme-toggle__moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79"/></svg></span>
+            <span class="ha-theme-toggle__sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></span>
+          </button>
+        </div>
       </div>
+    </header>
 
-      <h2>R-Python: classes</h2>
-      <div class="grid">
-        <a class="card" href="rpython/index.html">
-          <span class="tag">Fase 1</span>
-          <h3>Parser</h3>
-          <p>Sintaxe de classes, campos, métodos, acesso a membros e atribuição a campo.</p>
-          <span class="go">Abrir apresentação</span>
-        </a>
-        <a class="card" href="rpython/type-checker.html">
-          <span class="tag">Fase 2</span>
-          <h3>Type checker</h3>
-          <p>Regras de tipo para declarações, instanciação, campos, métodos e <code>self</code>.</p>
-          <span class="go">Abrir apresentação</span>
-        </a>
-        <a class="card" href="rpython/interpreter-tacl.html">
-          <span class="tag">Fase 3</span>
-          <h3>Interpretador e TAC</h3>
-          <p>Classes em execução, CLI tipado e tradução para código de três endereços com pretty printer.</p>
-          <span class="go">Abrir apresentação</span>
-        </a>
-      </div>
-      <div class="links">
-        <a href="https://github.com/mateuseap/r-python">Código do R-Python</a>
-        <a href="https://github.com/mateuseap/compilers">Material do seminário</a>
-      </div>
+    <main id="main">
+      <section class="hero">
+        <div class="ha-container">
+          <p class="ha-eyebrow">CIn-UFPE · CIN0150 · T01 (2026.2)</p>
+          <h1 class="ha-display">Compiladores</h1>
+          <p class="ha-lede">Seminário de Featherweight Java e a extensão do R-Python com classes, do parser até o código de três endereços.</p>
+          <div class="course">
+            <span class="ha-tag">Prof. Rodrigo Bonifácio de Almeida</span>
+            <span class="ha-tag">Mateus Elias</span>
+          </div>
+        </div>
+      </section>
 
-      <footer>Apresentações estáticas. Use as setas do teclado para navegar pelos slides.</footer>
+      <section class="section" id="seminario">
+        <div class="ha-container">
+          <h2 class="ha-h2">Seminário</h2>
+          <ul class="ha-grid ha-grid--3" role="list">
+            <li class="ha-card ha-card--glass ha-card--wash feature" style="--ha-cor:#eab308">
+              <div class="ha-card__header"><span class="ha-card__badge badge" aria-hidden="true">FJ</span><div><h3 class="ha-card__title"><a href="fj/">Featherweight Java</a></h3><span class="ha-small">TAPL, capítulo 19</span></div></div>
+              <p class="ha-card__text">O núcleo mínimo de Java usado para provar propriedades do sistema de tipos: sintaxe, tipagem e avaliação.</p>
+              <div class="ha-card__footer"><span class="ha-tag">Apresentação</span></div>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section" id="rpython">
+        <div class="ha-container">
+          <h2 class="ha-h2">R-Python: classes</h2>
+          <ul class="ha-grid ha-grid--3" role="list">
+            <li class="ha-card ha-card--glass ha-card--wash" style="--ha-cor:#3b82f6">
+              <div class="ha-card__header"><span class="ha-card__badge badge" aria-hidden="true">F1</span><div><h3 class="ha-card__title"><a href="rpython/index.html">Parser</a></h3><span class="ha-small">Fase 1</span></div></div>
+              <p class="ha-card__text">Sintaxe de classes, campos, métodos, acesso a membros e atribuição a campo.</p>
+              <div class="ha-card__footer"><span class="ha-tag">Apresentação</span></div>
+            </li>
+            <li class="ha-card ha-card--glass ha-card--wash" style="--ha-cor:#8b5cf6">
+              <div class="ha-card__header"><span class="ha-card__badge badge" aria-hidden="true">F2</span><div><h3 class="ha-card__title"><a href="rpython/type-checker.html">Type checker</a></h3><span class="ha-small">Fase 2</span></div></div>
+              <p class="ha-card__text">Regras de tipo para declarações, instanciação, campos, métodos e <code class="ha-inline-code">self</code>.</p>
+              <div class="ha-card__footer"><span class="ha-tag">Apresentação</span></div>
+            </li>
+            <li class="ha-card ha-card--glass ha-card--wash" style="--ha-cor:#ff4d00">
+              <div class="ha-card__header"><span class="ha-card__badge badge" aria-hidden="true">F3</span><div><h3 class="ha-card__title"><a href="rpython/interpreter-tacl.html">Interpretador e TAC</a></h3><span class="ha-small">Fase 3 e bônus</span></div></div>
+              <p class="ha-card__text">Classes em execução, CLI tipado e tradução para código de três endereços com pretty printer.</p>
+              <div class="ha-card__footer"><span class="ha-tag">Apresentação</span></div>
+            </li>
+            <li class="ha-card ha-card--glass ha-card--wash feature" style="--ha-cor:#22c55e">
+              <div class="ha-card__header"><span class="ha-card__badge badge" aria-hidden="true">GE</span><div><h3 class="ha-card__title"><a href="guia.html">Guia de estudos</a></h3><span class="ha-small">Fases 2 e 3 e bônus TAC</span></div></div>
+              <p class="ha-card__text">Ordem de estudo, mapa de PRs para o código, demos ao vivo, perguntas técnicas prováveis e roteiro oral de cinco minutos.</p>
+              <div class="ha-card__footer"><span class="ha-tag">Defesa técnica</span></div>
+            </li>
+          </ul>
+          <div class="repo-links">
+            <a class="ha-link" href="https://github.com/mateuseap/r-python" target="_blank" rel="noopener noreferrer">Código do R-Python</a>
+            <a class="ha-link" href="https://github.com/mateuseap/compilers" target="_blank" rel="noopener noreferrer">Material do seminário</a>
+          </div>
+        </div>
+      </section>
     </main>
+
+    <footer class="ha-footer">
+      <div class="ha-container">
+        <p class="ha-footer__bottom">Hospedado no <a class="ha-link ha-link--subtle" href="https://homelab.mateuseap.com" target="_blank" rel="noopener noreferrer">HomeLab</a>, construído com <a class="ha-link ha-link--subtle" href="https://designsystem.lab.mateuseap.com" target="_blank" rel="noopener noreferrer">Halora</a>. Nos slides, use as setas do teclado para navegar.</p>
+      </div>
+    </footer>
+    <script>addEventListener("DOMContentLoaded", function () { if (window.Halora) Halora.init(); });</script>
+    </body>
+    </html>
+  guia.html: |
+    <!doctype html>
+    <html lang="pt-BR" data-theme="light">
+    <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <script>
+      (function () {
+        var root = document.documentElement;
+        try {
+          var stored = localStorage.getItem("theme");
+          root.setAttribute("data-theme", stored === "light" || stored === "dark" ? stored
+            : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        } catch (e) {}
+      })();
+    </script>
+    <title>Guia de estudos</title>
+    <meta name="description" content="Guia de estudos e defesa técnica das fases 2 e 3 do R-Python e do bônus TAC, CIN0150 Compiladores (2026.2).">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23ff4d00'/%3E%3Cpath d='M20 18h24v7H28v6h14v7H28v10h-8z' fill='%230a0a0a'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://designsystem.lab.mateuseap.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+    <link rel="stylesheet" href="https://designsystem.lab.mateuseap.com/cdn/halora@0.4.1/halora.min.css" integrity="sha384-laVx2JQoZO6C5c9L8bLDbthqRfyi4Jy1rlNMuGm2QKYe0Gf4O51EN6kON/BmDAw9" crossorigin="anonymous">
+    <script src="https://designsystem.lab.mateuseap.com/cdn/halora@0.4.1/halora.iife.js" integrity="sha384-R6mBDxS9qtz7Wsloqr841xqhWvwNUW8A8oz2xbR27DatXmzgQd26TjYGdBzrLe6N" crossorigin="anonymous" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js" integrity="sha384-/TQbtLCAerC3jgaim+N78RZSDYV7ryeoBCVqTuzRrFec2akfBkHS7ACQ3PQhvMVi" crossorigin="anonymous" defer></script>
+    <style>
+      .hero { padding: clamp(48px, 8vw, 88px) 0 8px; }
+      .course { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+      .layout { display: grid; gap: 40px; grid-template-columns: minmax(0, 1fr); padding: 24px 0 64px; }
+      @media (min-width: 1024px) { .layout { grid-template-columns: 240px minmax(0, 1fr); } .toc { position: sticky; top: 88px; align-self: start; max-height: calc(100vh - 112px); overflow: auto; } }
+      @media (max-width: 1023px) { .toc { display: none; } }
+      .toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: .9rem; }
+      .ha-prose { min-width: 0; max-width: 78ch; }
+      .ha-prose pre { overflow-x: auto; }
+      .ha-prose table { display: block; overflow-x: auto; }
+      .ha-prose h1:first-child { display: none; }
+      @media (max-width: 560px) { .ha-container { padding-inline: 16px; } }
+    </style>
+    </head>
+    <body>
+    <div class="ha-page-lights" aria-hidden="true"></div>
+    <a class="ha-skip-link" href="#guia">Pular para o conteúdo</a>
+
+    <header class="ha-header ha-header--compact-brand" id="topbar">
+      <div class="ha-header__bar">
+        <a class="ha-brand" href="./" aria-label="Compiladores, voltar ao início">
+          <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#ff4d00"/><path d="M20 18h24v7H28v6h14v7H28v10h-8z" fill="#0a0a0a"/></svg>
+          <span class="ha-brand__name">Compiladores</span>
+        </a>
+        <nav class="ha-header__nav" aria-label="Seções">
+          <a href="./#seminario">Seminário</a>
+          <a href="./#rpython">R-Python</a>
+          <a href="guia.html" aria-current="page">Guia de estudos</a>
+        </nav>
+        <div class="ha-header__actions">
+          <button class="ha-icon-button ha-theme-toggle" data-ha-theme-toggle type="button" aria-label="Alternar tema" title="Alternar tema">
+            <span class="ha-theme-toggle__moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79"/></svg></span>
+            <span class="ha-theme-toggle__sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="ha-container">
+          <p class="ha-eyebrow">CIn-UFPE · CIN0150 Compiladores · T01 (2026.2)</p>
+          <h1 class="ha-display">Guia de estudos</h1>
+          <p class="ha-lede">Preparação para a apresentação das fases 2 e 3 do R-Python e do bônus TAC: PRs, código, demos e perguntas técnicas.</p>
+          <div class="course">
+            <span class="ha-tag">Prof. Rodrigo Bonifácio de Almeida</span>
+            <span class="ha-tag">Mateus Elias</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="ha-container layout">
+        <nav class="toc" aria-label="Sumário"><ol id="toc"></ol></nav>
+        <article class="ha-prose" id="guia" tabindex="-1">
+          <p>Carregando o guia. Se não aparecer, leia a versão no
+            <a href="https://github.com/mateuseap/r-python/blob/main/docs/PRESENTATION_STUDY_GUIDE.md">GitHub</a>.</p>
+        </article>
+      </div>
+    </main>
+
+    <footer class="ha-footer">
+      <div class="ha-container">
+        <p class="ha-footer__bottom">Fonte: <a class="ha-link ha-link--subtle" href="https://github.com/mateuseap/r-python/blob/main/docs/PRESENTATION_STUDY_GUIDE.md" target="_blank" rel="noopener noreferrer">docs/PRESENTATION_STUDY_GUIDE.md</a>. Hospedado no <a class="ha-link ha-link--subtle" href="https://homelab.mateuseap.com" target="_blank" rel="noopener noreferrer">HomeLab</a>, construído com <a class="ha-link ha-link--subtle" href="https://designsystem.lab.mateuseap.com" target="_blank" rel="noopener noreferrer">Halora</a>.</p>
+      </div>
+    </footer>
+    <script>
+      // The markdown is copied from the pinned r-python revision, so this page and the repo never diverge.
+      addEventListener("DOMContentLoaded", function () {
+        if (window.Halora) Halora.init();
+        var article = document.getElementById("guia");
+        fetch("rpython/guia-de-estudos.md").then(function (r) {
+          if (!r.ok) throw new Error(r.status);
+          return r.text();
+        }).then(function (md) {
+          article.innerHTML = marked.parse(md);
+          var toc = document.getElementById("toc"), used = {};
+          article.querySelectorAll("h2").forEach(function (h) {
+            var id = h.textContent.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+              .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+            if (used[id]) id += "-" + used[id]++; else used[id] = 1;
+            h.id = id;
+            var li = document.createElement("li"), a = document.createElement("a");
+            a.className = "ha-link ha-link--plain"; a.href = "#" + id; a.textContent = h.textContent;
+            li.appendChild(a); toc.appendChild(li);
+          });
+          article.querySelectorAll("table").forEach(function (t) { t.setAttribute("tabindex", "0"); });
+          if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+        }).catch(function () {});
+      });
+    </script>
     </body>
     </html>
