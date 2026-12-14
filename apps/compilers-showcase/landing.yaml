@@ -25,8 +25,8 @@ data:
       })();
     </script>
     <title>Compiladores</title>
-    <meta name="description" content="CIN0150 Compiladores (2026.2), CIn-UFPE: seminário de Featherweight Java, as três fases de classes no R-Python e o guia de estudos.">
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23ff4d00'/%3E%3Cpath d='M20 18h24v7H28v6h14v7H28v10h-8z' fill='%230a0a0a'/%3E%3C/svg%3E">
+    <meta name="description" content="CIN0150 Compiladores (2026.2), CIn-UFPE: seminário de Featherweight Java, as três fases de classes no R-Python, o bônus TAC e a documentação técnica com roteiro de apresentação.">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23ff4d00'/%3E%3Cpath d='M44 18H20v30h24v-7H28V25h16z' fill='%230a0a0a'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://designsystem.lab.mateuseap.com" crossorigin>
@@ -58,13 +58,13 @@ data:
     <header class="ha-header ha-header--compact-brand" id="topbar">
       <div class="ha-header__bar">
         <a class="ha-brand" href="./" aria-label="Compiladores">
-          <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#ff4d00"/><path d="M20 18h24v7H28v6h14v7H28v10h-8z" fill="#0a0a0a"/></svg>
+          <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#ff4d00"/><path d="M44 18H20v30h24v-7H28V25h16z" fill="#0a0a0a"/></svg>
           <span class="ha-brand__name">Compiladores</span>
         </a>
         <nav class="ha-header__nav" aria-label="Seções">
           <a href="#seminario">Seminário</a>
           <a href="#rpython">R-Python</a>
-          <a href="guia.html">Guia de estudos</a>
+          <a href="guia.html">Documentação técnica</a>
         </nav>
         <div class="ha-header__actions">
           <button class="ha-icon-button ha-theme-toggle" data-ha-theme-toggle type="button" aria-label="Alternar tema" title="Alternar tema">
@@ -83,7 +83,6 @@ data:
           <p class="ha-lede">Seminário de Featherweight Java e a extensão do R-Python com classes, do parser até o código de três endereços.</p>
           <div class="course">
             <span class="ha-tag">Prof. Rodrigo Bonifácio de Almeida</span>
-            <span class="ha-tag">Mateus Elias</span>
           </div>
         </div>
       </section>
@@ -121,9 +120,9 @@ data:
               <div class="ha-card__footer"><span class="ha-tag">Apresentação</span></div>
             </li>
             <li class="ha-card ha-card--glass ha-card--wash feature" style="--ha-cor:#22c55e">
-              <div class="ha-card__header"><span class="ha-card__badge badge" aria-hidden="true">GE</span><div><h3 class="ha-card__title"><a href="guia.html">Guia de estudos</a></h3><span class="ha-small">Fases 2 e 3 e bônus TAC</span></div></div>
-              <p class="ha-card__text">Ordem de estudo, mapa de PRs para o código, demos ao vivo, perguntas técnicas prováveis e roteiro oral de cinco minutos.</p>
-              <div class="ha-card__footer"><span class="ha-tag">Defesa técnica</span></div>
+              <div class="ha-card__header"><span class="ha-card__badge badge" aria-hidden="true">DT</span><div><h3 class="ha-card__title"><a href="guia.html">Documentação técnica</a></h3><span class="ha-small">Fases 1, 2 e 3 e bônus TAC</span></div></div>
+              <p class="ha-card__text">Arquitetura, código real de cada funcionalidade, evolução entre as fases, demonstrações com comandos e roteiro de apresentação em seis passos.</p>
+              <div class="ha-card__footer"><span class="ha-tag">Roteiro de apresentação</span></div>
             </li>
           </ul>
           <div class="repo-links">
@@ -159,9 +158,9 @@ data:
         } catch (e) {}
       })();
     </script>
-    <title>Guia de estudos</title>
-    <meta name="description" content="Guia de estudos e defesa técnica das fases 2 e 3 do R-Python e do bônus TAC, CIN0150 Compiladores (2026.2).">
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23ff4d00'/%3E%3Cpath d='M20 18h24v7H28v6h14v7H28v10h-8z' fill='%230a0a0a'/%3E%3C/svg%3E">
+    <title>Documentação técnica</title>
+    <meta name="description" content="Documentação técnica e roteiro de apresentação das fases 1, 2 e 3 do R-Python com classes e do bônus TAC, CIN0150 Compiladores (2026.2).">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23ff4d00'/%3E%3Cpath d='M44 18H20v30h24v-7H28V25h16z' fill='%230a0a0a'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://designsystem.lab.mateuseap.com" crossorigin>
@@ -190,13 +189,13 @@ data:
     <header class="ha-header ha-header--compact-brand" id="topbar">
       <div class="ha-header__bar">
         <a class="ha-brand" href="./" aria-label="Compiladores, voltar ao início">
-          <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#ff4d00"/><path d="M20 18h24v7H28v6h14v7H28v10h-8z" fill="#0a0a0a"/></svg>
+          <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#ff4d00"/><path d="M44 18H20v30h24v-7H28V25h16z" fill="#0a0a0a"/></svg>
           <span class="ha-brand__name">Compiladores</span>
         </a>
         <nav class="ha-header__nav" aria-label="Seções">
           <a href="./#seminario">Seminário</a>
           <a href="./#rpython">R-Python</a>
-          <a href="guia.html" aria-current="page">Guia de estudos</a>
+          <a href="guia.html" aria-current="page">Documentação técnica</a>
         </nav>
         <div class="ha-header__actions">
           <button class="ha-icon-button ha-theme-toggle" data-ha-theme-toggle type="button" aria-label="Alternar tema" title="Alternar tema">
@@ -211,11 +210,10 @@ data:
       <section class="hero">
         <div class="ha-container">
           <p class="ha-eyebrow">CIn-UFPE · CIN0150 Compiladores · T01 (2026.2)</p>
-          <h1 class="ha-display">Guia de estudos</h1>
-          <p class="ha-lede">Preparação para a apresentação das fases 2 e 3 do R-Python e do bônus TAC: PRs, código, demos e perguntas técnicas.</p>
+          <h1 class="ha-display">Documentação técnica</h1>
+          <p class="ha-lede">R-Python com classes, da fase 1 ao bônus TAC: arquitetura, código, evolução entre as fases, demonstrações e roteiro de apresentação.</p>
           <div class="course">
             <span class="ha-tag">Prof. Rodrigo Bonifácio de Almeida</span>
-            <span class="ha-tag">Mateus Elias</span>
           </div>
         </div>
       </section>
@@ -223,7 +221,7 @@ data:
       <div class="ha-container layout">
         <nav class="toc" aria-label="Sumário"><ol id="toc"></ol></nav>
         <article class="ha-prose" id="guia" tabindex="-1">
-          <p>Carregando o guia. Se não aparecer, leia a versão no
+          <p>Carregando a documentação. Se não aparecer, leia a versão no
             <a href="https://github.com/mateuseap/r-python/blob/main/docs/PRESENTATION_STUDY_GUIDE.md">GitHub</a>.</p>
         </article>
       </div>
