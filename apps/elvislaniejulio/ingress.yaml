@@ -1,0 +1,22 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: elvislaniejulio
+  namespace: elvislaniejulio
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: elvislaniejulio.lab.mateuseap.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: elvislaniejulio
+                port: { number: 80 }
+  tls:
+    - hosts: [elvislaniejulio.lab.mateuseap.com]
+      secretName: elvislaniejulio-tls

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Elvislani &amp; Julio</title>
+<meta name="theme-color" content="#f6efe6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f6efe6; --card:#fffaf4; --ink:#3a2e28; --muted:#7d6b61; --accent:#9c5f4f; --line:#e7dacb; --ok:#5d7a55; --err:#a3412f; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--ink); font:16px/1.5 Inter, system-ui, sans-serif;
+         display:flex; justify-content:center; padding:max(24px, env(safe-area-inset-top)) 16px 40px; }
+  main { width:100%; max-width:440px; text-align:center; }
+  .orn { color:var(--accent); letter-spacing:.4em; font-size:13px; text-transform:uppercase; margin:8px 0 0; }
+  h1 { font-family:"Cormorant Garamond", Georgia, serif; font-weight:500; font-size:clamp(40px, 12vw, 56px); line-height:1.05; margin:12px 0 4px; }
+  h1 em { color:var(--accent); font-style:italic; }
+  .lead { color:var(--muted); margin:0 auto 28px; max-width:34ch; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:22px; box-shadow:0 8px 30px rgba(90,60,40,.06); }
+  label.name { display:block; text-align:left; font-size:14px; color:var(--muted); margin-bottom:6px; }
+  input[type=text] { width:100%; font:inherit; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:#fff; color:var(--ink); }
+  input[type=text]:focus-visible, .pick:focus-within { outline:2px solid var(--accent); outline-offset:2px; }
+  .pick { display:block; margin-top:16px; background:var(--accent); color:#fff; border-radius:14px; padding:16px; font-weight:600; font-size:17px; cursor:pointer; }
+  .pick input { position:absolute; width:1px; height:1px; opacity:0; }
+  .hint { font-size:13px; color:var(--muted); margin:12px 0 0; }
+  ul { list-style:none; padding:0; margin:18px 0 0; text-align:left; display:grid; gap:8px; }
+  li { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:14px; }
+  li .row { display:flex; justify-content:space-between; gap:8px; }
+  li .fname { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  li .st { flex:none; color:var(--muted); }
+  li.done .st { color:var(--ok); } li.fail .st { color:var(--err); }
+  .bar { height:4px; background:var(--line); border-radius:4px; margin-top:8px; overflow:hidden; }
+  .bar i { display:block; height:100%; width:0; background:var(--accent); transition:width .3s; }
+  li.done .bar i { background:var(--ok); }
+  .thanks { font-family:"Cormorant Garamond", Georgia, serif; font-size:26px; margin:22px 0 0; color:var(--accent); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <p class="orn">com amor</p>
+  <h1>Elvislani <em>&amp;</em> Julio</h1>
+  <p class="lead">Registrou um momento hoje? Envie suas fotos e vídeos pra gente guardar pra sempre.</p>
+
+  <div class="card">
+    <label class="name" for="name">Seu nome (opcional)</label>
+    <input id="name" type="text" maxlength="60" autocomplete="name" placeholder="Ex.: Tia Maria">
+    <label class="pick">
+      <input id="files" type="file" accept="image/*,video/*" multiple>
+      Escolher fotos e vídeos
+    </label>
+    <p class="hint">Pode escolher vários de uma vez. Mantenha esta tela aberta até terminar.</p>
+  </div>
+
+  <ul id="list" aria-live="polite"></ul>
+  <p id="thanks" class="thanks" hidden>Obrigado! ♥</p>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const nameEl = $("#name"), list = $("#list"), thanks = $("#thanks");
+try { nameEl.value = localStorage.getItem("lj_name") || ""; } catch {}
+nameEl.addEventListener("change", () => { try { localStorage.setItem("lj_name", nameEl.value); } catch {} });
+
+let busy = 0, queue = Promise.resolve();
+window.addEventListener("beforeunload", (e) => { if (busy) { e.preventDefault(); e.returnValue = ""; } });
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const fileName = (f) => {
+  const m = /\.([a-z0-9]+)$/i.exec(f.name);
+  if (m) return f.name;
+  const t = (f.type.split("/")[1] || "").replace("quicktime", "mov").replace("jpeg", "jpg");
+  return `${f.name || "arquivo"}.${t}`;
+};
+
+async function call(url, opts) {
+  // retry network errors and 5xx forever-ish with backoff; phones drop signal at parties
+  for (let i = 0; ; i++) {
+    try {
+      const r = await fetch(url, opts);
+      if (r.status < 500 || r.status === 507) return r;
+    } catch {}
+    if (i >= 30) throw new Error("sem conexão");
+    await sleep(Math.min(1000 * 2 ** i, 15000));
+  }
+}
+
+async function upload(file, li) {
+  const st = li.querySelector(".st"), bar = li.querySelector(".bar i");
+  st.textContent = "enviando";
+  let r = await call("/api/uploads", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ filename: fileName(file), size: file.size, name: nameEl.value }) });
+  let j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "erro");
+  const { id } = j;
+  let offset = 0, chunk = j.chunk, fails = 0;
+  while (offset < file.size) {
+    // Each request must finish within the proxy's 60s, so a failed chunk halves the size.
+    try {
+      r = await fetch(`/api/uploads/${id}?offset=${offset}`, { method: "PUT", body: file.slice(offset, offset + chunk) });
+      if (r.status >= 500 && r.status !== 507) throw new Error();
+    } catch {
+      if (++fails > 40) throw new Error("sem conexão");
+      chunk = Math.max(chunk >> 1, 256 * 1024);
+      r = await call(`/api/uploads/${id}`, {});
+      j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error("envio expirou");
+      offset = j.offset;
+      await sleep(1000);
+      continue;
+    }
+    j = await r.json().catch(() => ({}));
+    if (r.status === 409) { offset = j.offset; continue; }
+    if (!r.ok) throw new Error(j.error || "erro");
+    offset = j.offset;
+    fails = 0;
+    bar.style.width = `${Math.round((offset / file.size) * 100)}%`;
+    st.textContent = `${Math.round((offset / file.size) * 100)}%`;
+  }
+  r = await call(`/api/uploads/${id}/done`, { method: "POST" });
+  if (!r.ok) throw new Error("erro ao finalizar");
+}
+
+$("#files").addEventListener("change", (e) => {
+  const files = [...e.target.files];
+  e.target.value = "";
+  thanks.hidden = true;
+  for (const file of files) {
+    const li = document.createElement("li");
+    li.innerHTML = '<div class="row"><span class="fname"></span><span class="st">na fila</span></div><div class="bar"><i></i></div>';
+    li.querySelector(".fname").textContent = file.name || "arquivo";
+    list.prepend(li);
+    busy++;
+    queue = queue.then(() => upload(file, li))
+      .then(() => { li.className = "done"; li.querySelector(".st").textContent = "enviado ✓"; })
+      .catch((err) => { li.className = "fail"; li.querySelector(".st").textContent = err.message; })
+      .finally(() => { if (--busy === 0) thanks.hidden = false; });
+  }
+});
+</script>
+</body>
+</html>

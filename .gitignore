@@ -8,3 +8,4 @@ wireguard-private.key
 
 # Local Claude worktrees are per-machine state, never committed.
 .claude/worktrees/
+__pycache__/

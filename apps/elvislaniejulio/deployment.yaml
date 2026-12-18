@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: elvislaniejulio
+  namespace: elvislaniejulio
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: elvislaniejulio }
+  template:
+    metadata:
+      labels: { app: elvislaniejulio }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: app
+          image: python:3.13-alpine
+          command: [python, -I, /app/server.py]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+            readOnlyRootFilesystem: true
+          env:
+            - { name: DATA_DIR, value: /data }
+            - { name: PORT, value: "8080" }
+            - { name: TZ, value: America/Recife }
+            # local-path does not enforce PVC size; the app enforces these
+            # so guests can never fill the shared node disk.
+            - { name: MAX_TOTAL_GB, value: "30" }
+            - { name: MAX_FILE_GB, value: "4" }
+            - { name: MIN_FREE_GB, value: "10" }
+            - name: ADMIN_PASSWORD
+              valueFrom: { secretKeyRef: { name: elvislaniejulio-secrets, key: ADMIN_PASSWORD } }
+            - name: SESSION_SECRET
+              valueFrom: { secretKeyRef: { name: elvislaniejulio-secrets, key: SESSION_SECRET } }
+          ports:
+            - { name: http, containerPort: 8080 }
+          resources:
+            requests: { cpu: 20m, memory: 48Mi }
+            limits: { memory: 256Mi }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          volumeMounts:
+            - { name: app, mountPath: /app, readOnly: true }
+            - { name: data, mountPath: /data }
+      volumes:
+        - name: app
+          configMap: { name: elvislaniejulio-app }
+        - name: data
+          persistentVolumeClaim: { claimName: elvislaniejulio-data }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: elvislaniejulio-data
+  namespace: elvislaniejulio
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests: { storage: 30Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: elvislaniejulio
+  namespace: elvislaniejulio
+spec:
+  selector: { app: elvislaniejulio }
+  ports:
+    - { name: http, port: 80, targetPort: http }

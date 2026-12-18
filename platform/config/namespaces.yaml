@@ -141,3 +141,16 @@ metadata:
       designsystem.lab.mateuseap.com.
   labels:
     app.kubernetes.io/part-of: homelab
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: elvislaniejulio
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+    homelab.mateuseap.com/description: >-
+      Elvislani & Julio: guests scan a table QR code and upload photos and
+      videos; the couple browses and downloads them behind a password. Python
+      stdlib server with a PVC. Public at elvislaniejulio.lab.mateuseap.com.
+  labels:
+    app.kubernetes.io/part-of: homelab
