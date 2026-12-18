@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Álbum · Elvislani &amp; Julio</title>
+<style>
+  :root { --bg:#f6efe6; --card:#fffaf4; --ink:#3a2e28; --muted:#7d6b61; --accent:#9c5f4f; --line:#e7dacb; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui, sans-serif; }
+  header { position:sticky; top:0; z-index:2; background:rgba(246,239,230,.95); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); padding:12px 16px; }
+  .top { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; max-width:1200px; margin:0 auto; }
+  h1 { font:500 24px Georgia, serif; margin:0; flex:1 1 auto; }
+  .meta { color:var(--muted); font-size:13px; width:100%; }
+  .tools { display:flex; flex-wrap:wrap; gap:8px; width:100%; }
+  button, select { font:inherit; padding:8px 12px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button:disabled { opacity:.5; cursor:default; }
+  main { max-width:1200px; margin:0 auto; padding:12px 16px 40px; display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; }
+  .item { position:relative; aspect-ratio:1; border-radius:12px; overflow:hidden; background:#e9ddd0; border:3px solid transparent; }
+  .item.sel { border-color:var(--accent); }
+  .item img, .item video { width:100%; height:100%; object-fit:cover; display:block; cursor:zoom-in; }
+  .item .chk { position:absolute; top:6px; left:6px; width:28px; height:28px; border-radius:50%; border:2px solid #fff; background:rgba(0,0,0,.25); color:#fff; padding:0; font-size:15px; line-height:24px; }
+  .item.sel .chk { background:var(--accent); }
+  .item .badge { position:absolute; bottom:6px; left:6px; right:6px; color:#fff; font-size:12px; text-shadow:0 1px 3px rgba(0,0,0,.7); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; pointer-events:none; }
+  .empty { grid-column:1/-1; text-align:center; color:var(--muted); padding:60px 0; }
+  dialog { border:0; padding:0; background:#111; max-width:100vw; max-height:100vh; width:100vw; height:100vh; }
+  dialog::backdrop { background:#111; }
+  .lb { height:100%; display:flex; flex-direction:column; }
+  .lb .stage { flex:1; min-height:0; display:grid; place-items:center; }
+  .lb .stage img, .lb .stage video { max-width:100%; max-height:100%; }
+  .lb .bar { display:flex; gap:8px; justify-content:space-between; align-items:center; padding:10px 12px max(10px, env(safe-area-inset-bottom)); color:#eee; }
+  .lb .bar span { font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .lb .bar div { display:flex; gap:8px; flex:none; }
+  .lb button { background:#2a2a2a; color:#fff; border-color:#444; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Elvislani &amp; Julio</h1>
+    <select id="filter" aria-label="Filtrar">
+      <option value="all">Tudo</option>
+      <option value="image">Fotos</option>
+      <option value="video">Vídeos</option>
+    </select>
+    <div class="meta" id="meta">Carregando…</div>
+    <div class="tools">
+      <button id="all">Selecionar tudo</button>
+      <button id="none" disabled>Limpar</button>
+      <button id="zip" class="primary" disabled>Baixar selecionadas (.zip)</button>
+    </div>
+  </div>
+</header>
+<main id="grid"></main>
+
+<dialog id="lb" aria-label="Visualizar">
+  <div class="lb">
+    <div class="stage" id="stage"></div>
+    <div class="bar">
+      <span id="cap"></span>
+      <div>
+        <button id="prev" aria-label="Anterior">‹</button>
+        <button id="next" aria-label="Próxima">›</button>
+        <button id="save">Salvar</button>
+        <button id="close">Fechar</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<form id="zipform" method="post" action="/admin/zip" hidden><input type="hidden" name="files"></form>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const grid = $("#grid"), lb = $("#lb"), stage = $("#stage");
+let items = [], shown = [], sel = new Set(), cur = -1;
+
+const fmt = (b) => b >= 2 ** 30 ? `${(b / 2 ** 30).toFixed(1)} GB` : `${Math.round(b / 2 ** 20)} MB`;
+const when = (t) => new Date(t * 1000).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const src = (i) => `/media/${i.file}`;
+
+async function load() {
+  const r = await fetch("/api/media", { cache: "no-store" });
+  if (r.status === 401) return location.reload();
+  const j = await r.json();
+  const changed = j.items.length !== items.length;
+  items = j.items.reverse();
+  if (!changed && grid.childElementCount) return;
+  $("#meta").textContent = `${items.filter((i) => i.type === "image").length} fotos · ${items.filter((i) => i.type === "video").length} vídeos · ${fmt(j.used)} de ${fmt(j.quota)}`;
+  render();
+}
+
+function render() {
+  const f = $("#filter").value;
+  shown = items.filter((i) => f === "all" || i.type === f);
+  grid.replaceChildren();
+  if (!shown.length) { grid.innerHTML = '<p class="empty">Nada por aqui ainda.</p>'; }
+  shown.forEach((i, idx) => {
+    const d = document.createElement("div");
+    d.className = "item" + (sel.has(i.file) ? " sel" : "");
+    const m = document.createElement(i.type === "video" ? "video" : "img");
+    if (i.type === "video") { m.src = src(i) + "#t=0.1"; m.preload = "metadata"; m.muted = true; m.playsInline = true; }
+    else { m.src = src(i); m.loading = "lazy"; m.decoding = "async"; m.alt = i.original; }
+    m.addEventListener("click", () => open(idx));
+    const c = document.createElement("button");
+    c.className = "chk"; c.textContent = sel.has(i.file) ? "✓" : "";
+    c.setAttribute("aria-label", "Selecionar");
+    c.addEventListener("click", () => { sel.has(i.file) ? sel.delete(i.file) : sel.add(i.file); d.classList.toggle("sel"); c.textContent = sel.has(i.file) ? "✓" : ""; tools(); });
+    const b = document.createElement("span");
+    b.className = "badge"; b.textContent = `${i.type === "video" ? "▶ " : ""}${i.name || "convidado"} · ${when(i.at)}`;
+    d.append(m, c, b);
+    grid.append(d);
+  });
+  tools();
+}
+
+function tools() {
+  $("#none").disabled = !sel.size;
+  $("#zip").disabled = !sel.size;
+  $("#zip").textContent = sel.size ? `Baixar ${sel.size} selecionada${sel.size > 1 ? "s" : ""} (.zip)` : "Baixar selecionadas (.zip)";
+}
+
+function open(idx) {
+  cur = (idx + shown.length) % shown.length;
+  const i = shown[cur];
+  const m = document.createElement(i.type === "video" ? "video" : "img");
+  m.src = src(i);
+  if (i.type === "video") { m.controls = true; m.playsInline = true; m.autoplay = true; }
+  stage.replaceChildren(m);
+  $("#cap").textContent = `${i.name || "convidado"} · ${when(i.at)}`;
+  if (!lb.open) lb.showModal();
+}
+
+// Share sheet on phones lets her "Save to Photos"; elsewhere fall back to a download.
+async function save(i) {
+  try {
+    if (navigator.canShare && i.size < 300 * 2 ** 20) { // bigger files would load into phone memory
+      const blob = await (await fetch(src(i))).blob();
+      const file = new File([blob], i.file, { type: blob.type });
+      if (navigator.canShare({ files: [file] })) return await navigator.share({ files: [file] });
+    }
+  } catch (e) { if (e.name === "AbortError") return; }
+  const a = document.createElement("a");
+  a.href = src(i) + "?dl=1"; a.download = i.file; a.click();
+}
+
+$("#filter").addEventListener("change", render);
+$("#all").addEventListener("click", () => { shown.forEach((i) => sel.add(i.file)); render(); });
+$("#none").addEventListener("click", () => { sel.clear(); render(); });
+$("#zip").addEventListener("click", () => { const f = $("#zipform"); f.files.value = [...sel].join(","); f.submit(); });
+$("#prev").addEventListener("click", () => open(cur - 1));
+$("#next").addEventListener("click", () => open(cur + 1));
+$("#save").addEventListener("click", () => save(shown[cur]));
+$("#close").addEventListener("click", () => lb.close());
+lb.addEventListener("close", () => stage.replaceChildren());
+document.addEventListener("keydown", (e) => { if (!lb.open) return; if (e.key === "ArrowLeft") open(cur - 1); if (e.key === "ArrowRight") open(cur + 1); });
+load();
+setInterval(() => { if (!lb.open) load(); }, 60000);
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Networking
 
-One node, one IP, many cluster hostnames. This document describes how names reach the node, how the node routes them, how certificates are issued, and the single exception to host-based routing (LiveKit media). Sixteen applications are self-hosted through this cluster: ChessKernel, PixelHub, Mixtape, Gabarito, Sotto, 9Router, TCC, Capo Aberto (production and staging), Origin Labs Landing, the Halora design system site, Bichos, Rabisco, Testemunha, the Compilers showcase, and HomeLab Landing. Supporting hosts expose infrastructure services such as ArgoCD and Grafana. For the decisions behind this design, see [ADR-005](adr/005-wildcard-dns-traefik-sni-routing.md) and [ADR-004](adr/004-cert-manager-http01-vs-dns01.md).
+One node, one IP, many cluster hostnames. This document describes how names reach the node, how the node routes them, how certificates are issued, and the single exception to host-based routing (LiveKit media). Seventeen applications are self-hosted through this cluster: ChessKernel, PixelHub, Mixtape, Gabarito, Sotto, 9Router, TCC, Capo Aberto (production and staging), Origin Labs Landing, the Halora design system site, Bichos, Rabisco, Elvislani & Julio, Testemunha, the Compilers showcase, and HomeLab Landing. Supporting hosts expose infrastructure services such as ArgoCD and Grafana. For the decisions behind this design, see [ADR-005](adr/005-wildcard-dns-traefik-sni-routing.md) and [ADR-004](adr/004-cert-manager-http01-vs-dns01.md).
 
 ## Wildcard DNS
 

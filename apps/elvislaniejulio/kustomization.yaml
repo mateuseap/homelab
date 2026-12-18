@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: elvislaniejulio
+resources:
+  - deployment.yaml
+  - ingress.yaml
+  - sealed-secrets.yaml
+# The app is stdlib Python and three HTML files, so it ships as a ConfigMap on
+# the stock python image instead of a custom image. The name hash rolls the pod.
+configMapGenerator:
+  - name: elvislaniejulio-app
+    files:
+      - app/server.py
+      - app/index.html
+      - app/admin.html
+      - app/login.html
