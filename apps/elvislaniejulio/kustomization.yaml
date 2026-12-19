@@ -5,7 +5,7 @@ resources:
   - deployment.yaml
   - ingress.yaml
   - sealed-secrets.yaml
-# The app is stdlib Python and three HTML files, so it ships as a ConfigMap on
+# The app is stdlib Python, three HTML files and two icons, so it ships as a ConfigMap on
 # the stock python image instead of a custom image. The name hash rolls the pod.
 configMapGenerator:
   - name: elvislaniejulio-app
@@ -14,3 +14,5 @@ configMapGenerator:
       - app/index.html
       - app/admin.html
       - app/login.html
+      - app/favicon.svg
+      - app/apple-touch-icon.png
