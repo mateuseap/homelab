@@ -1,7 +1,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: elvislaniejulio
+  name: bemcasado
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-wave: "2"
@@ -12,10 +12,10 @@ spec:
   source:
     repoURL: https://github.com/mateuseap/homelab
     targetRevision: main
-    path: apps/elvislaniejulio
+    path: apps/bemcasado
   destination:
     server: https://kubernetes.default.svc
-    namespace: elvislaniejulio
+    namespace: bemcasado
   syncPolicy:
     automated: { prune: true, selfHeal: true }
     syncOptions: [CreateNamespace=true]

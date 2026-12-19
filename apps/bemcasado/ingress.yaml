@@ -1,0 +1,48 @@
+# One Ingress per host, so a pending certificate for a couple's domain never
+# breaks the others. Each host must also be listed in that event's `hosts`.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bemcasado
+  namespace: bemcasado
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: bemcasado.lab.mateuseap.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: bemcasado
+                port: { number: 80 }
+  tls:
+    - hosts: [bemcasado.lab.mateuseap.com]
+      secretName: bemcasado-tls
+---
+# Elvislani & Julio (event slug elvislaniejulio)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: elvislaniejulio
+  namespace: bemcasado
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: elvislaniejulio.lab.mateuseap.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: bemcasado
+                port: { number: 80 }
+  tls:
+    - hosts: [elvislaniejulio.lab.mateuseap.com]
+      secretName: elvislaniejulio-tls
