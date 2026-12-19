@@ -1,17 +1,19 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: elvislaniejulio
-  namespace: elvislaniejulio
+  name: bemcasado
+  namespace: bemcasado
 spec:
   replicas: 1
-  strategy: { type: Recreate }
+  strategy: { type: Recreate }  # one writer: the volume is RWO and state lives in memory
   selector:
-    matchLabels: { app: elvislaniejulio }
+    matchLabels: { app: bemcasado }
   template:
     metadata:
-      labels: { app: elvislaniejulio }
+      labels: { app: bemcasado }
     spec:
+      imagePullSecrets:
+        - name: ghcr-pull
       securityContext:
         runAsNonRoot: true
         runAsUser: 65534
@@ -20,8 +22,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: app
-          image: python:3.13-alpine
-          command: [python, -I, /app/server.py]
+          image: ghcr.io/mateuseap/bemcasado:252fd20c41178dd5b5e7b2cdd87eec92282c899f
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: { drop: [ALL] }
@@ -35,10 +36,10 @@ spec:
             - { name: MAX_TOTAL_GB, value: "30" }
             - { name: MAX_FILE_GB, value: "4" }
             - { name: MIN_FREE_GB, value: "10" }
-            - name: ADMIN_PASSWORD
-              valueFrom: { secretKeyRef: { name: elvislaniejulio-secrets, key: ADMIN_PASSWORD } }
             - name: SESSION_SECRET
-              valueFrom: { secretKeyRef: { name: elvislaniejulio-secrets, key: SESSION_SECRET } }
+              valueFrom: { secretKeyRef: { name: bemcasado-secrets, key: SESSION_SECRET } }
+            - name: SUPER_PASSWORD
+              valueFrom: { secretKeyRef: { name: bemcasado-secrets, key: SUPER_PASSWORD } }
           ports:
             - { name: http, containerPort: 8080 }
           resources:
@@ -52,31 +53,28 @@ spec:
             initialDelaySeconds: 10
             periodSeconds: 30
           volumeMounts:
-            - { name: app, mountPath: /app, readOnly: true }
             - { name: data, mountPath: /data }
       volumes:
-        - name: app
-          configMap: { name: elvislaniejulio-app }
         - name: data
-          persistentVolumeClaim: { claimName: elvislaniejulio-data }
+          persistentVolumeClaim: { claimName: bemcasado-data }
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: elvislaniejulio-data
-  namespace: elvislaniejulio
+  name: bemcasado-data
+  namespace: bemcasado
 spec:
   accessModes: [ReadWriteOnce]
   storageClassName: local-path
   resources:
-    requests: { storage: 30Gi }
+    requests: { storage: 60Gi }
 ---
 apiVersion: v1
 kind: Service
 metadata:
-  name: elvislaniejulio
-  namespace: elvislaniejulio
+  name: bemcasado
+  namespace: bemcasado
 spec:
-  selector: { app: elvislaniejulio }
+  selector: { app: bemcasado }
   ports:
     - { name: http, port: 80, targetPort: http }
