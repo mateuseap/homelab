@@ -145,13 +145,14 @@ metadata:
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: elvislaniejulio
+  name: bemcasado
   annotations:
     argocd.argoproj.io/sync-options: Prune=false
     homelab.mateuseap.com/description: >-
-      Elvislani & Julio: shared event wall where guests post photos and
-      videos with captions and likes; the couple moderates and downloads
-      behind a password. Python stdlib server with a PVC. Public at
-      elvislaniejulio.lab.mateuseap.com.
+      Bem-casado: private photo and video wall per wedding (QR invite
+      access, couple admin with site customization and printable QR cards,
+      operator console). Image from the private mateuseap/bemcasado repo,
+      PVC for media. Public at bemcasado.lab.mateuseap.com, Elvislani &
+      Julio at elvislaniejulio.lab.mateuseap.com.
   labels:
     app.kubernetes.io/part-of: homelab

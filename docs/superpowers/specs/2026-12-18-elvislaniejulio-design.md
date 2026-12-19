@@ -1,5 +1,8 @@
 # Elvislani & Julio: shared photo and video wall
 
+> **Superseded (2026-12-18).** This single-event app was productized as **Bem-casado**, a multi-wedding product with QR-invite access, couple customization and an operator console. Code, specs and ADRs live in the private `mateuseap/bemcasado` repo; homelab runs it from `apps/bemcasado/`. Elvislani & Julio is now the `elvislaniejulio` event there, started with an empty wall. The rest of this document is kept as history.
+
+
 Date: 2026-12-18. Status: implemented in `apps/elvislaniejulio/`.
 
 ## Problem
