@@ -23,7 +23,7 @@ spec:
     - hosts: [bemcasado.lab.mateuseap.com]
       secretName: bemcasado-tls
 ---
-# Elvislani & Julio (event slug elvislaniejulio)
+# Wedding event vanity host
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -107,7 +107,7 @@ spec:
     - hosts: [www.usebemcasado.com.br]
       secretName: usebemcasado-www-tls
 ---
-# Elvislani & Julio on the product domain (also listed in the event hosts)
+# Wedding event vanity host on the product domain (also listed in the event hosts)
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
