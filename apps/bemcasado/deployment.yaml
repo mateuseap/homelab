@@ -22,7 +22,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: app
-          image: ghcr.io/mateuseap/bemcasado:72f34f11b106f6727d6d554eae69cea180858efb
+          image: ghcr.io/mateuseap/bemcasado:fd6c67fe674f8fc0144a69fcfd87731431ee0013
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: { drop: [ALL] }
@@ -31,6 +31,7 @@ spec:
             - { name: DATA_DIR, value: /data }
             - { name: PORT, value: "8080" }
             - { name: TZ, value: America/Recife }
+            - { name: PUBLIC_URL, value: "https://usebemcasado.com.br" }
             # local-path does not enforce PVC size; the app enforces these
             # so guests can never fill the shared node disk.
             - { name: MAX_TOTAL_GB, value: "30" }
