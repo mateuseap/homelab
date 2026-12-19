@@ -149,8 +149,9 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-options: Prune=false
     homelab.mateuseap.com/description: >-
-      Elvislani & Julio: guests scan a table QR code and upload photos and
-      videos; the couple browses and downloads them behind a password. Python
-      stdlib server with a PVC. Public at elvislaniejulio.lab.mateuseap.com.
+      Elvislani & Julio: shared event wall where guests post photos and
+      videos with captions and likes; the couple moderates and downloads
+      behind a password. Python stdlib server with a PVC. Public at
+      elvislaniejulio.lab.mateuseap.com.
   labels:
     app.kubernetes.io/part-of: homelab

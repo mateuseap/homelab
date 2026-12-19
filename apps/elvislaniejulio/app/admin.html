@@ -6,6 +6,8 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f7efe6">
 <title>Álbum · Elvislani &amp; Julio</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -64,6 +66,12 @@
   .tile.sel { transform:scale(.92); }
   .tile.sel img, .tile.sel video { transform:scale(1.08); }
   .tile.sel .chk { background:var(--accent); border-color:var(--accent); transform:scale(1.1); }
+  .tile .star { position:absolute; right:6px; bottom:6px; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; background:#e8b04a; color:#fff; font-size:13px; box-shadow:0 2px 6px rgba(0,0,0,.3); }
+  .tile .likes { position:absolute; right:6px; top:6px; color:#fff; font:600 11px Inter, sans-serif; padding:2px 7px; border-radius:99px; background:rgba(0,0,0,.42); }
+  .tile .new + .likes { top:28px; }
+  .lb .capv { font:italic 500 21px/1.2 "Cormorant Garamond", Georgia, serif; text-align:center; margin:10px 8px 0; overflow-wrap:anywhere; }
+  .round.on { background:#e8b04a; }
+  .bar button.danger { background:#b1442f; }
   .empty { grid-column:1/-1; text-align:center; color:var(--muted); padding:80px 20px; font:italic 500 24px "Cormorant Garamond", Georgia, serif; }
 
   .bar { position:fixed; left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); z-index:4; max-width:560px; margin:0 auto; display:flex; align-items:center; gap:8px;
@@ -122,6 +130,7 @@
 <div class="bar" id="bar">
   <span id="selCount">0 selecionadas</span>
   <button id="allBtn">Todas</button>
+  <button id="delSel" class="danger" disabled aria-label="Apagar selecionadas"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
   <button id="saveSel" disabled>Salvar</button>
   <button id="zip" class="primary" disabled>.zip</button>
 </div>
@@ -133,9 +142,12 @@
       <button class="round" id="close" aria-label="Fechar">✕</button>
     </div>
     <div class="stage" id="stage"></div>
+    <p class="capv" id="capv" hidden></p>
     <div class="acts">
       <button class="round" id="prev" aria-label="Anterior">‹</button>
+      <button class="round" id="star" aria-label="Destacar no mural">★</button>
       <button class="round save" id="save">Salvar</button>
+      <button class="round" id="del" aria-label="Apagar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
       <button class="round" id="next" aria-label="Próxima">›</button>
     </div>
     <div class="counter" id="counter"></div>
@@ -166,7 +178,9 @@ async function load() {
   if (r.status === 401) return location.reload();
   const j = await r.json();
   const fresh = j.items.length - items.length;
-  if (!fresh && !firstLoad) return;
+  const key = j.items.map((i) => `${i.file}${i.featured}${i.likes}${i.caption}`).join();
+  if (key === load.key && !firstLoad) return;
+  load.key = key;
   if (!firstLoad && fresh > 0) toast(`${fresh} ${fresh === 1 ? "nova lembrança" : "novas lembranças"} ♥`);
   items = j.items.reverse();
   const nI = items.filter((i) => i.type === "image").length, nV = items.length - nI;
@@ -202,12 +216,12 @@ function render() {
     const t = document.createElement("button");
     t.className = "tile" + (sel.has(i.file) ? " sel" : ""); t.style.setProperty("--i", idx);
     t.setAttribute("aria-label", `${i.type === "video" ? "Vídeo" : "Foto"} de ${label(i)}`);
-    const m = document.createElement(i.type === "video" ? "video" : "img");
-    m.addEventListener(i.type === "video" ? "loadeddata" : "load", () => m.classList.add("in"), { once: true });
-    if (i.type === "video") { m.src = src(i) + "#t=0.1"; m.preload = "metadata"; m.muted = true; m.playsInline = true; }
-    else { m.src = src(i); m.loading = "lazy"; m.decoding = "async"; m.alt = ""; }
+    const m = document.createElement(i.type === "video" && !i.thumb ? "video" : "img");
+    m.addEventListener(m.tagName === "VIDEO" ? "loadeddata" : "load", () => m.classList.add("in"), { once: true });
+    if (m.tagName === "VIDEO") { m.src = src(i) + "#t=0.1"; m.preload = "metadata"; m.muted = true; m.playsInline = true; }
+    else { m.src = i.thumb || src(i); m.loading = "lazy"; m.decoding = "async"; m.alt = ""; }
     t.append(m);
-    t.insertAdjacentHTML("beforeend", `<span class="chk">✓</span>${i.type === "video" ? '<span class="badge">▶ vídeo</span>' : ""}${i.at > lastSeen && lastSeen ? '<span class="new">novo</span>' : ""}`);
+    t.insertAdjacentHTML("beforeend", `<span class="chk">✓</span>${i.type === "video" ? '<span class="badge">▶ vídeo</span>' : ""}${i.at > lastSeen && lastSeen ? '<span class="new">novo</span>' : ""}${i.likes ? `<span class="likes">♥ ${i.likes}</span>` : ""}${i.featured ? '<span class="star">★</span>' : ""}`);
     t.addEventListener("click", () => selecting ? toggle(i, t) : open(idx));
     longPress(t, () => { if (!selecting) setSelecting(true); toggle(i, t); });
     grid.append(t);
@@ -233,7 +247,7 @@ function setSelecting(on) {
 }
 function paintBar() {
   $("#selCount").textContent = `${sel.size} ${sel.size === 1 ? "selecionada" : "selecionadas"}`;
-  $("#zip").disabled = $("#saveSel").disabled = !sel.size;
+  $("#zip").disabled = $("#saveSel").disabled = $("#delSel").disabled = !sel.size;
 }
 
 // filters
@@ -254,6 +268,8 @@ function open(idx, dir = 0) {
   if (dir) m.animate([{ transform: `translateX(${dir * 60}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 350, easing: "cubic-bezier(.32,.72,0,1)" });
   stage.replaceChildren(m);
   $("#capName").textContent = label(i); $("#capWhen").textContent = when(i.at);
+  $("#capv").hidden = !i.caption; $("#capv").textContent = i.caption || "";
+  $("#star").classList.toggle("on", !!i.featured);
   $("#counter").textContent = `${cur + 1} de ${shown.length}`;
   if (!lb.open) lb.showModal();
 }
@@ -298,6 +314,25 @@ $("#saveSel").addEventListener("click", () => share(selected()));
 $("#zip").addEventListener("click", () => zip(selected()));
 $("#allBtn").addEventListener("click", () => { shown.forEach((i) => sel.add(i.file)); document.querySelectorAll(".tile").forEach((t) => t.classList.add("sel")); paintBar(); });
 $("#selectBtn").addEventListener("click", () => setSelecting(!selecting));
+
+// moderation: the wall is public, so the couple can feature and remove anything
+async function remove(list) {
+  if (!confirm(list.length === 1 ? "Apagar do mural? Não dá pra desfazer." : `Apagar ${list.length} envios do mural? Não dá pra desfazer.`)) return;
+  for (const i of list) await fetch(`/api/media/${i.file}`, { method: "DELETE" });
+  toast(list.length === 1 ? "Apagado" : `${list.length} apagados`);
+  sel.clear(); if (lb.open) lb.close(); setSelecting(false); load.key = null; await load();
+}
+$("#del").addEventListener("click", () => remove([shown[cur]]));
+$("#delSel").addEventListener("click", () => remove(selected()));
+$("#star").addEventListener("click", async () => {
+  const i = shown[cur];
+  const r = await fetch(`/api/media/${i.file}/feature`, { method: "POST", headers: { "X-Admin": "1" } });
+  if (!r.ok) return toast("Não deu, tenta de novo");
+  i.featured = (await r.json()).featured;
+  $("#star").classList.toggle("on", i.featured);
+  toast(i.featured ? "★ Destacado no mural" : "Destaque removido");
+  load.key = null; load();
+});
 
 load();
 setInterval(() => { if (!lb.open) load(); }, 45000);
