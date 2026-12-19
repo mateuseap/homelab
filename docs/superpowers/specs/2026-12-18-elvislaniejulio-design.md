@@ -23,6 +23,12 @@ Elvislani wants QR codes on the event tables. Guests scan one, send the photos a
 - **Uploaded media is untrusted.** Extensions are allow-listed, stored names are server-generated, the type comes from the extension, and media is served only to the admin with `nosniff` and `Content-Security-Policy: sandbox`.
 - **Saving on phones uses the Web Share sheet** (Save to Photos); desktops fall back to a download. Selections download as a streamed, uncompressed zip.
 
+## Interface
+
+- Mobile first, warm palette, motion borrowed from Halora (`--ha-ease`, `--ha-spring`, drifting aurora lights, layered shadows, sweep shine) without depending on it. Every animation is disabled under `prefers-reduced-motion`.
+- Guest page: staggered title, floating polaroids that turn into the guest's own photos, a fixed bottom dock that morphs into a batch progress bar, a preview grid with a progress ring per file, a full-screen preview with swipe-down to close, a heart burst and toast when done, and a per-device "you sent N" counter. Thumbnails are drawn one at a time onto a 360px canvas so a phone never decodes dozens of full-size photos at once.
+- Album: segmented photo/video filter, sender chips, "new" badges since the last visit, a toast when new uploads arrive, select mode (button or long-press) with a bottom bar to share several files to Photos or zip them, and a viewer with swipe left/right and swipe down.
+
 ## Not done (add when needed)
 
 - Thumbnails: the gallery lazy-loads originals. Add Pillow thumbnails if galleries reach many hundreds of items.
