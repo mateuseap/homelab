@@ -15,6 +15,7 @@ The platform needs exactly one record to serve any number of `.lab` hosts, plus 
 | `*.lab` | A | node public IP | the `mateuseap.com` DNS provider |
 | a custom apex, e.g. `chesskernel.com` | A | node public IP | that domain's DNS provider |
 | `www` on the custom domain | A (or CNAME to the apex) | node public IP | same provider |
+| `usebemcasado.com.br`, `www`, `elvislaniejulio` (Bem-casado) | A | node public IP | Registro.br (advanced DNS) |
 
 The apex of `mateuseap.com` and its `www` stay outside this cluster, and `homelab.mateuseap.com` is a direct subdomain with its own A record that points at the node; only the `*.lab` label is delegated to the node, so the wildcard never collides with those public sites. Adding a `.lab` service needs no new record because the wildcard already covers it. A custom domain needs its own apex record because a wildcard for one registrable domain does not cover a different one. Keep the TTL low (300s) while setting up, and confirm resolution with `dig +short <host>` before expecting a certificate: cert-manager can only pass HTTP-01 once the host resolves to the node.
 

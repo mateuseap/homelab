@@ -22,7 +22,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: app
-          image: ghcr.io/mateuseap/bemcasado:d1ee054d659164ee74d0f32f88c41aac507254c1
+          image: ghcr.io/mateuseap/bemcasado:72f34f11b106f6727d6d554eae69cea180858efb
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: { drop: [ALL] }
