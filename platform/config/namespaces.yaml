@@ -152,7 +152,7 @@ metadata:
       Bem-casado: private photo and video wall per wedding (QR invite
       access, couple admin with site customization and printable QR cards,
       operator console). Image from the private mateuseap/bemcasado repo,
-      PVC for media. Public at bemcasado.lab.mateuseap.com, Elvislani &
-      Julio at elvislaniejulio.lab.mateuseap.com.
+      PVC for media. Public at usebemcasado.com.br (lab host
+      bemcasado.lab.mateuseap.com).
   labels:
     app.kubernetes.io/part-of: homelab
