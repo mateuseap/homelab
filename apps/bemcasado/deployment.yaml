@@ -24,7 +24,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: app
-          image: ghcr.io/mateuseap/bemcasado:72c30221e0e6d1916ad37ffb58c14c4ce6fb1957
+          image: ghcr.io/mateuseap/bemcasado:0a8b9aeb6bb197d457845fe4c59a50f2ce5531a0
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: { drop: [ALL] }
@@ -38,14 +38,13 @@ spec:
             - { name: EVENT_DOMAIN, value: usebemcasado.com.br }
             - { name: NODE_IPS, value: "179.197.71.43" }
             - { name: MANAGE_INGRESS, value: "1" }
-            # Pix. Sandbox while the live webhook is being tested; the app
-            # refuses to open sales while this is not production.
-            - { name: ASAAS_ENV, value: sandbox }
+            # Pix. The environment and its secret change together, see docs/RUNBOOK.md
+            - { name: ASAAS_ENV, value: production }
             - { name: ASAAS_USER_AGENT, value: bemcasado }
             - name: ASAAS_API_KEY
-              valueFrom: { secretKeyRef: { name: bemcasado-asaas-sandbox, key: ASAAS_API_KEY } }
+              valueFrom: { secretKeyRef: { name: bemcasado-asaas, key: ASAAS_API_KEY } }
             - name: ASAAS_WEBHOOK_AUTH_TOKEN
-              valueFrom: { secretKeyRef: { name: bemcasado-asaas-sandbox, key: ASAAS_WEBHOOK_AUTH_TOKEN } }
+              valueFrom: { secretKeyRef: { name: bemcasado-asaas, key: ASAAS_WEBHOOK_AUTH_TOKEN } }
             # local-path does not enforce PVC size; the app enforces these
             # so guests can never fill the shared node disk.
             - { name: MAX_TOTAL_GB, value: "30" }
