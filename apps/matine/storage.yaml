@@ -1,0 +1,58 @@
+# Fixed-size filesystems created on the host by bootstrap/matine-volumes.sh.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: matine-media
+  annotations: { argocd.argoproj.io/sync-options: Prune=false }
+spec:
+  capacity: { storage: 28Gi }
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: matine
+  claimRef: { namespace: matine, name: media }
+  local: { path: /srv/matine/media/vol }
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions: [{ key: kubernetes.io/hostname, operator: In, values: [srv1826789] }]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: media
+  namespace: matine
+  annotations: { argocd.argoproj.io/sync-options: Prune=false }
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: matine
+  volumeName: matine-media
+  resources: { requests: { storage: 28Gi } }
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: matine-config
+  annotations: { argocd.argoproj.io/sync-options: Prune=false }
+spec:
+  capacity: { storage: 4Gi }
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: matine
+  claimRef: { namespace: matine, name: config }
+  local: { path: /srv/matine/config/vol }
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions: [{ key: kubernetes.io/hostname, operator: In, values: [srv1826789] }]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: config
+  namespace: matine
+  annotations: { argocd.argoproj.io/sync-options: Prune=false }
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: matine
+  volumeName: matine-config
+  resources: { requests: { storage: 4Gi } }
