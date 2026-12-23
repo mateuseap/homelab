@@ -156,3 +156,17 @@ metadata:
       bemcasado.lab.mateuseap.com).
   labels:
     app.kubernetes.io/part-of: homelab
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: matine
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+    homelab.mateuseap.com/description: >-
+      Matine: private film library. Jellyfin plus an import pipeline that
+      rebuilds every file in a sandbox without network. Default-deny network
+      policies and the restricted pod security standard.
+  labels:
+    app.kubernetes.io/part-of: homelab
+    pod-security.kubernetes.io/enforce: restricted

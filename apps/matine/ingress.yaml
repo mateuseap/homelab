@@ -1,0 +1,75 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: jellyfin
+  namespace: matine
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.priority: "10"
+    traefik.ingress.kubernetes.io/router.middlewares: matine-headers@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: matine.lab.mateuseap.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: jellyfin, port: { number: 80 } } }
+  tls:
+    - hosts: [matine.lab.mateuseap.com]
+      secretName: matine-tls
+---
+# Server administration is not reachable from the internet, not even with the admin
+# password: installing plugins is code execution. Use kubectl port-forward for it.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: jellyfin-guard
+  namespace: matine
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      priority: 1000
+      match: >-
+        Host(`matine.lab.mateuseap.com`) && PathRegexp(`(?i)^/+(startup|plugins|packages|repositories|environment|scheduledtasks|backup|auth/|livetv|clientlog|metrics|library/(virtualfolders|media|refresh)|system/(configuration|restart|shutdown|logs|activitylog|storage)|users/(new|forgotpassword)|branding/splashscreen|web/configurationpage)`)
+      middlewares: [{ name: deny }]
+      services: [{ name: jellyfin, port: 80 }]
+    - kind: Rule
+      priority: 900
+      match: Host(`matine.lab.mateuseap.com`) && PathRegexp(`(?i)^/+(users/authenticate|quickconnect/(initiate|authorize))`)
+      middlewares: [{ name: login-rate }, { name: headers }]
+      services: [{ name: jellyfin, port: 80 }]
+  tls: { secretName: matine-tls }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: deny
+  namespace: matine
+spec:
+  ipAllowList: { sourceRange: [127.0.0.1/32] }
+---
+# The cluster hides client addresses, so this is one budget for everybody.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: login-rate
+  namespace: matine
+spec:
+  rateLimit: { average: 10, period: 1m, burst: 10 }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: headers
+  namespace: matine
+spec:
+  headers:
+    stsSeconds: 31536000
+    contentTypeNosniff: true
+    frameDeny: true
+    referrerPolicy: no-referrer
+    customResponseHeaders: { X-Robots-Tag: "noindex, nofollow", Server: "" }
