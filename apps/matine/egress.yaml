@@ -1,0 +1,50 @@
+# The only way out of Jellyfin: a CONNECT proxy that knows two TMDB hosts and nothing else.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: egress
+  namespace: matine
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: { app: egress }
+  template:
+    metadata:
+      labels: { app: egress }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      hostUsers: false
+      imagePullSecrets: [{ name: ghcr-pull }]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10020
+        runAsGroup: 10020
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: egress
+          image: ghcr.io/mateuseap/matine:e47bb67fef96f3a638cefcdb9c5062d4705301bb
+          args: [egress]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+            readOnlyRootFilesystem: true
+          env:
+            - { name: ALLOW, value: "api.themoviedb.org,image.tmdb.org" }
+          ports: [{ name: proxy, containerPort: 3128 }]
+          resources:
+            requests: { cpu: 5m, memory: 12Mi }
+            limits: { cpu: 200m, memory: 64Mi }
+          readinessProbe:
+            tcpSocket: { port: proxy }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: egress
+  namespace: matine
+spec:
+  selector: { app: egress }
+  clusterIP: 10.43.200.80  # fixed, because Jellyfin has no DNS
+  ports: [{ port: 3128, targetPort: proxy }]
