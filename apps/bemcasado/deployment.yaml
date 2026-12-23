@@ -12,6 +12,8 @@ spec:
     metadata:
       labels: { app: bemcasado }
     spec:
+      serviceAccountName: bemcasado
+      automountServiceAccountToken: true  # publishes wedding addresses, see publisher.yaml
       imagePullSecrets:
         - name: ghcr-pull
       securityContext:
@@ -22,7 +24,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: app
-          image: ghcr.io/mateuseap/bemcasado:f642e71909442dde3ac76029fac96b80c774055c
+          image: ghcr.io/mateuseap/bemcasado:72c30221e0e6d1916ad37ffb58c14c4ce6fb1957
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: { drop: [ALL] }
@@ -32,6 +34,18 @@ spec:
             - { name: PORT, value: "8080" }
             - { name: TZ, value: America/Recife }
             - { name: PUBLIC_URL, value: "https://usebemcasado.com.br" }
+            # Every new wedding also answers at <slug>.usebemcasado.com.br
+            - { name: EVENT_DOMAIN, value: usebemcasado.com.br }
+            - { name: NODE_IPS, value: "179.197.71.43" }
+            - { name: MANAGE_INGRESS, value: "1" }
+            # Pix. Sandbox while the live webhook is being tested; the app
+            # refuses to open sales while this is not production.
+            - { name: ASAAS_ENV, value: sandbox }
+            - { name: ASAAS_USER_AGENT, value: bemcasado }
+            - name: ASAAS_API_KEY
+              valueFrom: { secretKeyRef: { name: bemcasado-asaas-sandbox, key: ASAAS_API_KEY } }
+            - name: ASAAS_WEBHOOK_AUTH_TOKEN
+              valueFrom: { secretKeyRef: { name: bemcasado-asaas-sandbox, key: ASAAS_WEBHOOK_AUTH_TOKEN } }
             # local-path does not enforce PVC size; the app enforces these
             # so guests can never fill the shared node disk.
             - { name: MAX_TOTAL_GB, value: "30" }
@@ -48,6 +62,9 @@ spec:
             # Read-only pull of ciphertext by the backup job on the owner's PC
             - name: BACKUP_TOKEN
               valueFrom: { secretKeyRef: { name: bemcasado-keys, key: BACKUP_TOKEN } }
+            # The enhancement worker on the owner's PC polls with this
+            - name: WORKER_TOKEN
+              valueFrom: { secretKeyRef: { name: bemcasado-keys, key: WORKER_TOKEN } }
           ports:
             - { name: http, containerPort: 8080 }
           resources:
