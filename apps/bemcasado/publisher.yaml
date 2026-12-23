@@ -1,0 +1,71 @@
+# Lets the app publish one Ingress per wedding address by itself, so a site sold
+# at night is reachable without a release (app repo, docs/adr/0007).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: bemcasado
+  namespace: bemcasado
+automountServiceAccountToken: false  # only the Deployment opts in
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ingress-publisher
+  namespace: bemcasado
+rules:
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses]
+    verbs: [list, create, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ingress-publisher
+  namespace: bemcasado
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: ingress-publisher }
+subjects:
+  - { kind: ServiceAccount, name: bemcasado, namespace: bemcasado }
+---
+# In Traefik an Ingress of any namespace can claim any host, so RBAC alone would
+# let this app take over another app's traffic. This narrows what it may create.
+# When an app gets a new domain, add it to `taken`.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: bemcasado-ingress
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [networking.k8s.io]
+        apiVersions: ["*"]
+        operations: [CREATE, UPDATE]
+        resources: [ingresses]
+  matchConditions:
+    - name: only-the-app
+      expression: request.userInfo.username == 'system:serviceaccount:bemcasado:bemcasado'
+  variables:
+    - name: taken
+      expression: "['mateuseap.com', 'capoaberto.com.br', 'capoaberto.com', 'chesskernel.com']"
+    - name: hosts
+      expression: "has(object.spec.rules) ? object.spec.rules.map(r, has(r.host) ? r.host : '') : ['']"
+  validations:
+    - expression: variables.hosts.all(h, h != '' && !h.contains('*') && h != 'usebemcasado.com.br' && h != 'www.usebemcasado.com.br')
+      message: every rule needs an exact host other than the platform's own
+    - expression: variables.hosts.all(h, variables.taken.all(t, h != t && !h.endsWith('.' + t)))
+      message: this host belongs to another app
+    - expression: >-
+        !has(object.spec.defaultBackend) && object.spec.rules.all(r, has(r.http) && r.http.paths.all(p,
+        has(p.backend.service) && p.backend.service.name == 'bemcasado'))
+      message: only the bemcasado service may be published
+    - expression: >-
+        !has(object.metadata.annotations) || object.metadata.annotations.all(k, k == 'cert-manager.io/cluster-issuer')
+      message: only the certificate issuer annotation is allowed
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: bemcasado-ingress
+spec:
+  policyName: bemcasado-ingress
+  validationActions: [Deny]

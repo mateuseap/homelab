@@ -74,6 +74,17 @@ app, and the owner's PC pulls the encrypted files every six hours with
 backup without it**, so keep its value in the password manager, apart from the
 cluster and from the PC with the backup.
 
+## Bem-casado sales
+
+- The app publishes one Ingress per wedding address through its ServiceAccount.
+  `apps/bemcasado/publisher.yaml` limits it with an admission policy: when
+  another app gets a new domain, add the domain to `taken` there.
+- `ASAAS_ENV` and the ASAAS secret change together: production reads
+  `bemcasado-asaas`, a sandbox test reads `bemcasado-asaas-sandbox`, so a pod
+  can never start with the key of the other environment.
+- Prices, company details and opening or closing sales are settings in the
+  operator console (`/super`), not manifests.
+
 ## Restore a database backup
 
 ```bash
