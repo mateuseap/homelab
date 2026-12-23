@@ -47,12 +47,20 @@ kubectl -n kube-system get secret -l sealedsecrets.bitnami.com/sealed-secrets-ke
 
 ## Backup retention and the R2 free tier
 
-The nightly CronJob keeps the bucket inside the Cloudflare R2 free tier (10 GB)
-by three independent limits, enforced before every upload: a 14-day age cutoff,
-a maximum of 14 dumps, and a hard total-size cap of 8 GB. If a new dump would
-push the bucket past 8 GB even after pruning the oldest, the upload is skipped
-and a warning is logged. Losing one night's backup is preferred over exceeding
-the free tier. Dumps are tiny today (kilobytes), so this only matters if the
+The nightly CronJob dumps each database into its own folder of the bucket:
+
+| Database | R2 folder | Size cap |
+|---|---|---|
+| `chesskernel` | `chesskernel/` | 8 GiB |
+| `capoaberto` (production) | `capoaberto/` | 256 MiB |
+| `capoaberto_staging` | `capoaberto-staging/` | 512 MiB |
+
+It keeps the bucket inside the Cloudflare R2 free tier (10 GB) by three
+independent limits per folder, enforced before every upload: a 14-day age
+cutoff, a maximum of 14 dumps, and the size cap above. If a new dump would push
+its folder past the cap even after pruning the oldest, the upload is skipped and
+a warning is logged. Losing one night's backup is preferred over exceeding the
+free tier. Dumps are tiny today (kilobytes), so this only matters if the
 database grows by orders of magnitude.
 
 ## Restore a database backup
@@ -67,6 +75,10 @@ gunzip -c chesskernel-YYYY-MM-DD.sql.gz | \
   kubectl -n chesskernel exec -i statefulset/postgres -- \
     psql -U chesskernel chesskernel
 ```
+
+For Capo Aberto, use the `capoaberto/` folder (files are named
+`capoaberto-YYYY-MM-DD.sql.gz`) and the `capoaberto` database. The role that owns
+its tables must exist first; it is created outside the dump.
 
 **Quarterly drill**: restore the latest dump into a scratch database
 (`createdb scratch && psql scratch < dump`) and sanity-check row counts.

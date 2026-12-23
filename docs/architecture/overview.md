@@ -157,10 +157,10 @@ The single `letsencrypt-prod` ClusterIssuer solves HTTP-01 through Traefik, so n
 ```mermaid
 flowchart LR
     Cron["CronJob postgres-backup<br/>0 3 * * * (03:00 UTC)"]
-    PG["PostgreSQL<br/>(chesskernel)"]
+    PG["PostgreSQL<br/>(chesskernel, capoaberto,<br/>capoaberto_staging)"]
     R2["Cloudflare R2<br/>(S3-compatible)"]
 
-    Cron -- "pg_dump | gzip" --> Dump["chesskernel-DATE.sql.gz"]
+    Cron -- "pg_dump | gzip" --> Dump["one DATABASE-DATE.sql.gz<br/>per database"]
     PG --> Cron
     Dump -- "aws s3 cp" --> R2
     Cron -- "prune keys older than 14 days" --> R2
