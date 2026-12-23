@@ -60,8 +60,6 @@ flowchart LR
 | `staging.capoaberto.com.br` | Capo Aberto staging | Separate Ingress per host; `noindex` header Middleware |
 | `originlabs.lab.mateuseap.com` | Origin Labs landing | `originlabs-landing-tls` |
 | `designsystem.lab.mateuseap.com` | Halora design system docs and CDN | `halora-site-tls`; `/cdn/halora@<version>/` paths are immutable and CORS-open |
-| `matine.lab.mateuseap.com` | Matine (Jellyfin) | `matine-tls`; private login; administration paths are refused at the edge, see the [Matine guide](operations/matine-guide.md) |
-| `matine-importar.lab.mateuseap.com` | Matine upload page | `matine-importar-tls`; app-level bcrypt login; `noindex` headers |
 | `9router.lab.mateuseap.com` | Authenticated 9Router AI gateway | `9router-tls`; API key required; OAuth tokens and issued API keys stored on its PVC |
 
 ### Why ChessKernel has two Ingress objects
