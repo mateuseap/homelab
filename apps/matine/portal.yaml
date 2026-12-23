@@ -1,0 +1,90 @@
+# Upload page. Writes only to quarantine; it can see the library but not change it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: portal
+  namespace: matine
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: { app: portal }
+  template:
+    metadata:
+      labels: { app: portal }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      hostUsers: false
+      dnsPolicy: None
+      dnsConfig: { nameservers: [127.0.0.1] }
+      imagePullSecrets: [{ name: ghcr-pull }]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10002
+        runAsGroup: 10000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: portal
+          image: ghcr.io/mateuseap/matine:e47bb67fef96f3a638cefcdb9c5062d4705301bb
+          args: [portal]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+            readOnlyRootFilesystem: true
+          env:
+            - { name: LIBRARY_GB, value: "15" }
+            - { name: MAX_FILE_GB, value: "10" }
+            - { name: MIN_NODE_FREE_GB, value: "30" }  # refuse imports that would leave the node with less
+            - name: PASSWORD_HASH
+              valueFrom: { secretKeyRef: { name: matine-secrets, key: PASSWORD_HASH } }
+            - name: SESSION_KEY
+              valueFrom: { secretKeyRef: { name: matine-secrets, key: SESSION_KEY } }
+          ports: [{ name: http, containerPort: 8080 }]
+          resources:
+            requests: { cpu: 5m, memory: 24Mi }
+            limits: { cpu: 500m, memory: 128Mi }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 60
+          volumeMounts:
+            - { name: media, mountPath: /vol/quarantine, subPath: quarantine }
+            - { name: media, mountPath: /vol/work, subPath: work, readOnly: true }
+            - { name: media, mountPath: /vol/state, subPath: state, readOnly: true }
+            - { name: media, mountPath: /vol/library, subPath: library, readOnly: true }
+      volumes:
+        - name: media
+          persistentVolumeClaim: { claimName: media }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: portal
+  namespace: matine
+spec:
+  selector: { app: portal }
+  ports: [{ name: http, port: 80, targetPort: http }]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: portal
+  namespace: matine
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: matine-importar.lab.mateuseap.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: portal, port: { number: 80 } } }
+  tls:
+    - hosts: [matine-importar.lab.mateuseap.com]
+      secretName: matine-importar-tls
