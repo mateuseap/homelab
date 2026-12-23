@@ -63,6 +63,17 @@ a warning is logged. Losing one night's backup is preferred over exceeding the
 free tier. Dumps are tiny today (kilobytes), so this only matters if the
 database grows by orders of magnitude.
 
+## Bem-casado backup
+
+Bem-casado is not part of the nightly CronJob. Its photos are encrypted in the
+app, and the owner's PC pulls the encrypted files every six hours with
+`BACKUP_TOKEN`. Install, restore and drill:
+[bemcasado `docs/deployment/backups.md`](https://github.com/mateuseap/bemcasado/blob/main/docs/deployment/backups.md).
+
+`bemcasado-keys` holds `MEDIA_KEYS`. **Nothing can read the photos or their
+backup without it**, so keep its value in the password manager, apart from the
+cluster and from the PC with the backup.
+
 ## Restore a database backup
 
 ```bash
