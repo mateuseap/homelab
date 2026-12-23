@@ -26,4 +26,5 @@ Restore is a documented manual procedure (`gunzip | kubectl exec ... psql`) in t
 - Backups are only trustworthy if restores are exercised. The runbook mandates a quarterly restore drill into a scratch database; a dump that has never been restored is not a backup.
 - Retention is 14 days by key-date pruning. Older history is not kept; this is acceptable for a homelab and can be extended by changing the cutoff.
 - The R2 token is a credential in the cluster. Because it transited an external channel during setup, rotating it is on the pending list in the security doc.
+- The same job later took on the other databases of the shared instance (`capoaberto` and `capoaberto_staging`), each with its own folder and size cap; the runbook lists them.
 - Only PostgreSQL is backed up. Redis is a cache (regenerable), and Grafana/Prometheus data is observability history, not application data, so neither is included by design.
