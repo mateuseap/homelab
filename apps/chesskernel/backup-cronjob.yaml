@@ -9,7 +9,8 @@
 # capoaberto_staging (Capo Aberto staging DB, DEC-22) is dumped with the same
 # chesskernel superuser role used to administer this shared instance (never
 # used as the application's own runtime credential) into its own R2 prefix,
-# with a much smaller cap since it is a small staging schema.
+# with a much smaller cap since it is a small staging schema. capoaberto (the
+# production database: accounts, orders, paid reports) follows the same pattern.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -108,6 +109,10 @@ spec:
                   # Capo Aberto staging: small schema-only DB during the MVP (DEC-22),
                   # so a 512 MiB cap leaves ample combined margin under the free tier.
                   backup_db chesskernel capoaberto_staging capoaberto-staging 536870912 14 14
+
+                  # Capo Aberto production. A dump is about 100 KB today; a 256 MiB cap
+                  # keeps the three folders under 9.4 GB in total, inside the free tier.
+                  backup_db chesskernel capoaberto capoaberto 268435456 14 14
               env:
                 - name: PGPASSWORD
                   valueFrom:
