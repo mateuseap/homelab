@@ -23,7 +23,7 @@ spec:
       # never fall behind the code it ships with (capoaberto #153).
       initContainers:
         - name: migrate
-          image: ghcr.io/originlabsbr/capoaberto-api:f5c6e08279b7182f805451f0721c131e3339d7da
+          image: ghcr.io/originlabsbr/capoaberto-api:4fe6d255073f044965aa4c72b1923e4998dc1a49
           imagePullPolicy: IfNotPresent
           command: [/app/node_modules/.bin/node-pg-migrate, up, -m, migrations, -j, sql]
           securityContext:
@@ -38,7 +38,7 @@ spec:
             limits: { memory: 192Mi }
       containers:
         - name: api
-          image: ghcr.io/originlabsbr/capoaberto-api:f5c6e08279b7182f805451f0721c131e3339d7da
+          image: ghcr.io/originlabsbr/capoaberto-api:4fe6d255073f044965aa4c72b1923e4998dc1a49
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
