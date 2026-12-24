@@ -34,7 +34,7 @@ Twenty-four applications are self-hosted on the 2 vCPU / 8 GB VPS. Eighteen run 
 | ✅ **[Gabarito](https://github.com/mateuseap/gabarito)** | Practice exams in the real test format, starting with the ETE-PE 2027 selection ([gabarito.lab.mateuseap.com](https://gabarito.lab.mateuseap.com)) |
 | 🎙 **Sotto** | Bilingual English/Portuguese live transcription with AI-generated summaries through 9Router ([sotto.lab.mateuseap.com](https://sotto.lab.mateuseap.com)) |
 | 🎓 **TCC** | Private site for my undergraduate thesis behind an app-level login ([tcc.lab.mateuseap.com](https://tcc.lab.mateuseap.com)) |
-| 🧩 **Core** | The first page of this homelab: what is running and what needs attention, load, disks and backups, plus every service with its links, commands and runbooks, and who may open each app, behind Google sign-in ([core.lab.mateuseap.com](https://core.lab.mateuseap.com)) |
+| 🧩 **Core** | The first page of this homelab: what is running and what needs attention, load, disks and backups, plus every service with its links, commands and runbooks, the version of each app and its [update](docs/operations/updates.md), and who may open what, behind Google sign-in ([core.lab.mateuseap.com](https://core.lab.mateuseap.com)) |
 | 🧭 **9Router** | Self-hosted AI gateway providing authenticated rate-limit fallback for Claude Code ([9router.lab.mateuseap.com](https://9router.lab.mateuseap.com)) |
 | 🎪 **Capo Aberto** | Production web app and API at [capoaberto.com.br](https://capoaberto.com.br) |
 | 🎪 **Capo Aberto staging** | Separate staging environment at [staging.capoaberto.com.br](https://staging.capoaberto.com.br) |
