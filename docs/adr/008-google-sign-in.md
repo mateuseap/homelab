@@ -1,6 +1,6 @@
 # ADR-008: Google sign-in for the personal tools
 
-**Status:** Accepted
+**Status:** Accepted. [ADR-009](009-access-per-person.md) replaces the single address with access per person
 
 **Date:** 2026-12-23
 

@@ -34,12 +34,9 @@ spec:
             capabilities: { drop: [ALL] }
           volumeMounts:
             - { name: app, mountPath: /app }
-            - { name: emails, mountPath: /etc/sso }
       volumes:
         - name: app
           configMap: { name: sso-hint }
-        - name: emails
-          configMap: { name: sso-emails }
 ---
 apiVersion: v1
 kind: Service

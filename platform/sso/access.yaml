@@ -1,0 +1,105 @@
+# Who may open what. See access.py.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sso-emails
+data:
+  # The owner. Everyone else is added in Core, and never written here: this repository is public.
+  emails: |
+    mateuseap@mateuseap.com
+---
+# One small file. Losing it closes the apps to everyone but the owner.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: access
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests: { storage: 10Mi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: access
+spec:
+  replicas: 1
+  strategy: { type: Recreate } # the list lives in the memory of one process
+  selector:
+    matchLabels: { app: access }
+  template:
+    metadata:
+      labels: { app: access }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: access
+          image: python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e
+          command: [python3, -I, /app/access.py]
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            periodSeconds: 3
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 10m, memory: 20Mi }
+            limits: { memory: 64Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: app, mountPath: /app }
+            - { name: owner, mountPath: /etc/sso }
+            - { name: list, mountPath: /data }
+      volumes:
+        - name: app
+          configMap: { name: sso-access }
+        - name: owner
+          configMap: { name: sso-emails }
+        - name: list
+          persistentVolumeClaim: { claimName: access }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: access
+spec:
+  selector: { app: access }
+  ports:
+    - port: 8080
+---
+# It believes the address it is told, so only Traefik may tell it, and the login service of the streaming server.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: access
+spec:
+  podSelector:
+    matchLabels: { app: access }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: traefik }
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: media }
+          podSelector:
+            matchLabels: { app: login }
+      ports: [{ port: 8080, protocol: TCP }]

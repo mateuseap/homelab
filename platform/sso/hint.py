@@ -3,7 +3,7 @@
 ArgoCD, Grafana and 9Router sign in with Google themselves, right after the gate did. Google does not
 connect the two, so it shows the account list again. This answers for the page that starts the second
 sign-in: it asks the app for its Google link and adds the address to it, and Google goes straight back.
-It runs behind the gate, so a stranger never sees the address.
+It runs behind the gate, which says whose address it is.
 """
 import http.client
 import sys
@@ -25,7 +25,6 @@ def hinted(location, email):
 
 
 class Handler(BaseHTTPRequestHandler):
-    email = ""
     timeout = 15
 
     def do_GET(self):
@@ -44,7 +43,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(502, [], b"The app did not answer. Try again.")
         finally:
             conn.close()
-        self.reply(res.status, [(k, hinted(v, self.email) if k.lower() == "location" else v)
+        self.reply(res.status, [(k, hinted(v, self.headers.get("X-Auth-Request-Email", "")) if k.lower() == "location" else v)
                                 for k, v in res.getheaders() if k.lower() not in HOP], body)
 
     def reply(self, status, headers, body):
@@ -60,6 +59,4 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    with open("/etc/sso/emails") as f:
-        Handler.email = f.readline().strip()
     ThreadingHTTPServer(("", 8080), Handler).serve_forever()

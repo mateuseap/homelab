@@ -1,11 +1,3 @@
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: sso-emails
-data:
-  emails: |
-    mateuseap@mateuseap.com
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -33,8 +25,9 @@ spec:
             - --upstream=static://202
             # Lets the visitor return to the page they asked for, instead of the app's root.
             - --whitelist-domain=.lab.mateuseap.com
-            # The only filter. The domain's mail is not on Google Workspace, so there is no domain to trust.
-            - --authenticated-emails-file=/etc/sso/emails
+            # This only answers who the visitor is. What they may open is the next question, in access.py.
+            - --email-domain=*
+            - --set-xauthrequest=true
             - --scope=openid email profile
             - --code-challenge-method=S256
             - --approval-prompt=auto
@@ -66,11 +59,6 @@ spec:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities: { drop: [ALL] }
-          volumeMounts:
-            - { name: emails, mountPath: /etc/sso }
-      volumes:
-        - name: emails
-          configMap: { name: sso-emails }
 ---
 apiVersion: v1
 kind: Service
