@@ -24,7 +24,7 @@ Hand-configured servers rot: undocumented tweaks pile up, migrations become arch
 
 ## What runs on it
 
-Twenty-three applications are self-hosted on the 2 vCPU / 8 GB VPS. Eighteen run in the cluster, one folder each under [`apps/`](apps/) and one Application each under [`argocd/`](argocd/); Capo Aberto counts production and staging as two. The other five are the [streaming server](#streaming-server), in Docker Compose on the same host.
+Twenty-four applications are self-hosted on the 2 vCPU / 8 GB VPS. Eighteen run in the cluster, one folder each under [`apps/`](apps/) and one Application each under [`argocd/`](argocd/); Capo Aberto counts production and staging as two. The other six are the [streaming server](#streaming-server), in Docker Compose on the same host.
 
 | App | Purpose |
 |-----|---------|
