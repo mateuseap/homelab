@@ -137,4 +137,4 @@ Open a PR (see [CONTRIBUTING](../../CONTRIBUTING.md)). Once merged to `main`, Ar
 
 Always change one component at a time and confirm the app returns green in ArgoCD and healthy in Grafana before moving on.
 
-For an app behind Google, also open its login page in a browser without a session. Only the paths that page needs are open, and a new version may ask for one more, as ArgoCD 3.6 did with `/api/version`. The pages of Radarr, Sonarr, Prowlarr and Seerr are rewritten by `apps/media/login.py`, which answers 502 instead of showing a password form if a new version changes them.
+For an app behind Google, also open its login page in a browser without a session. Only the paths that page needs are open, and a new version may ask for one more, as ArgoCD 3.6 did with `/api/version`. The pages of Radarr, Sonarr, Prowlarr and Seerr are rewritten by `apps/media/login.py`, which answers 502 instead of showing a password form if a new version changes them. It also draws the page of Bazarr, whose own one needs JavaScript.
