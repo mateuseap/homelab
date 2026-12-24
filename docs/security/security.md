@@ -58,7 +58,7 @@ ArgoCD, Grafana, the 9Router panel, Core and the streaming server are for one pe
 - **One address passes**, listed in the `sso-emails` ConfigMap. The Google project is in testing mode with the same address as its only test user, and an unverified address is refused.
 - **The cookie** is `__Host-`, `Secure`, `HttpOnly` and valid for one host only. A second gate, with its own cookie key, serves the `media` namespace, so a cookie from one never opens the other.
 - **Behind the gate the apps still check the user**: ArgoCD and Grafana through their own Google login with a role bound to the address, 9Router and Core through a NetworkPolicy that accepts only Traefik (and, for 9Router, the pod that starts its Google sign-in).
-- **HTTPS only:** the gated hosts redirect plain HTTP, because the session cookie never travels over it.
+- **HTTPS only:** the gated hosts redirect plain HTTP, because the session cookie never travels over it. Sotto and TCC redirect too, because their login sends a password.
 - **Open on purpose:** `/v1` and `/api/health` of 9Router. API clients cannot follow a Google redirect; `/v1` requires an API key.
 - **No password login:** ArgoCD's `admin` user is disabled, Grafana and 9Router accept only Google, and Traefik refuses the password endpoints of the streaming server.
 - **If Google is down:** `kubectl` over SSH still works, and `kubectl port-forward` reaches every tool without the gate.

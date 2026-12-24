@@ -80,6 +80,7 @@ spec:
   redirectScheme: { scheme: https, permanent: true }
 ---
 # The session cookie only travels over HTTPS. Someone who came in over HTTP would sign in, go back to HTTP and be asked again.
+# Sotto and TCC are not behind the gate, but their own login sends a password.
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
@@ -88,7 +89,7 @@ spec:
   entryPoints: [web]
   routes:
     - kind: Rule
-      match: (Host(`argo.lab.mateuseap.com`) || Host(`grafana.lab.mateuseap.com`) || Host(`9router.lab.mateuseap.com`) || Host(`core.lab.mateuseap.com`)) && !PathPrefix(`/.well-known/acme-challenge/`)
+      match: (Host(`argo.lab.mateuseap.com`) || Host(`grafana.lab.mateuseap.com`) || Host(`9router.lab.mateuseap.com`) || Host(`core.lab.mateuseap.com`) || Host(`sotto.lab.mateuseap.com`) || Host(`tcc.lab.mateuseap.com`)) && !PathPrefix(`/.well-known/acme-challenge/`)
       priority: 900
       middlewares:
         - name: https-redirect
