@@ -1,5 +1,5 @@
-# In: Traefik, because another pod could skip the gate, and Prometheus for /metrics. Out: DNS, Prometheus and the health
-# checks of the streaming server.
+# In: Traefik, because another pod could skip the gate, and Prometheus for /metrics. Out: DNS, Prometheus, the health
+# checks of the streaming server and the report of versions.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -42,3 +42,6 @@ spec:
         - { port: 18989, protocol: TCP } # Sonarr
         - { port: 19696, protocol: TCP } # Prowlarr
         - { port: 16767, protocol: TCP } # Bazarr
+    - to:
+        - ipBlock: { cidr: 185.199.108.0/22 } # raw.githubusercontent.com, for updates.json
+      ports: [{ port: 443, protocol: TCP }]
