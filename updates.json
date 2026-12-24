@@ -1,1 +1,259 @@
-{"items": []}
+{
+ "checkedAt": "2026-12-24T22:03:32+00:00",
+ "repo": "mateuseap/homelab",
+ "items": [
+  {
+   "id": "jellyfin",
+   "name": "Jellyfin",
+   "services": [
+    "jellyfin"
+   ],
+   "pinned": "12.4",
+   "newest": "12.4",
+   "notes": "https://github.com/jellyfin/jellyfin/releases/tag/v12.4",
+   "state": "current"
+  },
+  {
+   "id": "seerr",
+   "name": "Seerr",
+   "services": [
+    "seerr"
+   ],
+   "pinned": "3.5.2",
+   "newest": "3.5.2",
+   "notes": "https://github.com/seerr-team/seerr/releases/tag/v3.5.2",
+   "state": "current"
+  },
+  {
+   "id": "radarr",
+   "name": "Radarr",
+   "services": [
+    "radarr"
+   ],
+   "pinned": "7.1.1.11035",
+   "newest": "7.1.1.11035",
+   "notes": "https://github.com/Radarr/Radarr/releases/tag/v7.1.1.11035",
+   "state": "current"
+  },
+  {
+   "id": "sonarr",
+   "name": "Sonarr",
+   "services": [
+    "sonarr"
+   ],
+   "pinned": "5.0.0.3190",
+   "newest": "5.0.0.3190",
+   "notes": "https://github.com/Sonarr/Sonarr/releases/tag/v5.0.0.3190",
+   "state": "current"
+  },
+  {
+   "id": "prowlarr",
+   "name": "Prowlarr",
+   "services": [
+    "prowlarr"
+   ],
+   "pinned": "3.2.1.5871",
+   "newest": "3.2.1.5871",
+   "notes": "https://github.com/Prowlarr/Prowlarr/releases/tag/v3.2.1.5871",
+   "state": "current"
+  },
+  {
+   "id": "bazarr",
+   "name": "Bazarr",
+   "services": [
+    "bazarr"
+   ],
+   "pinned": "1.6.3",
+   "newest": "1.6.3",
+   "notes": "https://github.com/morpheus65535/bazarr/releases/tag/v1.6.3",
+   "state": "current"
+  },
+  {
+   "id": "qbittorrent",
+   "name": "qBittorrent",
+   "services": [],
+   "pinned": "5.3.1",
+   "newest": "5.3.1",
+   "notes": "https://github.com/linuxserver/docker-qbittorrent/releases/tag/5.3.1_v2.1.3-ls495",
+   "state": "current"
+  },
+  {
+   "id": "oauth2-proxy",
+   "name": "oauth2-proxy",
+   "services": [
+    "sso"
+   ],
+   "pinned": "7.15.6",
+   "newest": "7.15.6",
+   "notes": "https://github.com/oauth2-proxy/oauth2-proxy/releases/tag/v7.15.6",
+   "state": "current"
+  },
+  {
+   "id": "livekit",
+   "name": "LiveKit",
+   "services": [
+    "pixelhub"
+   ],
+   "pinned": "1.14.1",
+   "newest": "1.14.1",
+   "notes": "https://github.com/livekit/livekit/releases/tag/v1.14.1",
+   "state": "current"
+  },
+  {
+   "id": "nginx",
+   "name": "nginx",
+   "services": [
+    "compilers",
+    "bichos",
+    "rabisco",
+    "testemunha"
+   ],
+   "pinned": "1.30.6",
+   "newest": "1.30.6",
+   "notes": "https://nginx.org/en/CHANGES",
+   "state": "current"
+  },
+  {
+   "id": "curl",
+   "name": "curl",
+   "services": [
+    "compilers",
+    "bichos",
+    "rabisco",
+    "testemunha"
+   ],
+   "pinned": "8.24.0",
+   "newest": "8.24.0",
+   "notes": "https://curl.se/changes.html",
+   "state": "current"
+  },
+  {
+   "id": "python",
+   "name": "Python",
+   "services": [
+    "sso"
+   ],
+   "pinned": "3.13.18",
+   "newest": "3.13.18",
+   "notes": "https://docs.python.org/3.13/whatsnew/changelog.html",
+   "state": "current"
+  },
+  {
+   "id": "postgres",
+   "name": "PostgreSQL",
+   "services": [
+    "postgres",
+    "backups"
+   ],
+   "pinned": "16.16",
+   "newest": "16.16",
+   "notes": "https://www.postgresql.org/docs/16/release.html",
+   "state": "current"
+  },
+  {
+   "id": "redis",
+   "name": "Redis",
+   "services": [
+    "chesskernel"
+   ],
+   "pinned": "7.4.12",
+   "newest": "7.4.12",
+   "notes": "https://github.com/redis/redis/releases/tag/7.4.12",
+   "state": "current"
+  },
+  {
+   "id": "monitoring",
+   "name": "Grafana and Prometheus",
+   "services": [
+    "grafana",
+    "prometheus"
+   ],
+   "pinned": "96.9.5",
+   "newest": "96.9.5",
+   "notes": "https://github.com/prometheus-community/helm-charts/releases/tag/kube-prometheus-stack-96.9.5",
+   "state": "current"
+  },
+  {
+   "id": "loki",
+   "name": "Loki",
+   "services": [
+    "loki"
+   ],
+   "pinned": "22.6.1",
+   "newest": "22.6.1",
+   "notes": "https://github.com/grafana-community/helm-charts/releases/tag/loki-22.6.1",
+   "state": "current"
+  },
+  {
+   "id": "alloy",
+   "name": "Alloy",
+   "services": [
+    "alloy"
+   ],
+   "pinned": "1.17.0",
+   "newest": "1.17.0",
+   "notes": "https://github.com/grafana/alloy/releases",
+   "state": "current"
+  },
+  {
+   "id": "cert-manager",
+   "name": "cert-manager",
+   "services": [
+    "cert-manager"
+   ],
+   "pinned": "1.22.0",
+   "newest": "1.22.0",
+   "notes": "https://github.com/cert-manager/cert-manager/releases/tag/v1.22.0",
+   "state": "current"
+  },
+  {
+   "id": "sealed-secrets",
+   "name": "Sealed Secrets",
+   "services": [
+    "sealed-secrets"
+   ],
+   "pinned": "2.22.0",
+   "newest": "2.22.0",
+   "notes": "https://github.com/bitnami/sealed-secrets/releases",
+   "state": "current"
+  },
+  {
+   "id": "9router",
+   "name": "9Router",
+   "services": [
+    "9router"
+   ],
+   "pinned": "0.6.5",
+   "newest": "0.6.5",
+   "notes": "https://github.com/decolua/9router/releases",
+   "state": "hand",
+   "why": "Rewrites its database when it starts, so it is tried on a copy first."
+  },
+  {
+   "id": "argocd",
+   "name": "ArgoCD",
+   "services": [
+    "argocd"
+   ],
+   "pinned": "3.6.7",
+   "newest": "3.6.7",
+   "notes": "https://github.com/argoproj/argo-cd/releases/tag/v3.6.7",
+   "state": "hand",
+   "why": "It is what applies the other updates, so it cannot undo its own."
+  },
+  {
+   "id": "k3s",
+   "name": "k3s",
+   "services": [
+    "k3s",
+    "traefik",
+    "coredns"
+   ],
+   "pinned": null,
+   "newest": "1.37.4+k3s1",
+   "notes": "https://github.com/k3s-io/k3s/releases/tag/v1.37.4+k3s1",
+   "state": "hand",
+   "why": "Restarts the whole server, and brings Traefik and CoreDNS along."
+  }
+ ]
+}
