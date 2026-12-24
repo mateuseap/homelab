@@ -1,0 +1,6 @@
+# Google sign-in in front of the platform panels: ArgoCD, Grafana and 9Router.
+namespace: sso
+resources:
+  - base
+  - gate.yaml
+  - sealed-secrets.yaml

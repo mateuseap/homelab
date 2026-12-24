@@ -19,7 +19,7 @@ Operational procedures. Everything here assumes SSH access to the VPS and
 3. **Secrets** (first boot of a new cluster only, sealed secrets are bound to
    the cluster's key): re-seal and commit, see § Secrets below.
 4. **Watch it converge**: `https://argo.lab.mateuseap.com`, all apps green.
-   (Initial admin password: see install.sh output.)
+   (Sign in with Google. If it is not set up yet, use the initial admin password from the install.sh output.)
 5. **Restore data**: § Restore below.
 
 Target: under 30 minutes end to end.
@@ -154,7 +154,7 @@ Check current state:
 kubectl -n 9router get pod,svc,ingress
 kubectl -n 9router rollout status deploy/9router
 curl -fsS https://9router.lab.mateuseap.com/api/health
-curl -fsS https://9router.lab.mateuseap.com/api/version
+kubectl -n 9router exec deploy/9router -- wget -qO- http://127.0.0.1:20128/api/version   # the panel is behind Google
 kubectl -n 9router logs deploy/9router --since=1h | \
   grep -Ei '499|429|502|503|504|ECONNRESET|ResponseAborted|timeout|fetch failed'
 ```

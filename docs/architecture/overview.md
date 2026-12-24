@@ -68,7 +68,7 @@ The control plane and the kubelet run inside a single k3s process. Traefik, Core
 
 ### Beside the cluster
 
-The personal streaming server (Jellyfin and Seerr) runs in Docker Compose on the same host, not in k3s, because it needs network and storage rules of its own. Traefik still terminates TLS for `jellyfin.lab` and `seerr.lab` and routes them to it. ArgoCD does not manage it: the private `media-stack` repository does.
+The personal streaming server (Jellyfin and Seerr) runs in Docker Compose on the same host, not in k3s, because it needs network and storage rules of its own. Traefik still terminates TLS and routes to it: the hosts, the certificate and the Google sign-in are in `apps/media`, managed by ArgoCD. The containers are not: the private `media-stack` repository manages them.
 
 ## GitOps flow and sync waves
 

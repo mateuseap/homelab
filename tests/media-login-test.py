@@ -1,0 +1,94 @@
+"""Runs apps/media/login.py against fake apps. Usage: python3 tests/media-login-test.py"""
+import http.client
+import json
+import os
+import sys
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).parent.parent / "apps/media"))
+for app in ("RADARR", "SONARR", "PROWLARR", "JELLYFIN"):
+    os.environ[f"{app}_USER"], os.environ[f"{app}_PASSWORD"] = "admin", f"pw-{app}&="
+import login  # noqa: E402
+
+seen = []
+
+
+class Fake(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(202 if self.headers.get("Cookie") == "sso=good" else 401)
+        self.end_headers()
+
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers["Content-Length"])).decode()
+        seen.append((self.path, body, self.headers.get("Authorization", "")))
+        ok = "pw-" in body and "wrong" not in body
+        self.send_response(200 if ok else 401)
+        if ok and self.path != "/Users/AuthenticateByName":
+            self.send_header("Set-Cookie", "a=1; Path=/; HttpOnly")
+            self.send_header("Set-Cookie", "b=2; Path=/")
+        self.end_headers()
+        self.wfile.write(json.dumps({"AccessToken": "t", "User": {"Id": "u"}, "ServerId": "s"}).encode())
+
+    def log_message(self, *_):
+        pass
+
+
+def serve(handler):
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return f"127.0.0.1:{server.server_port}"
+
+
+fake = serve(Fake)
+real_call = login.call
+login.GATE = fake
+login.call = lambda host, *a, **k: real_call(fake, *a, **k)
+login.Handler.log_message = lambda *_: None
+bridge = serve(login.Handler)
+
+
+def ask(host, method="GET", path="/login", cookie="sso=good", body=None, ctype="application/json"):
+    conn = http.client.HTTPConnection(bridge, timeout=5)
+    headers = {"Host": f"{host}.lab.example.com", **({"Cookie": cookie} if cookie else {})}
+    if body is not None:
+        headers["Content-Type"] = ctype
+    conn.request(method, path, body, headers)
+    res = conn.getresponse()
+    return res.status, res.headers, res.read()
+
+
+for app, path in {"radarr": "/login", "sonarr": "/login", "prowlarr": "/login", "seerr": "/api/v1/auth/jellyfin"}.items():
+    seen.clear()
+    status, headers, _ = ask(app)
+    assert (status, headers["Location"], len(headers.get_all("Set-Cookie"))) == (302, "/", 2), app
+    assert seen[0][0] == path, seen
+    assert all(c.endswith("; Secure") for c in headers.get_all("Set-Cookie"))
+assert "rememberMe=true" in seen[0][1] or seen[0][0] != "/login"
+assert "password=pw-RADARR%26%3D" in (ask("radarr"), seen[-1][1])[1], "the password must be form encoded"
+
+seen.clear()
+for cookie in (None, "sso=bad"):  # a pod that skips Traefik gets nothing
+    for app in ("radarr", "seerr", "jellyfin"):
+        assert ask(app, cookie=cookie)[0] == 401
+    assert ask("jellyfin", "POST", "/google", cookie, '{"device":"abcdefgh"}')[0] == 401
+assert not seen, "no login may happen without a Google session"
+
+assert ask("unknown")[0] == 404
+status, headers, page = ask("jellyfin", path="/google")
+assert status == 200 and b"jellyfin_credentials" in page and "default-src 'none'" in headers["Content-Security-Policy"]
+status, _, body = ask("jellyfin", "POST", "/google", body='{"device":"abcdefgh"}')
+assert (status, json.loads(body)) == (200, {"token": "t", "user": "u", "server": "s"})
+assert 'DeviceId="abcdefgh"' in seen[-1][2]
+for bad in ('{"device":"a\\", Token=\\"x"}', '{"device":1}', "[]", "x", '{"device":"%s"}' % ("a" * 3000)):
+    assert ask("jellyfin", "POST", "/google", body=bad)[0] == 400, bad
+assert ask("jellyfin", "POST", "/google", body='{"device":"abcdefgh"}', ctype="text/plain")[0] == 400
+assert ask("radarr", "POST", "/google", body='{"device":"abcdefgh"}')[0] == 404
+
+os.environ["RADARR_PASSWORD"] = "wrong"
+os.environ["JELLYFIN_PASSWORD"] = "wrong"
+assert ask("radarr")[0] == 502 and ask("seerr")[0] == 502
+assert ask("jellyfin", "POST", "/google", body='{"device":"abcdefgh"}')[0] == 502
+print("media login: all checks passed")

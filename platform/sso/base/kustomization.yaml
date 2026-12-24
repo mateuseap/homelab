@@ -1,0 +1,5 @@
+# The Google gate, shared by every namespace that needs one.
+# Each namespace runs its own copy with its own cookie key, so a session taken from one group
+# of apps opens nothing in the other.
+resources:
+  - oauth2-proxy.yaml
