@@ -49,7 +49,9 @@ and the baked-in `SESSION_TOKEN` flow.
 cluster's public key. Rotating one means re-sealing with `kubeseal --raw --cert`
 against the same field name (see `docs/RUNBOOK.md`) and replacing only that
 ciphertext line, never the whole file. `SUMMARY_MODEL` selects the model used
-through 9Router for session summaries.
+through 9Router for session summaries. It names one model of the OpenCode Go
+plan: the `free` combo depends on models that OpenCode retires without notice
+and on a small usage allowance.
 
 **Cost model:** Deepgram bills per audio-minute streamed. Nothing transcribes
 when no one is connected, so transcription idle cost is zero. Worst case is

@@ -58,7 +58,7 @@ spec:
               valueFrom:
                 secretKeyRef: { name: sotto-secrets, key: summary-api-key }
             - name: SUMMARY_MODEL
-              value: free
+              value: ocg/deepseek-v4-pro
           resources:
             requests: { cpu: 50m, memory: 120Mi }
             limits: { memory: 300Mi }
