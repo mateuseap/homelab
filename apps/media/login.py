@@ -75,28 +75,53 @@ BUTTON = """<style>
 <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
 </svg>Sign in with Google</a>"""
 
-# Seerr draws its page with React, so the button goes in after it renders.
-SEERR = """<style>.px-10.py-8 > :not(.google-entry) { display: none !important; }</style>
-<template id="google-entry"><div class="google-entry">
-<h2 class="-mt-1 text-center text-lg font-bold text-neutral-200">Sign in to continue</h2>%s</div></template><script>
-const place = () => {
-  const card = document.querySelector(".px-10.py-8");
-  if (card && !card.querySelector(".google-entry"))
-    card.append(document.getElementById("google-entry").content.cloneNode(true));
-};
-new MutationObserver(place).observe(document.body, {childList: true, subtree: true});
-place();
-</script></body>""" % BUTTON
+# Seerr's own page, without its scripts: React would draw the password form before the button. The language
+# menu needs them too, so it goes. What is left is the slideshow behind the card, rebuilt here.
+SEERR_CARD = """<div class="px-10 py-8">
+<h2 class="-mt-1 text-center text-lg font-bold text-neutral-200">Sign in to continue</h2>%s""" % BUTTON
+SEERR_PHOTOS = """<style>[aria-label="Language Picker"] { display: none; }
+.photos { position: absolute; inset: 0; overflow: hidden; }
+.photos img { position: absolute; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s ease-in; }
+.photos .on { opacity: 1; }
+.photos::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(rgba(45, 55, 72, .47), rgb(26, 32, 46)); }</style><script>
+(async () => {
+  const photos = await (await fetch("/api/v1/backdrops")).json(), box = document.querySelector(".min-h-screen > div");
+  if (!photos.length) return;
+  box.className = "photos";
+  let turn = 0;
+  const next = () => {
+    const img = new Image();
+    img.alt = "";
+    img.onload = () => {
+      const old = box.querySelectorAll("img");
+      box.append(img);
+      img.offsetWidth; // starts the fade
+      img.className = "on";
+      setTimeout(() => old.forEach(e => e.remove()), 400);
+    };
+    img.src = "https://image.tmdb.org/t/p/w1280" + photos[turn++ % photos.length];
+  };
+  next();
+  setInterval(next, 6000);
+})();
+</script></body>"""
+
+def seerr_page(html):
+    html = re.sub(r"<script\b.*?</script>", "", html, flags=re.S)
+    html, cards = re.subn(r'<div class="px-10 py-8">.*(?=(</div>){4}<div data-rht-toaster)', lambda _: SEERR_CARD, html, flags=re.S)
+    html, ends = re.subn("</body>", lambda _: SEERR_PHOTOS, html)
+    return html, cards if ends == 1 else 0
 
 def login_page(app, port):
     status, _, body = call(f"{APPS}:{port}", "GET", "/login")
     html = body.decode()
     if app == "seerr":
-        page, changes = html.replace("</body>", SEERR), html.count("</body>")
+        page, changes = seerr_page(html)
     else:
         page, changes = re.subn(r"<form\b.*?</form>", lambda _: BUTTON, html, count=1, flags=re.S)
     # An update that changes the page must not bring the password form back.
-    return page.encode() if status == 200 and changes == 1 else None
+    return page.encode() if status == 200 and changes == 1 and 'type="password"' not in page else None
 
 def jellyfin_index():
     """Jellyfin loads its custom CSS after drawing the page, so the password form flashes. Send both together."""
