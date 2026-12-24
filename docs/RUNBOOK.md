@@ -115,7 +115,7 @@ Deployment names present in the affected namespace:
 kubectl -n <app> rollout restart deploy/<deployment>
 ```
 
-9Router uses the third-party `decolua/9router:latest` image rather than GHCR.
+9Router uses the third-party `decolua/9router` image, pinned by digest: change the digest to update it.
 Automating image rollouts with argocd-image-updater is a later milestone.
 
 ## Add a new project
