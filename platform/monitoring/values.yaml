@@ -98,9 +98,6 @@ kube-state-metrics:
 
 prometheus-node-exporter:
   extraArgs:
-    # The chart's own two, which this list would replace.
-    - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run/containerd/.+|var/lib/docker/.+|var/lib/kubelet/.+)($|/)
-    - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs|erofs)$
     # The streaming server runs outside the cluster and writes its versions here (scripts/11-update-apps.py).
     - --collector.textfile.directory=/host/root/var/lib/node-exporter
   resources:

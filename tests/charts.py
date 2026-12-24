@@ -1,5 +1,6 @@
 """Draws every Helm chart with the values of this repository. Usage: python3 tests/charts.py (needs helm and yq)"""
 import json
+import re
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -19,6 +20,11 @@ def draw(app):
         res = subprocess.run(args, input=helm.get("values", ""), capture_output=True, text=True)
         if res.returncode or "kind:" not in res.stdout:
             raise SystemExit(f"{s['chart']} {s['targetRevision']}: {res.stderr[-600:]}")
+        # An argument of ours that the chart already sets: some programs refuse to start.
+        for block in re.findall(r"(?:\n +- [\"']?--[^\n]*)+", res.stdout):
+            args = block.split("\n")[1:]
+            if len(args) != len(set(args)):
+                raise SystemExit(f"{s['chart']} {s['targetRevision']}: repeated argument in{block}")
         print(f"{s['chart']} {s['targetRevision']}: {res.stdout.count(chr(10) + 'kind:')} objects")
 
 
