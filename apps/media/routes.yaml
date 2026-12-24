@@ -167,19 +167,19 @@ spec:
       middlewares: [{ name: google }]
       services: [{ name: login, port: 8080 }]
     - kind: Rule
-      match: Host(`radarr.lab.mateuseap.com`) && Method(`GET`) && PathRegexp(`^/Content/[A-Za-z0-9/_-]+\.(css|svg|png|ico|woff2)$`)
+      match: Host(`radarr.lab.mateuseap.com`) && Method(`GET`) && PathRegexp(`^/Content/[A-Za-z0-9/_-]+\.(css|svg|png|ico|woff2|json)$`)
       priority: 30
       services: [{ name: apps, port: radarr }]
     - kind: Rule
-      match: Host(`sonarr.lab.mateuseap.com`) && Method(`GET`) && PathRegexp(`^/Content/[A-Za-z0-9/_-]+\.(css|svg|png|ico|woff2)$`)
+      match: Host(`sonarr.lab.mateuseap.com`) && Method(`GET`) && PathRegexp(`^/Content/[A-Za-z0-9/_-]+\.(css|svg|png|ico|woff2|json)$`)
       priority: 30
       services: [{ name: apps, port: sonarr }]
     - kind: Rule
-      match: Host(`prowlarr.lab.mateuseap.com`) && Method(`GET`) && PathRegexp(`^/Content/[A-Za-z0-9/_-]+\.(css|svg|png|ico|woff2)$`)
+      match: Host(`prowlarr.lab.mateuseap.com`) && Method(`GET`) && PathRegexp(`^/Content/[A-Za-z0-9/_-]+\.(css|svg|png|ico|woff2|json)$`)
       priority: 30
       services: [{ name: apps, port: prowlarr }]
     - kind: Rule
-      match: Host(`seerr.lab.mateuseap.com`) && Method(`GET`) && (PathRegexp(`^/_next/static/[A-Za-z0-9/_~.-]+$`) || PathRegexp(`^/[a-z0-9_-]+\.(svg|png|ico|webmanifest)$`) || Path(`/api/v1/settings/public`) || Path(`/api/v1/backdrops`))
+      match: Host(`seerr.lab.mateuseap.com`) && Method(`GET`) && (PathRegexp(`^/_next/static/[A-Za-z0-9/_~.-]+\.(css|woff2)$`) || PathRegexp(`^/[a-z0-9_-]+\.(svg|png|jpg|ico|webmanifest)$`) || Path(`/api/v1/backdrops`))
       priority: 30
       services: [{ name: apps, port: seerr }]
     # The password forms are gone from the pages. This closes the addresses they posted to.
