@@ -5,6 +5,6 @@ resources:
   - sealed-secrets.yaml
 configMapGenerator:
   - name: ops
-    files: [ops.py, cluster.py]
+    files: [ops.py, cluster.py, limits.py]
   - name: ops-owner
     files: [emails=owner]

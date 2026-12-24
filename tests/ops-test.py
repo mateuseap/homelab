@@ -155,7 +155,7 @@ stream.close()
 # The agent: a run that ends well, one that fails, one that is stopped.
 def performed(what, stop=False):
     said = []
-    agent.perform(agent.Job({"id": 1, "params": {}, "preview": False}, lambda s: said.append(json.loads(json.dumps(s))) or {"stop": stop}), {"run": what})
+    agent.perform(agent.Job({"id": 1, "params": {}, "preview": False}, lambda s: said.append(json.loads(json.dumps(s))) or {"stop": stop}), {"run": what, "fields": [], "preview": False})
     return said[-1]["state"], said[-1]["summary"], [e["text"] for s in said for e in s["events"]]
 
 def fails(job):
@@ -164,6 +164,11 @@ def fails(job):
 assert performed(lambda job: job.say("hi") or {"summary": "ok"}) == ("done", "ok", ["hi"])
 assert performed(fails) == ("failed", "no disk", ["no disk\nmore"])
 assert performed(lambda job: 1 / 0)[0] == "failed"
+agent.TASKS["probe"] = {"fields": [agent.number("keep", "Keep", 1, 0, 5)], "preview": False, "run": lambda job: {"summary": str(job.params["keep"])}}
+sent = lambda task, params, preview=False: (lambda said: (agent.perform(agent.Job({"id": 1, "params": params, "preview": preview}, lambda s: said.append(s) or {}), agent.TASKS.get(task)), said[-1]["state"], said[-1]["summary"])[1:])([])
+assert sent("probe", {"keep": 3}) == ("done", "3") and sent("probe", {})[0] == "done"
+assert [sent(*x)[0] for x in (("probe", {"keep": -5}), ("probe", {"keep": 99}), ("probe", {"x": 1}), ("probe", {}, True), ("nothing", {}), ("probe", None))] == ["failed"] * 6, "ops may lie"
+del agent.TASKS["probe"]
 assert performed(lambda job: (job.say("a"), time.sleep(0.6), job.check()), stop=True)[0] == "cancelled"
 
 # What a cleaning of images spares.

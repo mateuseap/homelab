@@ -17,6 +17,9 @@ import urllib.request
 from pathlib import Path
 
 HOME = Path(__file__).resolve().parent
+sys.path.append(str(HOME.parent / "platform/ops"))
+from limits import Bad, clean  # noqa: E402  the same rules that ops applies
+
 OPS = os.environ.get("OPS", "http://10.43.0.77:8081")
 TOKEN = Path("/etc/homelab-agent/token")
 LANES = ("work", "change", "look")  # one thing at a time in each. A change of git may wait minutes for GitHub, and a preview waits for nobody
@@ -103,12 +106,16 @@ class Job:
 
 def perform(job, entry):
     try:
+        # ops already checked, but ops could be lying: nothing outside the limits runs here.
+        if not entry or job.preview and not entry["preview"]:
+            raise Failed("This server does not do that.")
+        job.params = clean(entry["fields"], job.params)
         out = entry["run"](job) or {}
         job.flush(True, state="done", summary=out.get("summary", "Done"), result=out.get("result"), **({"freed": int(out["freed"])} if out.get("freed") is not None else {}))
     except Cancelled:
         job.say("Stopped here, as asked.", "warn")
         job.flush(True, state="cancelled", summary="Stopped")
-    except (Failed, subprocess.TimeoutExpired) as e:
+    except (Failed, Bad, subprocess.TimeoutExpired) as e:
         job.waiting.append({"text": str(e), "level": "error"})
         job.flush(True, state="failed", summary=str(e).splitlines()[0][:200])
     except Exception as e:
@@ -128,7 +135,7 @@ def lane_of(name):
         if run:
             busy[name] = True
             try:
-                perform(Job(run), TASKS[run["task"]])
+                perform(Job(run), TASKS.get(run["task"]))
             except Exception:
                 traceback.print_exc()
             busy[name] = False
