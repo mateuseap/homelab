@@ -15,6 +15,7 @@ import login  # noqa: E402
 
 seen = []
 CSS = b".a{}"
+BAZARR = b'{"apiKey": "k"}'
 FORM = b'<form method="POST"><input type="password"></form>'
 ARR = PAGE = b"<html><body>" + FORM + b"<p>app</p><div hidden>" + FORM + b"</div></body></html>"  # Sonarr has two
 SEERR = (b'<html><body><div><div><div><p>app</p><div class="px-10 py-8"><input type="password"></div>'
@@ -31,10 +32,10 @@ class Fake(BaseHTTPRequestHandler):
             self.send_response(200 if self.path != "/Branding/Css" or CSS else 204)
             self.end_headers()
             return self.wfile.write(CSS if self.path == "/Branding/Css" else b"<head></head><body>jf</body>")
-        if "bazarr=ok" in self.headers.get("Cookie", ""):
+        if self.path == "/":
             self.send_response(200)
             self.end_headers()
-            return self.wfile.write(b"bazarr with its key" if self.path == "/" else b"{}")
+            return self.wfile.write(BAZARR if "bazarr=ok" in self.headers.get("Cookie", "") else b"password form")
         self.send_response(202 if self.headers.get("Cookie") == "sso=good" else 401)
         self.end_headers()
 
@@ -103,7 +104,7 @@ for app in ("radarr", "sonarr", "prowlarr", "seerr", "bazarr"):  # the login pag
     assert b"password" not in page and b"react()" not in page, app
 assert b'<link rel="stylesheet" href="./a.css">' in page
 # Bazarr's page: a live session gets it as is, anything else goes through Google and a new session
-assert ask("bazarr", path="/movies/1", cookie="sso=good; bazarr=ok")[::2] == (200, b"bazarr with its key")
+assert ask("bazarr", path="/movies/1", cookie="sso=good; bazarr=ok")[::2] == (200, BAZARR)
 for cookie in (None, "sso=good", "sso=good; bazarr=old"):
     status, headers, page = ask("bazarr", path="/movies/1", cookie=cookie)
     assert (status, headers["Location"], page) == (302, "/google", b""), cookie

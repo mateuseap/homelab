@@ -213,12 +213,12 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/web/", "/web/index.html") and app == "jellyfin":
             return self.reply(*jellyfin_index(), [("Content-Type", "text/html; charset=utf-8")])
         if app == "bazarr" and path != "/google":
-            # Bazarr forgets every session when it restarts, and then its own page asks for the password
-            cookie = {"Cookie": self.headers.get("Cookie", "")}
-            if call(f"{APPS}:16767", "GET", "/api/badges", headers=cookie)[0] != 200:
+            # Bazarr forgets every session when it restarts, and then its own page asks for the password.
+            # Only the page of a live session carries the key that its scripts use.
+            page = call(f"{APPS}:16767", "GET", "/", headers={"Cookie": self.headers.get("Cookie", "")})[2]
+            if b'"apiKey"' not in page:
                 return self.reply(302, headers=[("Location", "/google")])
-            return self.reply(200, call(f"{APPS}:16767", "GET", "/", headers=cookie)[2],
-                              [("Content-Type", "text/html; charset=utf-8")])
+            return self.reply(200, page, [("Content-Type", "text/html; charset=utf-8")])
         if path != "/google":
             return self.reply(404)
         if not self.signed_in():
