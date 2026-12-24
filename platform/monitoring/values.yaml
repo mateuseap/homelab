@@ -63,13 +63,16 @@ grafana:
       role_attribute_path: "email == 'mateuseap@mateuseap.com' && 'GrafanaAdmin'"
       role_attribute_strict: true
       allow_assign_grafana_admin: true
+  # One SQLite file: two Grafana versions must never have it open at once.
+  deploymentStrategy: { type: Recreate }
   persistence:
     enabled: true
     storageClassName: local-path
     size: 1Gi
   resources:
     requests: { cpu: 20m, memory: 100Mi }
-    limits: { memory: 200Mi }
+    # Grafana 13 uses about 300Mi; the old 200Mi cap would kill it.
+    limits: { memory: 512Mi }
   ingress:
     enabled: true
     ingressClassName: traefik
