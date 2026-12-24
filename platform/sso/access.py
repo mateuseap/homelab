@@ -70,6 +70,13 @@ def clean(apps):
     return [a for a in wanted if NEEDS.get(a, a) in wanted]
 
 
+class Server(ThreadingHTTPServer):
+    """The list has a port of its own, so the login service, which asks questions here, cannot reach it."""
+
+    def __init__(self, port, edits):
+        super().__init__(("", port), Handler)
+        self.edits = edits
+
 class Handler(BaseHTTPRequestHandler):
     people = None
     timeout = 15
@@ -91,7 +98,7 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/allowed/"):  # for the login service, to close the sessions Jellyfin keeps by itself
             app = path.removeprefix("/allowed/")
             return self.json(200, sorted(e for e, apps in self.people.list.items() if app in apps))
-        if path == "/api/access":
+        if path == "/api/access" and self.server.edits:
             return self.answer() if email == self.people.owner else self.reply(403)
         self.reply(404)
 
@@ -116,7 +123,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def write(self, read):
         # The other sites under this domain count as the same site for the cookie, so the origin is checked too.
-        if self.path.partition("?")[0] != "/api/access":
+        if self.path.partition("?")[0] != "/api/access" or not self.server.edits:
             return self.reply(404)
         if self.email() != self.people.owner or self.headers.get("Origin") != CORE:
             return self.reply(403)
@@ -151,4 +158,5 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     with open("/etc/sso/emails") as f:
         Handler.people = People(f.readline().strip().lower(), "/data/access.json")
-    ThreadingHTTPServer(("", 8080), Handler).serve_forever()
+    threading.Thread(target=Server(8081, edits=True).serve_forever, daemon=True).start()
+    Server(8080, edits=False).serve_forever()

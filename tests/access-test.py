@@ -4,7 +4,6 @@ import json
 import sys
 import tempfile
 import threading
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -13,12 +12,13 @@ import access  # noqa: E402
 
 OWNER, FRIEND, file = "me@example.com", "ana.b@gmail.com", tempfile.mkdtemp() + "/access.json"
 access.Handler.people = access.People(OWNER, file)
-server = ThreadingHTTPServer(("127.0.0.1", 0), access.Handler)
-threading.Thread(target=server.serve_forever, daemon=True).start()
+server, questions = access.Server(0, edits=True), access.Server(0, edits=False)
+for s in (server, questions):
+    threading.Thread(target=s.serve_forever, daemon=True).start()
 
 
-def ask(method, path, email=None, host=None, body=None, origin=access.CORE):
-    conn = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+def ask(method, path, email=None, host=None, body=None, origin=access.CORE, at=server):
+    conn = http.client.HTTPConnection("127.0.0.1", at.server_port, timeout=5)
     headers = {k: v for k, v in {"X-Auth-Request-Email": email, "X-Forwarded-Host": host and f"{host}.lab.mateuseap.com", "Origin": origin}.items() if v}
     conn.request(method, path, body if body is None or isinstance(body, str) else json.dumps(body), headers)
     res = conn.getresponse()
@@ -52,6 +52,8 @@ assert put(" Bia@Gmail.com ", "grafana") == ["grafana"] and check("bia@gmail.com
 # Only the owner, from Core's page, reads or changes the list. Having access to Core is not enough
 assert put(FRIEND, "jellyfin", "core") == ["core", "jellyfin"] and check(FRIEND, "core") == 200
 before = Path(file).read_text()
+assert ask("GET", "/api/access", OWNER, at=questions)[0] == put(FRIEND, "argocd", at=questions) == ask("DELETE", f"/api/access?email={FRIEND}", OWNER, at=questions)[0] == 404
+assert ask("GET", "/check", FRIEND, "jellyfin", at=questions)[0] == 200
 for who in (FRIEND, "", None):
     assert ask("GET", "/api/access", who)[0] == put(FRIEND, "argocd", by=who) == ask("DELETE", f"/api/access?email={FRIEND}", who)[0] == 403
 for origin in (None, "https://pixelhub.lab.mateuseap.com", "null", "https://core.lab.mateuseap.com.evil.io"):
