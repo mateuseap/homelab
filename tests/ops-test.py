@@ -1,0 +1,193 @@
+"""Checks platform/ops and agent/: who gets in, what a run may carry, schedules, live progress, and what a cleaning spares."""
+import importlib.util
+import json
+import sys
+import tempfile
+import threading
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT / "platform/ops"), str(ROOT / "agent")]
+sys.dont_write_bytecode = True
+import agent  # noqa: E402
+import cluster  # noqa: E402
+import facts  # noqa: E402
+import ops  # noqa: E402
+import tasks  # noqa: E402
+
+OWNER, TOKEN = "owner@example.com", "t0ken"
+
+def refused(what, *args):
+    try:
+        what(*args)
+    except ops.Bad as e:
+        return str(e)
+    raise AssertionError(f"accepted {args}")
+
+# Schedules, in Recife time.
+at = lambda y, m, d, h=0, mi=0: datetime(y, m, d, h, mi, tzinfo=ops.HERE).timestamp()
+now = at(2026, 12, 24, 20, 0)  # a Thursday
+for schedule, due in (({"every": "day", "at": "05:10"}, at(2026, 12, 25, 5, 10)), ({"every": "day", "at": "21:00"}, at(2026, 12, 24, 21)), ({"every": "hour", "at": "00:15"}, at(2026, 12, 24, 20, 15)),
+                      ({"every": "week", "at": "04:30", "on": 6}, at(2026, 12, 27, 4, 30)), ({"every": "week", "at": "19:00", "on": 3}, at(2026, 12, 31, 19)),
+                      ({"every": "month", "at": "04:50", "on": 1}, at(2027, 1, 1, 4, 50)), ({"every": "month", "at": "23:00", "on": 24}, at(2026, 12, 24, 23))):
+    assert ops.next_time(schedule, now) == due, (schedule, datetime.fromtimestamp(ops.next_time(schedule, now), ops.HERE))
+for bad in ({}, {"every": "day", "at": "25:00"}, {"every": "week", "at": "01:00"}, {"every": "week", "at": "01:00", "on": 7}, {"every": "month", "at": "01:00", "on": 31}, {"every": "year", "at": "01:00"}, {"every": "day", "at": 5}, None):
+    refused(ops.clean_schedule, bad)
+
+# Values stay inside what the agent declared, on both sides.
+known = {t["id"]: t for t in agent.known()}
+assert ops.clean(known["images"]["fields"], {}) == {"keep": 1}
+for bad in ({"keep": 6}, {"keep": -1}, {"keep": "1"}, {"keep": True}, {"keep": 1.5}, {"other": 1}, []):
+    refused(ops.clean, known["images"]["fields"], bad)
+refused(ops.clean, known["packages"]["fields"], {"which": "rm -rf /"})
+assert all(t["about"] and (t["schedule"] is None or ops.clean_schedule(t["schedule"])) for t in known.values())
+
+# A run, from the click to the history.
+folder, clock = tempfile.TemporaryDirectory(), [now]
+hub = ops.Hub()
+store = ops.Store(f"{folder.name}/ops.db", hub, lambda: clock[0])
+watcher = hub.join()
+heard = lambda: [m.split(b"\n")[0][7:].decode() for m in [watcher.get_nowait() for _ in range(watcher.qsize())]]
+refused(store.start, "images", {})
+store.hello("abc", agent.known())
+heard()
+run = store.start("images", {"keep": 2})
+assert run["state"] == "queued" and "already" in refused(store.start, "images", {})
+assert store.take("change", 0) is None and store.take("look", 0) is None
+got = store.take("work", 0)
+assert got["id"] == run["id"] and got["params"] == {"keep": 2} and store.take("work", 0) is None
+assert store.report(run["id"], {"events": [{"text": "one"}, {"text": "two", "level": "warn"}], "progress": 0.5}) == {"stop": False}
+store.cancel(run["id"])
+assert store.report(run["id"], {}) == {"stop": True}
+store.report(run["id"], {"state": "done", "summary": "3 images removed", "freed": 42})
+full = store.run(run["id"])
+assert (full["state"], full["freed"], full["progress"], [e["text"] for e in full["events"]]) == ("done", 42, 1, ["one", "two"])
+assert [e["text"] for e in store.run(run["id"], 1)["events"]] == ["two"]
+assert store.report(run["id"], {"state": "failed"}) == {"stop": True} and store.run(run["id"])["state"] == "done", "what is over stays over"
+assert heard() == ["run", "run", "events", "run", "run", "routines"]
+seen = store.start("images", {}, preview=True)
+assert store.take("work", 0) is None and store.take("look", 0)["id"] == seen["id"], "a preview waits for nobody"
+assert [r["id"] for r in store.runs()] == [run["id"]] and store.routines()[0]["last"]["freed"] == 42
+store.hello("abd", agent.known())
+assert store.run(seen["id"])["state"] == "failed", "the agent died in the middle"
+
+# The clock.
+store.configure("images", {"enabled": True, "schedule": {"every": "day", "at": "21:00"}, "params": {"keep": 0}})
+store.tick()
+assert not store.active()
+clock[0] = at(2026, 12, 24, 21, 0) + 10
+store.tick()
+assert [(r["by"], r["params"]) for r in store.active()] == [("schedule", {"keep": 0})]
+assert store.routine("images")["due"] == at(2026, 12, 25, 21)
+store.take("work", 0)
+store.report(store.active()[0]["id"], {"state": "failed", "summary": "x"})
+clock[0] = at(2026, 12, 26, 9)  # the server was off for 12 hours
+store.tick()
+assert not store.active() and store.routine("images")["due"] == at(2026, 12, 26, 21), "too late for this one"
+store.configure("images", {"enabled": False})
+assert store.routine("images")["due"] is None and store.routine("images")["params"] == {"keep": 0}
+refused(store.configure, "backup", {"enabled": True})
+
+# The two doors.
+ops.Handler.store, ops.Handler.hub, ops.Handler.view = store, hub, type("View", (), {"last": {"apps": []}})
+doors = {}
+for name, door in (("browser", ops.Browser), ("agent", ops.Agent)):
+    doors[name] = s = ThreadingHTTPServer(("127.0.0.1", 0), door)
+    s.daemon_threads, s.owner, s.token, s.files = True, OWNER, f"Bearer {TOKEN}".encode(), f"{folder.name}/files"
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+
+def http(door, method, path, body=None, raw=None, **headers):
+    data = raw if raw is not None else json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(f"http://127.0.0.1:{doors[door].server_port}{path}", data, {k.replace("_", "-"): v for k, v in headers.items()}, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=5) as r:
+            got = r.read()
+            return r.status, json.loads(got) if r.headers.get("Content-Type") == "application/json" else got
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
+
+me = {"X_Auth_Request_Email": OWNER}
+write = {**me, "Origin": ops.CORE}
+state = http("browser", "GET", "/api/ops/state", **me)
+assert state[0] == 200 and state[1]["agent"]["version"] == "abd" and {r["id"] for r in state[1]["routines"]} >= {"images", "transcodes", "checkup"}
+for who in ({}, {"X_Auth_Request_Email": "guest@example.com"}, {"Authorization": f"Bearer {TOKEN}"}):
+    for method, path in (("GET", "/api/ops/state"), ("GET", "/api/ops/stream"), ("GET", "/api/ops/facts/library"), ("POST", "/api/ops/runs"), ("PUT", "/api/ops/routines/images")):
+        assert http("browser", method, path, {} if method != "GET" else None, **who)[0] == 403, (who, path)
+assert http("browser", "POST", "/api/ops/runs", {"task": "logs"}, **me)[0] == 403, "another site may not start a run"
+assert http("browser", "POST", "/api/ops/runs", {"task": "logs"}, **{**me, "Origin": "https://bichos.lab.mateuseap.com"})[0] == 403
+made = http("browser", "POST", "/api/ops/runs", {"task": "logs", "params": {"days": 30}, "preview": True}, **write)
+assert made[0] == 201 and made[1]["preview"] is True
+assert http("browser", "POST", "/api/ops/runs", {"task": "logs", "params": {"days": 1}}, **write) == (400, b'{"error":"Keep the journal of the last goes from 3 to 90."}')
+for broken in (b"", b"[]", b"{", b'"x"', b'{"task":[]}'):
+    assert http("browser", "POST", "/api/ops/runs", raw=broken, **write)[0] == 400, broken
+assert http("browser", "PUT", "/api/ops/routines/logs", {"enabled": True}, **write)[0] == 204
+assert http("browser", "DELETE", f"/api/ops/runs/{made[1]['id']}", **write)[0] == 204 and store.run(made[1]["id"])["state"] == "cancelled"
+assert http("browser", "GET", "/api/ops/runs/999", **me)[0] == 404 and http("browser", "GET", "/api/ops/nothing", **me)[0] == 404
+key = {"Authorization": f"Bearer {TOKEN}"}
+for who in ({}, {"Authorization": "Bearer other"}, me):
+    assert http("agent", "GET", "/next?lane=work", **who)[0] == 403
+assert http("agent", "GET", "/next?lane=work&wait=0", **key)[0] == 204
+assert http("agent", "PUT", "/facts/library", {"titles": []}, **key)[0] == 204 and http("browser", "GET", "/api/ops/facts/library", **me)[1]["value"] == {"titles": []}
+assert http("agent", "PUT", "/files/film-1-ab.jpg", raw=b"jpeg", **key)[0] == 204 and http("browser", "GET", "/api/ops/files/film-1-ab.jpg", **me) == (200, b"jpeg")
+for path in ("/files/..%2Fops.db", "/files/a.db", "/files/%2e%2e/ops.db"):
+    assert http("browser", "GET", "/api/ops" + path, **me)[0] == 404 and http("agent", "PUT", path, raw=b"x", **key)[0] == 404
+
+# Live: what the agent says reaches the page at once, and a run asked for now wakes the agent.
+stream = urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{doors['browser'].server_port}/api/ops/stream", headers={"X-Auth-Request-Email": OWNER}), timeout=5)
+time.sleep(0.2)
+taken = []
+waiting = threading.Thread(target=lambda: taken.append(http("agent", "GET", "/next?lane=work&wait=5", **key)))
+waiting.start()
+time.sleep(0.2)
+start = time.monotonic()
+http("browser", "POST", "/api/ops/runs", {"task": "transcodes", "params": {}}, **write)
+waiting.join()
+assert taken[0][1]["task"] == "transcodes" and time.monotonic() - start < 1
+lines = [stream.readline() for _ in range(5)]
+assert b"event: run\n" in lines, lines
+stream.close()
+
+# The agent: a run that ends well, one that fails, one that is stopped.
+def performed(what, stop=False):
+    said = []
+    agent.perform(agent.Job({"id": 1, "params": {}, "preview": False}, lambda s: said.append(json.loads(json.dumps(s))) or {"stop": stop}), {"run": what})
+    return said[-1]["state"], said[-1]["summary"], [e["text"] for s in said for e in s["events"]]
+
+def fails(job):
+    raise agent.Failed("no disk\nmore")
+
+assert performed(lambda job: job.say("hi") or {"summary": "ok"}) == ("done", "ok", ["hi"])
+assert performed(fails) == ("failed", "no disk", ["no disk\nmore"])
+assert performed(lambda job: 1 / 0)[0] == "failed"
+assert performed(lambda job: (job.say("a"), time.sleep(0.6), job.check()), stop=True)[0] == "cancelled"
+
+# What a cleaning of images spares.
+image = lambda i, repo, tag=None, **more: {"id": i, "size": "10", "repoDigests": [f"ghcr.io/me/{repo}@sha256:{i}"], "repoTags": [f"ghcr.io/me/{repo}:{tag}"] if tag else [], **more}
+images = [image("a1", "app", "latest"), image("a2", "app"), image("a3", "app"), image("a4", "app"), image("b1", "job", "1.0"), image("c1", "pinned", pinned=True), image("d1", "digest"), {"id": "e1", "size": "10", "repoTags": ["ghcr.io/me/local:1"]}, image("f1", "gone")]
+made_on = {"a2": "2026-01-01", "a3": "2026-03-01", "a4": "2026-02-01", "f1": "2026-01-01"}.__getitem__
+wanted = {tasks.full_name("ghcr.io/me/job:1.0"), tasks.full_name("ghcr.io/me/digest:2@sha256:d1")}
+gone = lambda keep: [i["id"] for i in tasks.sort_images(images, {"a1"}, wanted, keep, made_on)[0]]
+assert gone(0) == ["a3", "a4", "a2", "f1"] and gone(1) == ["a4", "a2"] and gone(5) == []
+assert [tasks.full_name(n) for n in ("redis:8", "grafana/grafana", "ghcr.io/x/y", "localhost:5000/z:1")] == ["docker.io/library/redis:8", "docker.io/grafana/grafana:latest", "ghcr.io/x/y:latest", "localhost:5000/z:1"]
+assert set(tasks.named({"initContainers": [{"image": "a"}], "x": {"containers": [{"image": "b", "env": []}]}})) == {"a", "b"}
+
+# Reports and routes.
+found = tasks.read_report({"Results": [{"Vulnerabilities": [{"VulnerabilityID": "CVE-2", "PkgName": "p", "Severity": "HIGH", "FixedVersion": "2"}, {"VulnerabilityID": "CVE-1", "PkgName": "q", "Severity": "CRITICAL"}, {"VulnerabilityID": "CVE-2", "PkgName": "p", "Severity": "HIGH", "FixedVersion": "2"}, {"VulnerabilityID": "CVE-3", "PkgName": "p", "Severity": "LOW"}]}, {}]})
+assert (found["critical"], found["high"], found["fixable"], found["worst"][0]["id"]) == (1, 1, 1, "CVE-1") and tasks.read_report({})["high"] == 0
+listed = facts.hosts_of([{"metadata": {"namespace": "a", "annotations": {"traefik.ingress.kubernetes.io/router.middlewares": "a-noindex@kubernetescrd,sso-google@kubernetescrd"}}, "spec": {"rules": [{"host": "a.example", "http": {"paths": [{"backend": {"service": {"name": "web"}}}]}}]}}],
+                        [{"metadata": {"namespace": "m"}, "spec": {"routes": [{"match": "(Host(`a.example`) || Host(`b.example`)) && Path(`/x`)", "services": [{"name": "gate"}, {"name": "noop@internal", "kind": "TraefikService"}], "middlewares": [{"name": "google"}]}]}}])
+assert listed == [{"host": "a.example", "namespace": "a", "services": ["gate", "web"], "ways": ["a-noindex", "m-google", "sso-google"]}, {"host": "b.example", "namespace": "m", "services": ["gate"], "ways": ["m-google"]}]
+
+# The cluster, from what Kubernetes answers.
+def deployment(want=1, updated=1, ready=1, total=1, seen=1):
+    return {"metadata": {"name": "web", "namespace": "a", "generation": 1}, "spec": {"replicas": want, "selector": {"matchLabels": {"app": "web"}}, "template": {"spec": {"containers": [{"image": "ghcr.io/me/web:1@sha256:x"}]}}}, "status": {"observedGeneration": seen, "updatedReplicas": updated, "readyReplicas": ready, "replicas": total}}
+state_of = lambda **k: cluster.workload(deployment(**k), [])["state"]
+assert [state_of(), state_of(want=0, updated=0, ready=0, total=0), state_of(ready=0), state_of(total=2), state_of(updated=0), state_of(seen=0)] == ["ok", "off", "down", "rolling", "rolling", "rolling"]
+assert cluster.workload(deployment(), [])["image"] == "me/web:1"
+
+print("ops: all good")
