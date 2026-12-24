@@ -35,6 +35,7 @@ flowchart LR
     Traefik -->|9router.lab| R9R["9router"]
     Traefik -->|argo.lab| ARG["argocd-server"]
     Traefik -->|grafana.lab| GRAF["grafana"]
+    Traefik -->|jellyfin.lab, seerr.lab| MED["streaming server<br/>(Docker Compose on the host)"]
     Traefik -->|livekit.lab| LK["livekit :7880 (wss)"]
 ```
 
@@ -60,6 +61,8 @@ flowchart LR
 | `staging.capoaberto.com.br` | Capo Aberto staging | Separate Ingress per host; `noindex` header Middleware |
 | `originlabs.lab.mateuseap.com` | Origin Labs landing | `originlabs-landing-tls` |
 | `designsystem.lab.mateuseap.com` | Halora design system docs and CDN | `halora-site-tls`; `/cdn/halora@<version>/` paths are immutable and CORS-open |
+| `jellyfin.lab.mateuseap.com` | Jellyfin, streaming server | Runs in Docker Compose on the host, outside the cluster; TLS and routing at Traefik; app login |
+| `seerr.lab.mateuseap.com` | Seerr, movie and series requests | Same as above; signs in with the Jellyfin account |
 | `9router.lab.mateuseap.com` | Authenticated 9Router AI gateway | `9router-tls`; API key required; OAuth tokens and issued API keys stored on its PVC |
 
 ### Why ChessKernel has two Ingress objects
