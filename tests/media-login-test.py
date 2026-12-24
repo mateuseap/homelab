@@ -14,10 +14,15 @@ for app in ("RADARR", "SONARR", "PROWLARR", "JELLYFIN"):
 import login  # noqa: E402
 
 seen = []
+PAGE = b'<html><body><form method="POST"><input name="password"></form><p>app</p></body></html>'
 
 
 class Fake(BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.path == "/login":
+            self.send_response(200)
+            self.end_headers()
+            return self.wfile.write(PAGE)
         self.send_response(202 if self.headers.get("Cookie") == "sso=good" else 401)
         self.end_headers()
 
@@ -50,7 +55,7 @@ login.Handler.log_message = lambda *_: None
 bridge = serve(login.Handler)
 
 
-def ask(host, method="GET", path="/login", cookie="sso=good", body=None, ctype="application/json"):
+def ask(host, method="GET", path="/google", cookie="sso=good", body=None, ctype="application/json"):
     conn = http.client.HTTPConnection(bridge, timeout=5)
     headers = {"Host": f"{host}.lab.example.com", **({"Cookie": cookie} if cookie else {})}
     if body is not None:
@@ -77,6 +82,13 @@ for cookie in (None, "sso=bad"):  # a pod that skips Traefik gets nothing
 assert not seen, "no login may happen without a Google session"
 
 assert ask("unknown")[0] == 404
+for app in ("radarr", "sonarr", "prowlarr", "seerr"):  # the login page is open and has the button
+    status, _, page = ask(app, path="/login?returnUrl=/", cookie=None)
+    assert status == 200 and b'href="/google"' in page and b"<p>app</p>" in page, app
+    assert app == "seerr" or b"password" not in page, app
+assert ask("jellyfin", path="/login")[0] == 404 and ask("radarr", path="/other")[0] == 404
+PAGE = b"<html><body>a page without the form</body>"
+assert ask("radarr", path="/login", cookie=None)[0] == 502, "an unknown page must not be shown"
 status, headers, page = ask("jellyfin", path="/google")
 assert status == 200 and b"jellyfin_credentials" in page and "default-src 'none'" in headers["Content-Security-Policy"]
 status, _, body = ask("jellyfin", "POST", "/google", body='{"device":"abcdefgh"}')

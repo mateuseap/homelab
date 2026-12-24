@@ -1,0 +1,17 @@
+# The login page and what it needs, open so the visitor sees Grafana before Google. The rest is behind the gate
+# (the Ingress is in platform/monitoring/values.yaml).
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: grafana-login-page
+  namespace: monitoring
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      match: Host(`grafana.lab.mateuseap.com`) && Method(`GET`) && (Path(`/login`) || PathRegexp(`^/public/(build|img|fonts|locales)/[A-Za-z0-9/_.~-]+$`))
+      priority: 500
+      services:
+        - name: monitoring-grafana
+          port: 80
+  tls: {} # the certificate comes from the Ingress

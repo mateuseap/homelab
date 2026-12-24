@@ -12,6 +12,24 @@ spec:
     maxResponseBodySize: 65536
 ---
 apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: to-login
+spec:
+  redirectRegex:
+    regex: ^https?://([^/]+)/.*$
+    replacement: https://${1}/login
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: start-9router
+spec:
+  redirectRegex:
+    regex: ^https?://([^/]+)/.*$
+    replacement: https://${1}/oauth2/start?rd=/api/auth/oidc/start
+---
+apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
   name: google-callback
@@ -24,4 +42,23 @@ spec:
       services:
         - name: oauth2-proxy
           port: 4180
+    # Without a session the visitor sees the app's own login page, not Google. Its button leads to a path behind the gate.
+    # This only picks the page: with or without the cookie, everything else is still checked by the gate.
+    - kind: Rule
+      match: (Host(`argo.lab.mateuseap.com`) || Host(`grafana.lab.mateuseap.com`) || Host(`9router.lab.mateuseap.com`)) && Method(`GET`) && HeaderRegexp(`Accept`, `text/html`) && !HeaderRegexp(`Cookie`, `__Host-sso=`) && !PathRegexp(`^/(login|auth/|api/|v1)`)
+      priority: 900
+      middlewares:
+        - name: to-login
+      services:
+        - kind: TraefikService
+          name: noop@internal
+    # The gate answers 401 under /api/, but this one is a page the browser opens.
+    - kind: Rule
+      match: Host(`9router.lab.mateuseap.com`) && Method(`GET`) && Path(`/api/auth/oidc/start`) && !HeaderRegexp(`Cookie`, `__Host-sso=`)
+      priority: 900
+      middlewares:
+        - name: start-9router
+      services:
+        - kind: TraefikService
+          name: noop@internal
   tls: {} # each host's certificate comes from its own Ingress

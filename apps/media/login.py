@@ -1,7 +1,8 @@
 """Turns a Google sign-in into the app's own session, so nobody types a password.
 
-Traefik sends the login page of each app here. The apps keep their own login, which still
-protects them from other containers and pods; only this pod knows the passwords.
+/login is each app's own page, with a Google button in place of the password form. It needs no
+session. /google is behind the Google gate and signs in to the app. The apps keep their own login,
+which still protects them from other containers and pods; only this pod knows the passwords.
 """
 import http.client
 import json
@@ -60,6 +61,44 @@ COOKIE_LOGINS = {
     "seerr": seerr,
 }
 
+BUTTON = """<style>
+.google-button { display: flex; align-items: center; justify-content: center; gap: 12px; box-sizing: border-box;
+  width: 100%; height: 44px; margin: 20px 0 4px; border: 1px solid #dadce0; border-radius: 8px; background: #fff;
+  color: #1f1f1f; font: 500 14px/20px Roboto, Arial, sans-serif; text-decoration: none; transition: .15s; }
+.google-button:hover { background: #f7f9fe; border-color: #a8c0f0; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+.google-button:focus-visible { outline: 3px solid #8ab4f8; outline-offset: 2px; }
+</style><a class="google-button" href="/google"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+</svg>Sign in with Google</a>"""
+
+# Seerr draws its page with React, so the button goes in after it renders.
+SEERR = """<style>.px-10.py-8 > :not(.google-entry) { display: none !important; }</style>
+<template id="google-entry"><div class="google-entry">
+<h2 class="-mt-1 text-center text-lg font-bold text-neutral-200">Sign in to continue</h2>%s</div></template><script>
+const place = () => {
+  const card = document.querySelector(".px-10.py-8");
+  if (card && !card.querySelector(".google-entry"))
+    card.append(document.getElementById("google-entry").content.cloneNode(true));
+};
+new MutationObserver(place).observe(document.body, {childList: true, subtree: true});
+place();
+</script></body>""" % BUTTON
+
+def login_page(app, port):
+    status, _, body = call(f"{APPS}:{port}", "GET", "/login")
+    html = body.decode()
+    if app == "seerr":
+        page, changes = html.replace("</body>", SEERR), html.count("</body>")
+    else:
+        page, changes = re.subn(r"<form\b.*?</form>", lambda _: BUTTON, html, count=1, flags=re.S)
+    # An update that changes the page must not bring the password form back.
+    return page.encode() if status == 200 and changes == 1 else None
+
+PORTS = {"radarr": 17878, "sonarr": 18989, "prowlarr": 19696, "seerr": 15055}
+
 # Jellyfin keeps its session in localStorage, so the browser itself has to store it.
 JELLYFIN_PAGE = b"""<!doctype html><meta charset="utf-8"><title>Jellyfin</title><p>Entrando...</p><script>
 (async () => {
@@ -99,9 +138,16 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/healthz":
             return self.reply(200, b"ok")
+        app = self.headers.get("Host", "").split(".")[0]
+        path = self.path.split("?")[0]
+        if path == "/login" and app in PORTS:
+            page = login_page(app, PORTS[app])
+            return self.reply(200 if page else 502, page or f"A tela de login do {app} mudou.".encode(),
+                              [("Content-Type", "text/html; charset=utf-8"), ("X-Frame-Options", "DENY")])
+        if path != "/google":
+            return self.reply(404)
         if not self.signed_in():
             return self.reply(401)
-        app = self.headers.get("Host", "").split(".")[0]
         if app == "jellyfin":
             return self.reply(200, JELLYFIN_PAGE, [
                 ("Content-Type", "text/html; charset=utf-8"), ("X-Frame-Options", "DENY"),
