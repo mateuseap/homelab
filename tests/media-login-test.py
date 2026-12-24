@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent.parent / "apps/media"))
-for app in ("RADARR", "SONARR", "PROWLARR", "JELLYFIN"):
+for app in ("RADARR", "SONARR", "PROWLARR", "JELLYFIN", "BAZARR"):
     os.environ[f"{app}_USER"], os.environ[f"{app}_PASSWORD"] = "admin", f"pw-{app}&="
 import login  # noqa: E402
 
@@ -31,6 +31,10 @@ class Fake(BaseHTTPRequestHandler):
             self.send_response(200 if self.path != "/Branding/Css" or CSS else 204)
             self.end_headers()
             return self.wfile.write(CSS if self.path == "/Branding/Css" else b"<head></head><body>jf</body>")
+        if "bazarr=ok" in self.headers.get("Cookie", ""):
+            self.send_response(200)
+            self.end_headers()
+            return self.wfile.write(b"bazarr with its key" if self.path == "/" else b"{}")
         self.send_response(202 if self.headers.get("Cookie") == "sso=good" else 401)
         self.end_headers()
 
@@ -38,8 +42,9 @@ class Fake(BaseHTTPRequestHandler):
         body = self.rfile.read(int(self.headers["Content-Length"])).decode()
         seen.append((self.path, body, self.headers.get("Authorization", "")))
         ok = "pw-" in body and "wrong" not in body
-        self.send_response(200 if ok else 401)
-        if ok and self.path != "/Users/AuthenticateByName":
+        bazarr = self.path.startswith("/api/system/account")
+        self.send_response(204 if ok and bazarr else 200 if ok else 401)
+        if (ok or bazarr) and self.path != "/Users/AuthenticateByName":
             self.send_header("Set-Cookie", "a=1; Path=/; HttpOnly")
             self.send_header("Set-Cookie", "b=2; Path=/")
         self.end_headers()
@@ -73,7 +78,8 @@ def ask(host, method="GET", path="/google", cookie="sso=good", body=None, ctype=
     return res.status, res.headers, res.read()
 
 
-for app, path in {"radarr": "/login", "sonarr": "/login", "prowlarr": "/login", "seerr": "/api/v1/auth/jellyfin"}.items():
+for app, path in {"radarr": "/login", "sonarr": "/login", "prowlarr": "/login", "seerr": "/api/v1/auth/jellyfin",
+                  "bazarr": "/api/system/account?action=login"}.items():
     seen.clear()
     status, headers, _ = ask(app)
     assert (status, headers["Location"], len(headers.get_all("Set-Cookie"))) == (302, "/", 2), app
@@ -90,11 +96,17 @@ for cookie in (None, "sso=bad"):  # a pod that skips Traefik gets nothing
 assert not seen, "no login may happen without a Google session"
 
 assert ask("unknown")[0] == 404
-for app in ("radarr", "sonarr", "prowlarr", "seerr"):  # the login page is open and has the button
-    PAGE = SEERR if app == "seerr" else ARR
+for app in ("radarr", "sonarr", "prowlarr", "seerr", "bazarr"):  # the login page is open and has the button
+    PAGE = {"seerr": SEERR, "bazarr": b'<link rel="stylesheet" href="./a.css"><script>react()</script><p>app</p>'}.get(app, ARR)
     status, _, page = ask(app, path="/login?returnUrl=/", cookie=None)
-    assert status == 200 and b'href="/google"' in page and b"<p>app</p>" in page, app
+    assert status == 200 and b'href="/google"' in page and (b"<p>app</p>" in page or app == "bazarr"), app
     assert b"password" not in page and b"react()" not in page, app
+assert b'<link rel="stylesheet" href="./a.css">' in page
+# Bazarr's page: a live session gets it as is, anything else goes through Google and a new session
+assert ask("bazarr", path="/movies/1", cookie="sso=good; bazarr=ok")[::2] == (200, b"bazarr with its key")
+for cookie in (None, "sso=good", "sso=good; bazarr=old"):
+    status, headers, page = ask("bazarr", path="/movies/1", cookie=cookie)
+    assert (status, headers["Location"], page) == (302, "/google", b""), cookie
 for path in ("/web/", "/web/index.html"):  # Jellyfin's page, open, with its CSS already inside
     assert ask("jellyfin", path=path, cookie=None)[::2] == (200, b"<head><style>.a{}</style></head><body>jf</body>")
 CSS = b""
@@ -114,7 +126,7 @@ assert ask("jellyfin", "POST", "/google", body='{"device":"abcdefgh"}', ctype="t
 assert ask("radarr", "POST", "/google", body='{"device":"abcdefgh"}')[0] == 404
 
 os.environ["RADARR_PASSWORD"] = "wrong"
-os.environ["JELLYFIN_PASSWORD"] = "wrong"
-assert ask("radarr")[0] == 502 and ask("seerr")[0] == 502
+os.environ["JELLYFIN_PASSWORD"] = os.environ["BAZARR_PASSWORD"] = "wrong"
+assert ask("radarr")[0] == 502 and ask("seerr")[0] == 502 and ask("bazarr")[0] == 502
 assert ask("jellyfin", "POST", "/google", body='{"device":"abcdefgh"}')[0] == 502
 print("media login: all checks passed")

@@ -177,8 +177,8 @@ metadata:
     argocd.argoproj.io/sync-options: Prune=false
     homelab.mateuseap.com/description: >-
       Public side of the media stack: routes, certificate and Google sign-in
-      for Jellyfin, Seerr, Radarr, Sonarr and Prowlarr. The apps run in
-      Docker on the same VPS, from the private mateuseap/media-stack repo.
+      for Jellyfin, Seerr, Radarr, Sonarr, Prowlarr and Bazarr. The apps run
+      in Docker on the same VPS, from the private mateuseap/media-stack repo.
   labels:
     app.kubernetes.io/part-of: homelab
 ---

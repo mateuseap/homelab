@@ -37,3 +37,4 @@ spec:
         - { port: 17878, protocol: TCP } # Radarr
         - { port: 18989, protocol: TCP } # Sonarr
         - { port: 19696, protocol: TCP } # Prowlarr
+        - { port: 16767, protocol: TCP } # Bazarr

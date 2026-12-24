@@ -55,7 +55,14 @@ def jellyfin(device):
     return {"token": data["AccessToken"], "user": data["User"]["Id"], "server": data["ServerId"]}
 
 
+def bazarr():
+    user, password = creds("BAZARR")
+    body = urlencode({"username": user, "password": password})
+    status, cookies, _ = call(f"{APPS}:16767", "POST", "/api/system/account?action=login", body, FORM)
+    return cookies if status == 204 else None  # a refusal also sets a cookie
+
 COOKIE_LOGINS = {
+    "bazarr": bazarr,
     "radarr": lambda: arr("RADARR", 17878),
     "sonarr": lambda: arr("SONARR", 18989),
     "prowlarr": lambda: arr("PROWLARR", 19696),
@@ -113,12 +120,36 @@ def seerr_page(html):
     html, ends = re.subn("</body>", lambda _: SEERR_PHOTOS, html)
     return html, cards if ends == 1 else 0
 
+# Bazarr draws its page with JavaScript, password form included. This is the same card without the form.
+# Its stylesheets only bring the font.
+BAZARR_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Bazarr</title>
+<link rel="icon" href="/images/favicon.ico">STYLESHEETS<style>
+:root { color-scheme: light dark; --page: #f1f3f5; --card: rgba(255, 255, 255, .9); --line: #dee2e6; --text: #000; --dim: #495057; }
+@media (prefers-color-scheme: dark) {
+  :root { --page: #141414; --card: rgba(36, 36, 36, .9); --line: #424242; --text: #c9c9c9; --dim: #828282; } }
+body { margin: 0; font-family: Roboto, "open sans", "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--text); }
+main { display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 100vh; padding: 16px;
+  background: radial-gradient(80% 50% at 50% -20%, rgba(218, 119, 242, .2), transparent 70%),
+    radial-gradient(80% 50% at 50% 120%, rgba(190, 75, 219, .15), transparent 70%), var(--page); }
+.card { box-sizing: border-box; width: 100%; max-width: 400px; padding: 20px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--card); text-align: center; box-shadow: 0 20px 40px -12px rgba(134, 46, 156, .1), 0 36px 28px -7px rgba(0, 0, 0, .05); }
+.card img { display: block; margin: 0 auto 10px; }
+.card h1 { margin: 0 0 10px; font-size: 22px; font-weight: 700; line-height: 1.4; }
+.card p { margin: 0 0 16px; font-size: 14px; line-height: 1.45; color: var(--dim); }
+.card hr { margin: 0; border: 0; border-top: 1px solid var(--line); }
+</style></head><body><main><div class="card"><img src="/images/logo128.png" width="64" height="64" alt="Bazarr logo">
+<h1>Bazarr</h1><p>Sign in to continue</p><hr>""" + BUTTON + "</div></main></body></html>"
+
 FORM_TAG = r"<form\b.*?</form>"
 
 def login_page(app, port):
     status, _, body = call(f"{APPS}:{port}", "GET", "/login")
     html = body.decode()
-    if app == "seerr":
+    if app == "bazarr":
+        page = BAZARR_PAGE.replace("STYLESHEETS", "".join(re.findall(r'<link rel="stylesheet"[^>]*>', html)))
+        changes = 1
+    elif app == "seerr":
         page, changes = seerr_page(html)
     else:
         page, changes = re.subn(FORM_TAG, lambda _: BUTTON, html, count=1, flags=re.S)
@@ -132,7 +163,7 @@ def jellyfin_index():
     css_status, _, css = call(f"{APPS}:18096", "GET", "/Branding/Css")
     return status, page.replace(b"</head>", b"<style>" + css + b"</style></head>", 1) if css_status == 200 else page
 
-PORTS = {"radarr": 17878, "sonarr": 18989, "prowlarr": 19696, "seerr": 15055}
+PORTS = {"radarr": 17878, "sonarr": 18989, "prowlarr": 19696, "seerr": 15055, "bazarr": 16767}
 
 # Jellyfin keeps its session in localStorage, so the browser itself has to store it.
 JELLYFIN_PAGE = b"""<!doctype html><meta charset="utf-8"><title>Jellyfin</title><p>Entrando...</p><script>
@@ -181,6 +212,13 @@ class Handler(BaseHTTPRequestHandler):
                               [("Content-Type", "text/html; charset=utf-8"), ("X-Frame-Options", "DENY")])
         if path in ("/web/", "/web/index.html") and app == "jellyfin":
             return self.reply(*jellyfin_index(), [("Content-Type", "text/html; charset=utf-8")])
+        if app == "bazarr" and path != "/google":
+            # Bazarr forgets every session when it restarts, and then its own page asks for the password
+            cookie = {"Cookie": self.headers.get("Cookie", "")}
+            if call(f"{APPS}:16767", "GET", "/api/badges", headers=cookie)[0] != 200:
+                return self.reply(302, headers=[("Location", "/google")])
+            return self.reply(200, call(f"{APPS}:16767", "GET", "/", headers=cookie)[2],
+                              [("Content-Type", "text/html; charset=utf-8")])
         if path != "/google":
             return self.reply(404)
         if not self.signed_in():

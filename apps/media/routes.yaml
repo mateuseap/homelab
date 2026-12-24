@@ -11,6 +11,7 @@ spec:
     - { name: radarr, port: 17878 }
     - { name: sonarr, port: 18989 }
     - { name: prowlarr, port: 19696 }
+    - { name: bazarr, port: 16767 }
 ---
 apiVersion: discovery.k8s.io/v1
 kind: EndpointSlice
@@ -28,6 +29,7 @@ ports:
   - { name: radarr, port: 17878, protocol: TCP }
   - { name: sonarr, port: 18989, protocol: TCP }
   - { name: prowlarr, port: 19696, protocol: TCP }
+  - { name: bazarr, port: 16767, protocol: TCP }
 ---
 apiVersion: cert-manager.io/v1
 kind: Certificate
@@ -42,6 +44,7 @@ spec:
     - radarr.lab.mateuseap.com
     - sonarr.lab.mateuseap.com
     - prowlarr.lab.mateuseap.com
+    - bazarr.lab.mateuseap.com
 ---
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
@@ -151,18 +154,35 @@ spec:
       priority: 10
       middlewares: [{ name: google }]
       services: [{ name: apps, port: prowlarr }]
+    - kind: Rule
+      match: Host(`bazarr.lab.mateuseap.com`)
+      priority: 10
+      middlewares: [{ name: google }]
+      services: [{ name: apps, port: bazarr }]
+    # Bazarr's page goes through the login service, which renews the app's session when it is gone.
+    - kind: Rule
+      match: Host(`bazarr.lab.mateuseap.com`) && Method(`GET`) && HeaderRegexp(`Accept`, `text/html`) && !PathRegexp(`^/(api/|images/|system/backup/download/|bazarr\.log)`)
+      priority: 15
+      middlewares: [{ name: google }]
+      services: [{ name: login, port: 8080 }]
+    # Its service worker would answer with a saved page instead, the one with the password form.
+    - kind: Rule
+      match: Host(`bazarr.lab.mateuseap.com`) && (Path(`/registerSW.js`) || Path(`/sw.js`))
+      priority: 35
+      middlewares: [{ name: deny }]
+      services: [{ name: login, port: 8080 }]
     # Without a session the visitor sees the login page, not Google. This only picks the page: the gate checks the rest.
     - kind: Rule
-      match: (Host(`seerr.lab.mateuseap.com`) || Host(`radarr.lab.mateuseap.com`) || Host(`sonarr.lab.mateuseap.com`) || Host(`prowlarr.lab.mateuseap.com`)) && Method(`GET`) && HeaderRegexp(`Accept`, `text/html`) && !HeaderRegexp(`Cookie`, `__Host-sso=`)
+      match: (Host(`seerr.lab.mateuseap.com`) || Host(`radarr.lab.mateuseap.com`) || Host(`sonarr.lab.mateuseap.com`) || Host(`prowlarr.lab.mateuseap.com`) || Host(`bazarr.lab.mateuseap.com`)) && Method(`GET`) && HeaderRegexp(`Accept`, `text/html`) && !HeaderRegexp(`Cookie`, `__Host-sso=`)
       priority: 20
       middlewares: [{ name: to-login }]
       services: [{ kind: TraefikService, name: noop@internal }]
     - kind: Rule
-      match: (Host(`seerr.lab.mateuseap.com`) || Host(`radarr.lab.mateuseap.com`) || Host(`sonarr.lab.mateuseap.com`) || Host(`prowlarr.lab.mateuseap.com`)) && Method(`GET`) && Path(`/login`)
+      match: (Host(`seerr.lab.mateuseap.com`) || Host(`radarr.lab.mateuseap.com`) || Host(`sonarr.lab.mateuseap.com`) || Host(`prowlarr.lab.mateuseap.com`) || Host(`bazarr.lab.mateuseap.com`)) && Method(`GET`) && Path(`/login`)
       priority: 30
       services: [{ name: login, port: 8080 }]
     - kind: Rule
-      match: (Host(`seerr.lab.mateuseap.com`) || Host(`radarr.lab.mateuseap.com`) || Host(`sonarr.lab.mateuseap.com`) || Host(`prowlarr.lab.mateuseap.com`)) && Method(`GET`) && Path(`/google`)
+      match: (Host(`seerr.lab.mateuseap.com`) || Host(`radarr.lab.mateuseap.com`) || Host(`sonarr.lab.mateuseap.com`) || Host(`prowlarr.lab.mateuseap.com`) || Host(`bazarr.lab.mateuseap.com`)) && Method(`GET`) && Path(`/google`)
       priority: 30
       middlewares: [{ name: google }]
       services: [{ name: login, port: 8080 }]
@@ -182,6 +202,10 @@ spec:
       match: Host(`seerr.lab.mateuseap.com`) && Method(`GET`) && (PathRegexp(`^/_next/static/[A-Za-z0-9/_~.-]+\.(css|woff2)$`) || PathRegexp(`^/[a-z0-9_-]+\.(svg|png|jpg|ico|webmanifest)$`) || Path(`/api/v1/backdrops`))
       priority: 30
       services: [{ name: apps, port: seerr }]
+    - kind: Rule
+      match: Host(`bazarr.lab.mateuseap.com`) && Method(`GET`) && PathRegexp(`^/(assets/[A-Za-z0-9@/_-]+\.(css|woff2)|images/(favicon|logo[0-9]+)\.(ico|png))$`)
+      priority: 30
+      services: [{ name: apps, port: bazarr }]
     # The password forms are gone from the pages. This closes the addresses they posted to.
     - kind: Rule
       match: (Host(`radarr.lab.mateuseap.com`) || Host(`sonarr.lab.mateuseap.com`) || Host(`prowlarr.lab.mateuseap.com`)) && !Method(`GET`) && PathPrefix(`/login`)
@@ -194,7 +218,12 @@ spec:
       middlewares: [{ name: deny }]
       services: [{ name: login, port: 8080 }]
     - kind: Rule
-      match: (Host(`jellyfin.lab.mateuseap.com`) || Host(`seerr.lab.mateuseap.com`) || Host(`radarr.lab.mateuseap.com`) || Host(`sonarr.lab.mateuseap.com`) || Host(`prowlarr.lab.mateuseap.com`)) && PathPrefix(`/oauth2/`)
+      match: Host(`bazarr.lab.mateuseap.com`) && Path(`/api/system/account`)
+      priority: 35
+      middlewares: [{ name: deny }]
+      services: [{ name: login, port: 8080 }]
+    - kind: Rule
+      match: (Host(`jellyfin.lab.mateuseap.com`) || Host(`seerr.lab.mateuseap.com`) || Host(`radarr.lab.mateuseap.com`) || Host(`sonarr.lab.mateuseap.com`) || Host(`prowlarr.lab.mateuseap.com`) || Host(`bazarr.lab.mateuseap.com`)) && PathPrefix(`/oauth2/`)
       priority: 40
       services: [{ name: oauth2-proxy, port: 4180 }]
   tls: { secretName: media-tls }
@@ -207,7 +236,7 @@ spec:
   entryPoints: [web]
   routes:
     - kind: Rule
-      match: Host(`jellyfin.lab.mateuseap.com`) || Host(`seerr.lab.mateuseap.com`) || Host(`radarr.lab.mateuseap.com`) || Host(`sonarr.lab.mateuseap.com`) || Host(`prowlarr.lab.mateuseap.com`)
+      match: Host(`jellyfin.lab.mateuseap.com`) || Host(`seerr.lab.mateuseap.com`) || Host(`radarr.lab.mateuseap.com`) || Host(`sonarr.lab.mateuseap.com`) || Host(`prowlarr.lab.mateuseap.com`) || Host(`bazarr.lab.mateuseap.com`)
       priority: 1 # the certificate challenge goes first
       middlewares: [{ name: https-redirect }]
       services: [{ name: login, port: 8080 }]
