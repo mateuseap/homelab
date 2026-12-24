@@ -164,8 +164,8 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-options: Prune=false
     homelab.mateuseap.com/description: >-
-      Google sign-in gate (oauth2-proxy) in front of ArgoCD, Grafana and
-      9Router. Only the owner's account passes.
+      Google sign-in gate (oauth2-proxy) in front of ArgoCD, Grafana, 9Router
+      and Core. Only the owner's account passes.
   labels:
     app.kubernetes.io/part-of: homelab
 ---
@@ -179,5 +179,18 @@ metadata:
       Public side of the media stack: routes, certificate and Google sign-in
       for Jellyfin, Seerr, Radarr, Sonarr and Prowlarr. The apps run in
       Docker on the same VPS, from the private mateuseap/media-stack repo.
+  labels:
+    app.kubernetes.io/part-of: homelab
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: core
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+    homelab.mateuseap.com/description: >-
+      Core, the private portal to the homelab: services with their
+      availability, commands and runbooks. Image from the private
+      mateuseap/core repo.
   labels:
     app.kubernetes.io/part-of: homelab
