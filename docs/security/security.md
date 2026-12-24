@@ -50,6 +50,19 @@ Only what has an `Ingress` with a `host:` rule is reachable from the internet. E
 - **Databases and caches** (PostgreSQL, Redis) have `ClusterIP` Services with no Ingress and are never public.
 - **LiveKit media ports** (7882/udp, 7881/tcp) are the documented exception that must be reachable from clients because WebRTC media cannot traverse Traefik (see the [networking doc](../networking.md)). Signaling still goes through the TLS ingress.
 
+## Google sign-in on the personal tools
+
+ArgoCD, Grafana, the 9Router panel and the streaming server are for one person, so one Google account opens them and nothing else does. See [ADR-008](../adr/008-google-sign-in.md).
+
+- **The gate** is oauth2-proxy (`platform/sso`), asked by Traefik ForwardAuth before any request reaches the app. Without a session the app never sees the request.
+- **One address passes**, listed in the `sso-emails` ConfigMap. The Google project is in testing mode with the same address as its only test user, and an unverified address is refused.
+- **The cookie** is `__Host-`, `Secure`, `HttpOnly` and valid for one host only. A second gate, with its own cookie key, serves the `media` namespace, so a cookie from one never opens the other.
+- **Behind the gate the apps still check the user**: ArgoCD and Grafana through their own Google login with a role bound to the address, 9Router through a NetworkPolicy that accepts only Traefik.
+- **Open on purpose:** `/v1` and `/api/health` of 9Router. API clients cannot follow a Google redirect; `/v1` requires an API key.
+- **If Google is down:** `kubectl` over SSH still works, and `kubectl port-forward` reaches every tool without the gate.
+
+Sotto and TCC are shared with other people and keep their own login.
+
 ## Sotto: app-level login
 
 Sotto's public ingress was originally gated with Traefik `BasicAuth`, which put the auth boundary at the edge and made every request carry the credentials managed by Traefik. That has been replaced with an app-level login so the secret lives inside the application rather than in Traefik configuration.
@@ -82,7 +95,7 @@ The following was applied directly on the VPS on 2026-07-23:
 
 On a single-NIC VPS the node IP equals the public IP, so the kubelet (10250) and the k3s API (6443) are reachable from the internet. Both are authenticated and return `401` without credentials, so this is a low-severity exposure, not an open door. Host-level blocking is risky here because the same interface carries the control plane, so blocking it wrong can lock out the cluster.
 
-The recommended defense in depth is a **provider-level firewall** (the cloud panel), restricting 6443 and 10250 to known admin IPs while leaving 80, 443, and the LiveKit media ports open. This is the one meaningful hardening step left that does not risk the control plane, and it is the honest cost of running Kubernetes on one public node rather than a private control plane. There is no HA and no network policy engine beyond namespace isolation; both are conscious tradeoffs for a 2 vCPU homelab.
+The recommended defense in depth is a **provider-level firewall** (the cloud panel), restricting 6443 and 10250 to known admin IPs while leaving 80, 443, and the LiveKit media ports open. This is the one meaningful hardening step left that does not risk the control plane, and it is the honest cost of running Kubernetes on one public node rather than a private control plane. There is no HA, a conscious tradeoff for a 2 vCPU homelab. NetworkPolicies are enforced by the controller that ships with k3s, but only some namespaces declare them.
 
 ## TCC site: app-level login
 

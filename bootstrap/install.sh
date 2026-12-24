@@ -96,7 +96,7 @@ $KUBECTL get ns argocd >/dev/null 2>&1 || $KUBECTL create namespace argocd
 $KUBECTL apply -n argocd -f \
   "https://raw.githubusercontent.com/argoproj/argo-cd/${ARGOCD_VERSION}/manifests/install.yaml"
 
-# Trim for 1 vCPU / 4GB: no dex (no SSO needed), no notifications controller.
+# Trim for 1 vCPU / 4GB: no dex (ArgoCD talks to Google by itself), no notifications controller.
 $KUBECTL -n argocd scale deployment argocd-dex-server --replicas=0 || true
 $KUBECTL -n argocd scale deployment argocd-notifications-controller --replicas=0 || true
 

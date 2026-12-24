@@ -51,8 +51,8 @@ flowchart LR
 | `www.chesskernel.com` | ChessKernel client | Shares the production Ingress |
 | `chesskernel.lab.mateuseap.com` | ChessKernel client | Separate Ingress + cert (`chesskernel-lab-tls`) |
 | `pixelhub.lab.mateuseap.com` | PixelHub client | `pixelhub-tls` |
-| `argo.lab.mateuseap.com` | ArgoCD server | TLS at Traefik; ArgoCD runs insecure internally |
-| `grafana.lab.mateuseap.com` | Grafana | Ingress defined in the monitoring chart values |
+| `argo.lab.mateuseap.com` | ArgoCD server | TLS at Traefik; ArgoCD runs insecure internally; behind Google sign-in |
+| `grafana.lab.mateuseap.com` | Grafana | Ingress defined in the monitoring chart values; behind Google sign-in |
 | `livekit.lab.mateuseap.com` | LiveKit signaling | `wss` signaling only; media bypasses Traefik (see below) |
 | `mixtape.lab.mateuseap.com` | Mixtape service | `mixtape-tls` |
 | `sotto.lab.mateuseap.com` | Sotto client and API | `sotto-tls`; app-level bcrypt login; bilingual English/Portuguese transcription and AI summaries through 9Router |
@@ -61,9 +61,10 @@ flowchart LR
 | `staging.capoaberto.com.br` | Capo Aberto staging | Separate Ingress per host; `noindex` header Middleware |
 | `originlabs.lab.mateuseap.com` | Origin Labs landing | `originlabs-landing-tls` |
 | `designsystem.lab.mateuseap.com` | Halora design system docs and CDN | `halora-site-tls`; `/cdn/halora@<version>/` paths are immutable and CORS-open |
-| `jellyfin.lab.mateuseap.com` | Jellyfin, streaming server | Runs in Docker Compose on the host, outside the cluster; TLS and routing at Traefik; app login |
-| `seerr.lab.mateuseap.com` | Seerr, movie and series requests | Same as above; signs in with the Jellyfin account |
-| `9router.lab.mateuseap.com` | Authenticated 9Router AI gateway | `9router-tls`; API key required; OAuth tokens and issued API keys stored on its PVC |
+| `jellyfin.lab.mateuseap.com` | Jellyfin, streaming server | Runs in Docker Compose on the host, outside the cluster; TLS and routing at Traefik (`apps/media`); its page has a Google button, TV and phone apps use Quick Connect |
+| `seerr.lab.mateuseap.com` | Seerr, movie and series requests | Same as above, behind Google sign-in |
+| `radarr`, `sonarr`, `prowlarr` under `.lab.mateuseap.com` | Library managers of the streaming server | Same as above, behind Google sign-in |
+| `9router.lab.mateuseap.com` | Authenticated 9Router AI gateway | `9router-tls`; the panel is behind Google sign-in; `/v1` stays open to clients and requires an API key; OAuth tokens and issued API keys stored on its PVC |
 
 ### Why ChessKernel has two Ingress objects
 

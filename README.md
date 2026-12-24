@@ -48,7 +48,7 @@ Seventeen applications are self-hosted on the 2 vCPU / 8 GB VPS, one folder each
 
 Removed over time: Forja-Mundo was deleted, Faz Aí was renamed Bichos, and the Featherweight Java presentation (`fj.lab.mateuseap.com`) moved into the Compilers showcase. The host-level WireGuard hub went away on 2026-12-23, unused ([ADR-007](docs/adr/007-host-wireguard-hub.md)).
 
-The platform layer is six more ArgoCD Applications, for 23 in total:
+The platform layer is seven more ArgoCD Applications, and the routes of the streaming server below are one more, for 25 in total:
 
 | Service | Purpose |
 |---------|---------|
@@ -56,6 +56,7 @@ The platform layer is six more ArgoCD Applications, for 23 in total:
 | 📈 **Grafana + Prometheus** | kube-prometheus-stack with three dashboards: Homelab Overview and two for Capo Aberto (`grafana.lab.mateuseap.com`) |
 | 📜 **Loki + Alloy** | Container logs from the Capo Aberto, monitoring, logging and ArgoCD namespaces, 72 hours of retention |
 | 🔐 **cert-manager** | Automatic Let's Encrypt TLS for every cluster host |
+| 🔑 **Google sign-in** | oauth2-proxy in front of my personal tools: ArgoCD, Grafana, 9Router and the streaming server open with one Google account and no password ([ADR-008](docs/adr/008-google-sign-in.md)) |
 | 🗝 **sealed-secrets** | Encrypted secrets, safe in public git |
 | 💾 **Nightly backups** | `pg_dump` at 03:00 UTC to Cloudflare R2 for the chesskernel, capoaberto and capoaberto_staging databases, 14-day rotation |
 
@@ -63,7 +64,7 @@ One service runs beside the cluster, in Docker Compose on the same host, because
 
 | Service | Purpose |
 |---------|---------|
-| 🎬 **Streaming server** | Personal movie and series library: Jellyfin plays it in the browser, on the phone and on the TV (`jellyfin.lab.mateuseap.com`), and Seerr takes the requests (`seerr.lab.mateuseap.com`). Traefik and cert-manager serve both hosts. Code and guide live in the private [media-stack](https://github.com/mateuseap/media-stack) repo |
+| 🎬 **Streaming server** | Personal movie and series library: Jellyfin plays it in the browser, on the phone and on the TV (`jellyfin.lab.mateuseap.com`), and Seerr takes the requests (`seerr.lab.mateuseap.com`). Traefik and cert-manager serve them from [`apps/media`](apps/media/), behind Google sign-in. Code and guide live in the private [media-stack](https://github.com/mateuseap/media-stack) repo |
 
 The host is hardened by `bootstrap/install.sh`: 2 GB swap, fail2ban, key-only SSH, a firewalled node-exporter port, and raised inotify limits. The [runbook](docs/RUNBOOK.md) also records the journald recovery steps.
 
@@ -180,6 +181,7 @@ Point `*.lab.yourdomain.com` at the machine, seal your secrets, restore the late
 | TLS | cert-manager v1.15.3 + Let's Encrypt HTTP-01 |
 | Monitoring | kube-prometheus-stack 62.7.0 (5-day retention, alertmanager off) |
 | Logging | Loki 6.16.0 (single binary, 72h retention) + Alloy 0.12.5 |
+| Sign-in | oauth2-proxy v7.15.6 + Google OAuth, through Traefik ForwardAuth |
 | Secrets | sealed-secrets chart 2.19.1 |
 | Backups | CronJob `pg_dump` to Cloudflare R2 (S3-compatible) |
 | Registry | GHCR, images built by GitHub Actions in each app repo |
@@ -190,7 +192,7 @@ Point `*.lab.yourdomain.com` at the machine, seal your secrets, restore the late
 |------|------|
 | [`bootstrap/`](bootstrap/) | `install.sh`: fresh VPS to full platform, idempotent and upgrade-safe |
 | [`argocd/`](argocd/) | One Application manifest per deployed unit (app-of-apps) |
-| [`platform/`](platform/) | Cluster plumbing: TLS issuer, namespaces, dashboards, monitoring and logging values, ArgoCD ingress |
+| [`platform/`](platform/) | Cluster plumbing: TLS issuer, namespaces, Google sign-in, dashboards, monitoring and logging values, ArgoCD ingress |
 | [`apps/`](apps/) | Per-project manifests |
 | [`docs/RUNBOOK.md`](docs/RUNBOOK.md) | Operate, migrate, restore, add projects |
 | [`docs/specs/`](docs/specs/) | Design decisions and their rationale |
