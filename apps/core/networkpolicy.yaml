@@ -6,7 +6,8 @@ metadata:
   name: core
   namespace: core
 spec:
-  podSelector: {}
+  podSelector:
+    matchLabels: { app: core } # not the whole namespace: the certificate challenge runs a pod of its own
   policyTypes: [Ingress, Egress]
   ingress:
     - from:
