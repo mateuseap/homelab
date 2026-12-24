@@ -61,4 +61,37 @@ spec:
       services:
         - kind: TraefikService
           name: noop@internal
+    # The page that starts each app's own Google sign-in. See hint.py.
+    - kind: Rule
+      match: Method(`GET`) && ((Host(`argo.lab.mateuseap.com`) && Path(`/auth/login`)) || (Host(`grafana.lab.mateuseap.com`) && Path(`/login/google`) && !QueryRegexp(`state`, `.+`)) || (Host(`9router.lab.mateuseap.com`) && Path(`/api/auth/oidc/start`)))
+      priority: 800
+      middlewares:
+        - name: google
+      services:
+        - name: hint
+          port: 8080
   tls: {} # each host's certificate comes from its own Ingress
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: https-redirect
+spec:
+  redirectScheme: { scheme: https, permanent: true }
+---
+# The session cookie only travels over HTTPS. Someone who came in over HTTP would sign in, go back to HTTP and be asked again.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: https-only
+spec:
+  entryPoints: [web]
+  routes:
+    - kind: Rule
+      match: (Host(`argo.lab.mateuseap.com`) || Host(`grafana.lab.mateuseap.com`) || Host(`9router.lab.mateuseap.com`) || Host(`core.lab.mateuseap.com`)) && !PathPrefix(`/.well-known/acme-challenge/`)
+      priority: 900
+      middlewares:
+        - name: https-redirect
+      services:
+        - kind: TraefikService
+          name: noop@internal
