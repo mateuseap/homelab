@@ -52,16 +52,11 @@ findtime = 10m
 EOF
   systemctl enable --now fail2ban >/dev/null 2>&1 || true
 
-  # node-exporter (:9100) serves unauthenticated host metrics. Restrict it to
-  # the pod network, loopback, and the node itself; drop the public internet.
-  # Traffic to the node's own IP routes via lo, which is what the kubelet
-  # liveness probe uses, so -i lo must be allowed or node-exporter crashloops.
-  allow9100() { iptables -C INPUT $1 -p tcp --dport 9100 -j ACCEPT 2>/dev/null || iptables -I INPUT $1 -p tcp --dport 9100 -j ACCEPT; }
-  iptables -C INPUT -p tcp --dport 9100 -j DROP 2>/dev/null || iptables -A INPUT -p tcp --dport 9100 -j DROP
-  allow9100 "-i lo"
-  allow9100 "-s 127.0.0.0/8"
-  allow9100 "-s 10.42.0.0/16"   # k3s default pod CIDR
-  netfilter-persistent save >/dev/null 2>&1 || true
+  # node-exporter (:9100) serves unauthenticated host metrics and flannel (:8472)
+  # trusts any VXLAN packet. Neither may be reachable from outside the node.
+  firewall_src="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/install-firewall.sh"
+  command -v nft >/dev/null 2>&1 || { apt-get update -qq && apt-get install -y -qq nftables; }
+  bash "$firewall_src" install
 
   # SSH key-only, but only once a key is present, never lock out a fresh box.
   if [ -s /root/.ssh/authorized_keys ] || [ -s "${HOME}/.ssh/authorized_keys" ]; then

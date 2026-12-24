@@ -46,7 +46,7 @@ Seventeen applications are self-hosted on the 2 vCPU / 8 GB VPS, one folder each
 | ☕ **Compilers showcase** | CIN0150 Compiladores (CIn-UFPE, 2026.2) material built on Halora: the Featherweight Java seminar, the three R-Python class phases (parser, type checker, interpreter and TAC) and the R-Python technical documentation and presentation script rendered from the repository (`compilers.lab.mateuseap.com`) |
 | 🏗 **[HomeLab Landing](https://github.com/mateuseap/homelab-landing)** | This platform's public showcase at [homelab.mateuseap.com](https://homelab.mateuseap.com), redesigned and served by the cluster itself |
 
-Removed over time: Forja-Mundo was deleted, Faz Aí was renamed Bichos, and the Featherweight Java presentation (`fj.lab.mateuseap.com`) moved into the Compilers showcase.
+Removed over time: Forja-Mundo was deleted, Faz Aí was renamed Bichos, and the Featherweight Java presentation (`fj.lab.mateuseap.com`) moved into the Compilers showcase. The host-level WireGuard hub went away on 2026-12-23, unused ([ADR-007](docs/adr/007-host-wireguard-hub.md)).
 
 The platform layer is six more ArgoCD Applications, for 23 in total:
 
@@ -58,7 +58,12 @@ The platform layer is six more ArgoCD Applications, for 23 in total:
 | 🔐 **cert-manager** | Automatic Let's Encrypt TLS for every cluster host |
 | 🗝 **sealed-secrets** | Encrypted secrets, safe in public git |
 | 💾 **Nightly backups** | `pg_dump` at 03:00 UTC to Cloudflare R2 for the chesskernel, capoaberto and capoaberto_staging databases, 14-day rotation |
-| 🔌 **WireGuard hub** | Host-level remote access on UDP 51820, deployed by script because ArgoCD cannot manage host state |
+
+One service runs beside the cluster, in Docker Compose on the same host, because it needs its own network and storage rules:
+
+| Service | Purpose |
+|---------|---------|
+| 🎬 **Streaming server** | Personal movie and series library: Jellyfin plays it in the browser, on the phone and on the TV (`jellyfin.lab.mateuseap.com`), and Seerr takes the requests (`seerr.lab.mateuseap.com`). Traefik and cert-manager serve both hosts. Code and guide live in the private [media-stack](https://github.com/mateuseap/media-stack) repo |
 
 The host is hardened by `bootstrap/install.sh`: 2 GB swap, fail2ban, key-only SSH, a firewalled node-exporter port, and raised inotify limits. The [runbook](docs/RUNBOOK.md) also records the journald recovery steps.
 
@@ -82,6 +87,7 @@ flowchart TB
         mon["Prometheus + Grafana<br/>curated Homelab Overview dashboard"]
         cron["CronJob<br/>nightly pg_dump"]
     end
+    media["Streaming server<br/>Jellyfin and Seerr, Docker Compose on the host"]
     r2[("Cloudflare R2<br/>backups, 14-day rotation")]
     ghcr[("GHCR<br/>container images")]
     users(("browsers"))
@@ -104,6 +110,7 @@ flowchart TB
     traefik --> router
     traefik --> argo
     traefik --> mon
+    traefik --> media
     ghcr -.->|image pulls| chess
     ghcr -.->|image pulls| pixel
     ghcr -.->|image pulls| mix
@@ -197,7 +204,6 @@ Point `*.lab.yourdomain.com` at the machine, seal your secrets, restore the late
 | [Networking](docs/networking.md) | Wildcard DNS, Traefik SNI routing, hostname map, LiveKit media exception |
 | [Security](docs/security/security.md) | Sealed-secrets model, TLS, host hardening, single-node tradeoffs |
 | [Adding an App](docs/operations/adding-an-app.md) | Manifests, Application, sealed secret, ingress, ServiceMonitor, upgrades |
-| [WireGuard Remote Access](docs/operations/wireguard-remote-access.md) | Host VPN, peer lifecycle, Omarchy, WayVNC, and legacy Mac guidance |
 | [Runbook](docs/RUNBOOK.md) | Bootstrap, migrate, restore, deploy, troubleshoot |
 | [Design Spec](docs/specs/) | Original platform design note and rationale |
 | [References](docs/references.md) | Curated study links for every technology in the stack |

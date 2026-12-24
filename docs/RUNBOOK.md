@@ -13,7 +13,7 @@ Operational procedures. Everything here assumes SSH access to the VPS and
    sudo bash bootstrap/install.sh
    ```
    The bootstrap also hardens the host automatically and idempotently: 2 GB
-   swap, fail2ban, the node-exporter (9100) firewall, and SSH key-only auth
+   swap, fail2ban, the 9100/8472 host firewall, and SSH key-only auth
    (the last only activates once your public key is in `authorized_keys`, so a
    fresh box is never locked out; add your key and re-run to lock it down).
 3. **Secrets** (first boot of a new cluster only, sealed secrets are bound to
@@ -168,40 +168,6 @@ Interpret failures by boundary:
 - An interrupted deploy is not successful until rollout, public health, streamed inference, and post-test logs pass.
 
 Before upgrade or recovery, back up Deployment, Ingress, and `/data/db/data.sqlite*`. Roll back image or manifests with the saved YAML, then verify the same health and stream checks. Never write credentials or database copies into Git.
-
-## WireGuard remote access
-
-WireGuard is host infrastructure, not a Kubernetes workload. Its desired state and idempotent automation are versioned here, but the released script must run on the VPS through SSH because ArgoCD cannot manage host packages, systemd, `/etc/wireguard`, or persistent iptables rules.
-
-Deploy or validate:
-
-```bash
-sudo ./bootstrap/install-wireguard.sh
-sudo ./bootstrap/install-wireguard.sh --check
-```
-
-Enroll or revoke public client keys:
-
-```bash
-sudo ./bootstrap/wireguard-peer.sh add omarchy '<PUBLIC_KEY>'
-sudo ./bootstrap/wireguard-peer.sh add macbook '<PUBLIC_KEY>'
-sudo ./bootstrap/wireguard-peer.sh revoke omarchy
-```
-
-The High Sierra MacBook does not run WireGuard; it reaches the workstation through a no-shell VPS jump user limited to `10.88.0.2:22`:
-
-```bash
-sudo ./bootstrap/wireguard-jump.sh set 'ssh-ed25519 AAAA... macbook'
-sudo ./bootstrap/wireguard-jump.sh revoke
-```
-
-Rollback disables WireGuard and removes only its labeled rules while retaining protected keys and configuration:
-
-```bash
-sudo ./bootstrap/install-wireguard.sh --uninstall
-```
-
-Full preflight, backup, client setup, WayVNC tunnel, diagnosis, and recovery procedures: [WireGuard Remote Access](operations/wireguard-remote-access.md).
 
 ## Troubleshooting quickies
 
