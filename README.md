@@ -177,12 +177,12 @@ Point `*.lab.yourdomain.com` at the machine, seal your secrets, restore the late
 | Layer | Technology |
 |-------|-----------|
 | Kubernetes | k3s (single node, Traefik, local-path storage) |
-| GitOps | ArgoCD v3.4.5 (app-of-apps, sync waves, auto prune + self-heal) |
+| GitOps | ArgoCD v3.6.7 (app-of-apps, sync waves, auto prune + self-heal) |
 | TLS | cert-manager v1.22.0 + Let's Encrypt HTTP-01 |
-| Monitoring | kube-prometheus-stack 62.7.0 (5-day retention, alertmanager off) |
-| Logging | Loki 6.16.0 (single binary, 72h retention) + Alloy 1.17.0 |
+| Monitoring | kube-prometheus-stack 96.9.5 (5-day retention, alertmanager off) |
+| Logging | Loki 3.7 (chart 22.6.1) (single binary, 72h retention) + Alloy 1.17.0 |
 | Sign-in | oauth2-proxy v7.15.6 + Google OAuth, through Traefik ForwardAuth |
-| Secrets | sealed-secrets chart 2.19.1 |
+| Secrets | sealed-secrets chart 2.22.0 |
 | Backups | CronJob `pg_dump` to Cloudflare R2 (S3-compatible) |
 | Registry | GHCR, images built by GitHub Actions in each app repo |
 

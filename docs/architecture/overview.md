@@ -191,7 +191,7 @@ Each application and platform namespace carries a `homelab.mateuseap.com/descrip
 
 ## Monitoring model
 
-kube-prometheus-stack (chart 62.7.0) is trimmed for the node: 5-day / 2 GB retention, Alertmanager disabled (Grafana shows state), and the chart's default dashboards disabled in favor of a single curated one. ChessKernel and PixelHub expose `/metrics` on their cluster-internal server Service ports, never through public ingress, and `ServiceMonitor`s scrape them every 60 seconds. LiveKit exposes its native Prometheus endpoint on port 6789, also cluster-internal, through its own `ServiceMonitor`. Sotto and 9Router resource and health panels use Kubernetes metrics from kube-state-metrics and the kubelet rather than app-specific endpoints.
+kube-prometheus-stack (chart 96.9.5) is trimmed for the node: 5-day / 2 GB retention, Alertmanager disabled (Grafana shows state), and the chart's default dashboards disabled in favor of a single curated one. ChessKernel and PixelHub expose `/metrics` on their cluster-internal server Service ports, never through public ingress, and `ServiceMonitor`s scrape them every 60 seconds. LiveKit exposes its native Prometheus endpoint on port 6789, also cluster-internal, through its own `ServiceMonitor`. Sotto and 9Router resource and health panels use Kubernetes metrics from kube-state-metrics and the kubelet rather than app-specific endpoints.
 
 The one curated dashboard, **Homelab Overview**, has six sections:
 

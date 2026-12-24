@@ -50,13 +50,11 @@ queryScheduler: { replicas: 0 }
 distributor: { replicas: 0 }
 compactor: { replicas: 0 }
 indexGateway: { replicas: 0 }
-bloomCompactor: { replicas: 0 }
 bloomGateway: { replicas: 0 }
 gateway: { enabled: false }
 lokiCanary: { enabled: false }
 test: { enabled: false }
 resultsCache: { enabled: false }
 chunksCache: { enabled: false }
-monitoring:
-  selfMonitoring: { enabled: false, grafanaAgent: { installOperator: false } }
-  serviceMonitor: { enabled: false }
+sidecar:
+  rules: { enabled: false } # no alerting rules are loaded from ConfigMaps
