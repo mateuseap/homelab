@@ -19,7 +19,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       initContainers:
         - name: fetch-experiment
-          image: curlimages/curl:8.12.1
+          image: curlimages/curl:8.24.0
           command: [/bin/sh, -ec]
           args:
             - |
@@ -41,7 +41,7 @@ spec:
             - { name: tmp, mountPath: /tmp }
       containers:
         - name: nginx
-          image: nginxinc/nginx-unprivileged:1.27-alpine
+          image: nginxinc/nginx-unprivileged:1.30-alpine
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: { drop: [ALL] }
