@@ -1,0 +1,143 @@
+{{- if ne .Release.Name .Values.name }}{{ fail "the name in app.yaml is not the name of its folder" }}{{ end }}
+{{- $health := ternary "/" "/healthz" (eq .Values.stack "site") -}}
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.name }}
+  labels:
+    app.kubernetes.io/part-of: homelab
+    homelab.mateuseap.com/made-by: core
+    pod-security.kubernetes.io/enforce: baseline
+  annotations:
+    homelab.mateuseap.com/description: {{ .Values.about | quote }}
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    argocd.argoproj.io/sync-wave: "-1"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.name }}
+  namespace: {{ .Values.name }}
+  labels: { homelab.mateuseap.com/follow: "true" } # the agent restarts it when the registry has a newer image
+spec:
+  replicas: {{ ternary 1 0 .Values.running }}
+  selector:
+    matchLabels: { app: {{ .Values.name }} }
+  template:
+    metadata:
+      labels: { app: {{ .Values.name }} }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- if .Values.pull }}
+      imagePullSecrets: [{ name: ghcr-pull }]
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: {{ .Values.name }}
+          image: {{ .Values.image }}:latest
+          imagePullPolicy: Always
+          ports: [{ name: http, containerPort: 8080 }]
+          env:
+            {{- with (first .Values.hosts) }}
+            - { name: PUBLIC_URL, value: {{ printf "https://%s" .host | quote }} }
+            {{- end }}
+            {{- range $k := keys .Values.sealed | sortAlpha }}
+            - name: {{ $k }}
+              valueFrom: { secretKeyRef: { name: secrets, key: {{ $k }} } }
+            {{- end }}
+            {{- if .Values.database }}
+            - { name: DATABASE_URL, value: "postgres://app:$(DATABASE_PASSWORD)@postgres:5432/app" }
+            {{- end }}
+            {{- range $k := keys .Values.env | sortAlpha }}
+            - { name: {{ $k }}, value: {{ index $.Values.env $k | quote }} }
+            {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          resources:
+            {{- include "size" . | nindent 12 }}
+          readinessProbe:
+            httpGet: { path: {{ $health }}, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: {{ $health }}, port: http }
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes:
+        - { name: tmp, emptyDir: { sizeLimit: 64Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.name }}
+  namespace: {{ .Values.name }}
+  labels: { app: {{ .Values.name }} }
+spec:
+  selector: { app: {{ .Values.name }} }
+  ports: [{ name: http, port: 80, targetPort: http }]
+---
+# In: visitors through Traefik, and Prometheus. The app itself may go out.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Values.name }}
+  namespace: {{ .Values.name }}
+spec:
+  podSelector:
+    matchLabels: { app: {{ .Values.name }} }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: traefik }
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: monitoring }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: prometheus }
+      ports: [{ port: 8080, protocol: TCP }]
+{{- if ne .Values.stack "site" }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ .Values.name }}
+  namespace: {{ .Values.name }}
+  labels: { release: monitoring }
+spec:
+  selector:
+    matchLabels: { app: {{ .Values.name }} }
+  endpoints: [{ port: http, path: /metrics, interval: 60s }]
+{{- end }}
+{{- if .Values.sealed }}
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: secrets
+  namespace: {{ .Values.name }}
+spec:
+  encryptedData:
+    {{- toYaml .Values.sealed | nindent 4 }}
+{{- end }}
+{{- if .Values.pull }}
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: ghcr-pull
+  namespace: {{ .Values.name }}
+spec:
+  encryptedData:
+    .dockerconfigjson: {{ .Values.pull }}
+  template:
+    type: kubernetes.io/dockerconfigjson
+{{- end }}

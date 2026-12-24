@@ -192,7 +192,8 @@ def main():
 
 if __name__ == "__main__":
     sys.modules["agent"] = sys.modules["__main__"]  # the tasks import this module by its name
-    import tasks  # noqa: F401  fills TASKS
+    import tasks  # noqa: F401  these two fill TASKS
+    import gitops  # noqa: F401
     match sys.argv[1:]:
         case []:
             main()

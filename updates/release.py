@@ -30,8 +30,8 @@ def answers(address):
 
 
 def merged(log):
-    """The merges waiting in develop, or None if one of them is not an update."""
-    found = [re.fullmatch(r"(\w+) Merge pull request #(\d+) from [\w-]+/(?:update|undo)/([\w-]+)", line) for line in log.splitlines()]
+    """The merges waiting in develop, or None if one of them is work of a person."""
+    found = [re.fullmatch(r"(\w+) Merge pull request #(\d+) from [\w-]+/(?:update|change|undo)/([\w-]+)", line) for line in log.splitlines()]
     return [m.groups() for m in found] if all(found) else None
 
 

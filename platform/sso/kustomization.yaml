@@ -5,10 +5,11 @@ resources:
   - base
   - access.yaml
   - gate.yaml
+  - hosts.yaml
   - hint.yaml
   - sealed-secrets.yaml
 configMapGenerator:
   - name: sso-hint
     files: [hint.py]
   - name: sso-access
-    files: [access.py]
+    files: [access.py, hosts.json]

@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "title", "about", "stack", "image", "hosts", "size", "running"],
+  "properties": {
+    "global": { "type": "object" },
+    "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,28}[a-z0-9]$", "not": { "enum": ["argocd", "sso", "core", "ops", "media", "monitoring", "logging", "cert-manager", "default", "landing", "sealed-secrets", "root"] } },
+    "title": { "type": "string", "pattern": "^[^\\n\\r<>|`]{2,40}$" },
+    "about": { "type": "string", "pattern": "^[^\\n\\r<>|`]{10,160}$" },
+    "stack": { "enum": ["site", "app", "api"] },
+    "image": { "type": "string", "pattern": "^ghcr\\.io/mateuseap/[a-z0-9][a-z0-9-]*$" },
+    "private": { "type": "boolean" },
+    "running": { "type": "boolean" },
+    "size": { "enum": ["small", "medium", "large"] },
+    "database": { "type": "boolean" },
+    "landing": { "type": "boolean" },
+    "hosts": {
+      "type": "array", "maxItems": 20,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["host"],
+        "properties": {
+          "host": { "type": "string", "pattern": "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,24}$" },
+          "access": { "enum": ["public", "google"] },
+          "index": { "type": "boolean" },
+          "to": { "type": "string", "pattern": "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,24}$" }
+        }
+      }
+    },
+    "env": { "type": "object", "maxProperties": 40, "propertyNames": { "pattern": "^[A-Z][A-Z0-9_]{0,60}$" }, "additionalProperties": { "type": "string", "maxLength": 500 } },
+    "sealed": { "type": "object", "maxProperties": 20, "propertyNames": { "pattern": "^[A-Z][A-Z0-9_]{0,60}$" }, "additionalProperties": { "type": "string", "pattern": "^Ag[A-Za-z0-9+/=]+$", "minLength": 100, "maxLength": 6000 } },
+    "pull": { "type": "string", "pattern": "^Ag[A-Za-z0-9+/=]+$", "minLength": 100, "maxLength": 6000 }
+  },
+  "allOf": [
+    { "if": { "properties": { "stack": { "const": "site" } } }, "then": { "properties": { "database": { "const": false } } } },
+    { "if": { "properties": { "database": { "const": true } }, "required": ["database"] }, "then": { "properties": { "sealed": { "required": ["DATABASE_PASSWORD"] } }, "required": ["sealed"] } }
+  ]
+}

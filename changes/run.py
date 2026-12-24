@@ -1,0 +1,208 @@
+"""Does what a request asks for: change, tests, pull requests, release, and a look from outside. Undoes it if something stops answering.
+
+    python3 changes/run.py              the request in the issue that started the workflow (changes.yml)
+    python3 changes/run.py --automatic  the updates that updates/policy.json lets through without asking
+
+What it is doing goes to requests/<id>.json in the branch `requests-status`, where the agent of the server reads it.
+"""
+import base64
+import http.client
+import json
+import os
+import re
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT / "changes"), str(ROOT / "updates")]
+import check  # noqa: E402
+import release  # noqa: E402
+from check import REPO, run  # noqa: E402
+from plan import KINDS, plan  # noqa: E402
+from tree import No  # noqa: E402
+
+STATUS = "requests-status"
+STEPS = {"check": "Checking the request", "test": "Testing the whole repository with it", "merge": "Joining it to the rest", "release": "Releasing it", "watch": "Watching the addresses from outside"}
+WAIT = 12 * 60  # a certificate takes a minute or two, and ArgoCD looks every three
+
+class Status:
+    """What the page shows. Losing a line of it never stops the work."""
+
+    def __init__(self, request, issue=None):
+        run_id = os.environ.get("GITHUB_RUN_ID")
+        self.said = {"id": request["id"], "kind": request["kind"], "state": "working", "steps": [], "pulls": [], "summary": None,
+                     "issue": issue, "log": f"https://github.com/{REPO}/actions/runs/{run_id}" if run_id else None}
+        self.sha = None
+
+    def step(self, id):
+        self.said["steps"].append({"id": id, "name": STEPS[id], "at": int(time.time())})
+        self.tell()
+
+    def tell(self, **more):
+        self.said |= more
+        print(json.dumps({k: self.said[k] for k in ("state", "summary")}), self.said["steps"][-1:], flush=True)
+        path = f"repos/{REPO}/contents/requests/{self.said['id']}.json"
+        args = ["gh", "api", "-X", "PUT", path, "-f", f"message=chore: request {self.said['id']}", "-f", f"branch={STATUS}", "-f", "content=" + base64.b64encode(json.dumps(self.said, indent=1).encode()).decode()]
+        res = run(*args, *(["-f", f"sha={self.sha}"] if self.sha else []), "--jq", ".content.sha", ok=False)
+        self.sha = res.stdout.strip() if res.returncode == 0 else self.sha
+
+def read(body):
+    """The request inside the text of the issue."""
+    found = re.search(r"```json\n(.+?)\n```", (body or "").replace("\r\n", "\n"), re.S)
+    try:
+        request = json.loads(found[1])
+        assert re.fullmatch(r"[a-z0-9]{8,16}", request["id"]) and isinstance(request["kind"], str)
+        return request
+    except (TypeError, ValueError, KeyError, AssertionError):
+        return None
+
+def update(request):
+    """New versions, all in one change. Only the ones that were on the page: a newer one was not agreed to."""
+    apps, before = request["versions"], check.last_report()
+    names = []
+    for key, version in sorted(apps.items()):
+        if key not in check.IMAGES and key not in check.CHARTS:
+            raise No(f"{key} is not updated from here.")
+        item, change = check.look(key, before, key)
+        if item["newest"] != version:
+            raise No(f"{item['name']} has {item['newest'] or 'no answer'} now, and you asked for {version}. Look for updates again.")
+        if not change:
+            raise No(f"{item['name']} is already at {version}.")
+        change()
+        names.append(f"{item['name']} {version}")
+    if not names:
+        raise No("Nothing was chosen.")
+    return {"title": "update " + ", ".join(names), "notes": [], "up": [], "down": []}
+
+def replies(host, probe=None):
+    """Whether an address opens something, with a good certificate. A page that asks to sign in counts."""
+    try:
+        conn = http.client.HTTPSConnection(host, timeout=10)
+        conn.request("GET", "/", headers={"User-Agent": "homelab-updates"})
+        return conn.getresponse().status not in (404, 500, 502, 503, 504)
+    except OSError:
+        return False
+
+def watch(up, others, clock=time.monotonic, sleep=time.sleep, new=replies, old=release.answers):
+    """(which new address never opened, which old one went down). Ends as soon as all is well for two minutes."""
+    start, down, well, missing = clock(), {}, None, list(up)
+    while clock() - start < WAIT:
+        missing = [h for h in up if not new(h)]
+        for address in others:
+            if old(address):
+                down.pop(address, None)
+            elif clock() - down.setdefault(address, clock()) >= release.BROKEN:
+                return missing, address
+        if missing or down:
+            well = None
+        else:
+            well = well if well is not None else clock()
+            # Without a new address to wait for, ArgoCD has to have had the time to apply it.
+            if clock() - well >= 120 and (up or clock() - start >= 6 * 60):
+                return [], None
+        sleep(release.EVERY)
+    return missing, None
+
+def pull(branch, title, body, base="develop"):
+    url = run("gh", "pr", "create", "--base", base, "--head", branch, "--title", title[:120], "--body", "#### Changes made\n\n" + body, "--assignee", REPO.split("/")[0]).stdout.strip()
+    run("gh", "pr", "merge", url, "--merge")
+    return url
+
+def perform(request, issue=None, watch=watch):
+    status = Status(request, issue)
+    try:
+        status.step("check")
+        if request["kind"] == "look":
+            run("python3", "-B", "updates/check.py", "--propose")
+            status.tell(state="done", summary="Looked for new versions")
+            return status.said
+        run("git", "fetch", "-q", "origin", "main", "develop")
+        if release.merged(run("git", "log", "--first-parent", "--format=%h %s", "origin/main..origin/develop").stdout) is None:
+            raise No("There is other work waiting in develop. Release it first, then ask again.")
+        branch = f"change/{request['id']}"
+        run("git", "switch", "-qC", branch, "origin/develop")
+        if request["kind"] == "update":
+            said = update(request)
+        elif request["kind"] in KINDS:
+            tree, said = plan(ROOT, request)
+            tree.save()
+        else:
+            raise No("I do not know how to do this.")
+        status.step("test")
+        tests = run("bash", "tests/all.sh", ok=False)
+        if tests.returncode:
+            raise No("The tests refused it: " + (tests.stderr or tests.stdout).strip()[-400:])
+        title = ("chore: " if request["kind"] != "app-create" else "feat: ") + said["title"]
+        run("git", "add", "-A", "--", "apps", "argocd", "platform", "updates/release.py", "updates/policy.json", "agent/images.env", "charts", "README.md", "docs")
+        run("git", "commit", "-qm", title[:200])
+        status.step("merge")
+        run("git", "push", "-qf", "origin", branch)
+        asked = f"- {said['title'][0].upper() + said['title'][1:]}, asked for from Core" + (f" in #{issue}" if issue else ", as the update policy allows") + ".\n"
+        first = pull(branch, title, asked + "".join(f"- {n}\n" for n in said["notes"]))
+        status.tell(pulls=[first])
+        status.step("release")
+        others = [a for a in release.ADDRESSES if release.answers(a) and a.split("/")[0] not in said["down"]]
+        second = pull("develop", f"release: {said['title']}", f"- {said['title'][0].upper() + said['title'][1:]} ({first})\n", "main")
+        status.tell(pulls=[first, second], released=run("gh", "pr", "view", second, "--json", "mergeCommit", "--jq", ".mergeCommit.oid").stdout.strip())
+        status.step("watch")
+        missing, lost = watch(said["up"], others)
+        if lost or missing and request["kind"] != "app-create":
+            why = f"{lost} stopped answering" if lost else f"{', '.join(missing)} did not open"
+            urls = undo(request["id"], said["title"], why)
+            status.tell(state="undone", summary=f"Undone: {why}.", pulls=[first, second, *urls])
+        elif missing:
+            status.tell(state="late", summary=f"It is released, but {', '.join(missing)} has not opened yet.")
+        else:
+            status.tell(state="done", summary="Done: " + said["title"])
+        if request["kind"] == "update" and not lost:  # their own pull requests have nothing left to do
+            for key in request["versions"]:
+                run("gh", "pr", "close", f"update/{key}", "--comment", f"Applied in {first}", "--delete-branch", ok=False)
+            run("git", "fetch", "-q", "origin", "develop")
+            run("git", "switch", "-q", "--detach", "origin/develop")
+            run("python3", "-B", "updates/check.py", "--propose", ok=False)  # what is offered from now on
+        run("git", "push", "-q", "origin", "--delete", branch, ok=False)
+    except No as e:
+        status.tell(state="refused", summary=str(e))
+    except Exception as e:
+        status.tell(state="failed", summary=f"Stopped by an error: {str(e)[-300:]}")
+        raise
+    finally:
+        run("git", "checkout", "-qf", "--detach", "origin/develop", ok=False)
+        if issue:
+            run("gh", "issue", "close", str(issue), "--comment", status.said["summary"] or "Stopped.", ok=False)
+    return status.said
+
+def undo(id, title, why):
+    run("git", "fetch", "-q", "origin", "main", "develop")
+    run("git", "switch", "-qC", f"undo/{id}", "origin/develop")
+    run("git", "revert", "--no-edit", "-m", "1", "HEAD")
+    run("git", "commit", "-q", "--amend", "-m", f"revert: {title}"[:200])
+    run("git", "push", "-qf", "origin", f"undo/{id}")
+    first = pull(f"undo/{id}", f"revert: {title}", f"- Undo: {why} after the change.\n")
+    return [first, pull("develop", f"release: undo {title}", f"- Undo: {why} after the change ({first})\n", "main")]
+
+def automatic():
+    """Updates that rested, passed the tests, and are inside what the policy allows."""
+    level = json.loads((ROOT / "updates/policy.json").read_text())["automatic"]
+    items = json.loads((ROOT / "updates.json").read_text())["items"]
+    small = lambda i: re.split(r"[.-]", i["pinned"])[:2] == re.split(r"[.-]", i["newest"])[:2]
+    chosen = {i["id"]: i["newest"] for i in items if i["state"] == "ready" and (level == "all" or level == "fixes" and small(i))}
+    if level == "never" or not chosen:
+        return print("nothing to apply without asking")
+    perform({"id": f"auto{int(time.time())}", "kind": "update", "versions": chosen})
+
+def main():
+    if "--automatic" in sys.argv:
+        return automatic()
+    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+    issue, owner = event["issue"], event["repository"]["owner"]["login"]
+    if issue["user"]["login"] != owner or event["sender"]["login"] != owner:
+        sys.exit("Only the owner asks for changes.")
+    if request := read(issue["body"]):
+        perform(request, issue["number"])
+    else:
+        run("gh", "issue", "close", str(issue["number"]), "--comment", "This is not a request that Core wrote.")
+
+if __name__ == "__main__":
+    main()

@@ -17,6 +17,11 @@ from urllib.parse import parse_qs, urlsplit
 APPS = {f"{host}.lab.mateuseap.com": app for host, app in {
     "argo": "argocd", "grafana": "grafana", "9router": "9router", "core": "core", "jellyfin": "jellyfin",
     "seerr": "seerr", "radarr": "radarr", "sonarr": "sonarr", "prowlarr": "prowlarr", "bazarr": "bazarr"}.items()}
+try:  # the addresses closed from Core, see changes/domains.py
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hosts.json")) as f:
+        APPS |= json.load(f)
+except FileNotFoundError:
+    pass
 NEEDS = {"seerr": "jellyfin"}  # Seerr signs people in with their Jellyfin account
 CORE = "https://core.lab.mateuseap.com"
 EMAIL = re.compile(r"[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+")
@@ -66,7 +71,7 @@ class People:
 
 def clean(apps):
     """Known apps, once each, without the ones that miss what they depend on."""
-    wanted = [a for a in APPS.values() if a in set(apps)]
+    wanted = [a for a in dict.fromkeys(APPS.values()) if a in set(apps)]
     return [a for a in wanted if NEEDS.get(a, a) in wanted]
 
 
@@ -103,7 +108,7 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(404)
 
     def answer(self):
-        self.json(200, {"owner": self.people.owner, "apps": list(APPS.values()), "needs": NEEDS,
+        self.json(200, {"owner": self.people.owner, "apps": list(dict.fromkeys(APPS.values())), "needs": NEEDS,
                         "people": [{"email": e, "apps": apps} for e, apps in self.people.list.items()]})
 
     def do_PUT(self):
