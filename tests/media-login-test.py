@@ -14,6 +14,7 @@ for app in ("RADARR", "SONARR", "PROWLARR", "JELLYFIN"):
 import login  # noqa: E402
 
 seen = []
+CSS = b".a{}"
 PAGE = b'<html><body><form method="POST"><input name="password"></form><p>app</p></body></html>'
 
 
@@ -23,6 +24,10 @@ class Fake(BaseHTTPRequestHandler):
             self.send_response(200)
             self.end_headers()
             return self.wfile.write(PAGE)
+        if self.path in ("/web/index.html", "/Branding/Css"):
+            self.send_response(200 if self.path != "/Branding/Css" or CSS else 204)
+            self.end_headers()
+            return self.wfile.write(CSS if self.path == "/Branding/Css" else b"<head></head><body>jf</body>")
         self.send_response(202 if self.headers.get("Cookie") == "sso=good" else 401)
         self.end_headers()
 
@@ -86,6 +91,11 @@ for app in ("radarr", "sonarr", "prowlarr", "seerr"):  # the login page is open 
     status, _, page = ask(app, path="/login?returnUrl=/", cookie=None)
     assert status == 200 and b'href="/google"' in page and b"<p>app</p>" in page, app
     assert app == "seerr" or b"password" not in page, app
+for path in ("/web/", "/web/index.html"):  # Jellyfin's page, open, with its CSS already inside
+    assert ask("jellyfin", path=path, cookie=None)[::2] == (200, b"<head><style>.a{}</style></head><body>jf</body>")
+CSS = b""
+assert ask("jellyfin", path="/web/", cookie=None)[::2] == (200, b"<head></head><body>jf</body>")
+assert ask("radarr", path="/web/", cookie=None)[0] == 404
 assert ask("jellyfin", path="/login")[0] == 404 and ask("radarr", path="/other")[0] == 404
 PAGE = b"<html><body>a page without the form</body>"
 assert ask("radarr", path="/login", cookie=None)[0] == 502, "an unknown page must not be shown"
