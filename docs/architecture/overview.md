@@ -186,7 +186,7 @@ Credentials come from the sealed `r2-backup-credentials`. Restore is a manual `g
 | `mixtape` | Single node/express service, PVC-backed storage, multiple 3D sound-equipment UIs |
 | `gabarito` | Static Vite site behind nginx, no backend; student progress lives in the browser |
 | `sotto` | Client (nginx) + Node server; bilingual English/Portuguese live Deepgram transcription and AI summaries through 9Router; no PVC |
-| `core` | Core, the private portal to the homelab: one small Node server that reads availability from Prometheus; no Kubernetes token, no PVC |
+| `core` | Core, the private portal to the homelab: one small Node server that reads availability, load and history from Prometheus, and tells it whether the streaming server answers; no Kubernetes token, no PVC |
 | `9router` | Authenticated self-hosted AI gateway (Deployment + PVC); holds subscription OAuth tokens and issued API keys on its PVC |
 
 Each application and platform namespace carries a `homelab.mateuseap.com/description` annotation and `argocd.argoproj.io/sync-options: Prune=false`, so removing a namespace declaration never deletes a running namespace and its data (`platform/config/namespaces.yaml`).

@@ -47,6 +47,23 @@ kind: Service
 metadata:
   name: core
   namespace: core
+  labels: { app: core }
 spec:
   selector: { app: core }
   ports: [{ name: http, port: 80, targetPort: http }]
+---
+# Whether the apps outside the cluster answer. Core asks them anyway, and Prometheus remembers.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: core
+  namespace: core
+  labels:
+    release: monitoring
+spec:
+  selector:
+    matchLabels: { app: core }
+  endpoints:
+    - port: http
+      interval: 60s
+      scrapeTimeout: 10s
