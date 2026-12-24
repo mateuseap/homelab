@@ -205,6 +205,7 @@ Point `*.lab.yourdomain.com` at the machine, seal your secrets, restore the late
 | [Security](docs/security/security.md) | Sealed-secrets model, TLS, host hardening, single-node tradeoffs |
 | [Adding an App](docs/operations/adding-an-app.md) | Manifests, Application, sealed secret, ingress, ServiceMonitor, upgrades |
 | [Runbook](docs/RUNBOOK.md) | Bootstrap, migrate, restore, deploy, troubleshoot |
+| [VPS cleanup, December 2026](docs/operations/vps-cleanup-2026-12.md) | What was removed from the server and what was checked first |
 | [Design Spec](docs/specs/) | Original platform design note and rationale |
 | [References](docs/references.md) | Curated study links for every technology in the stack |
 
