@@ -15,7 +15,10 @@ import login  # noqa: E402
 
 seen = []
 CSS = b".a{}"
-PAGE = b'<html><body><form method="POST"><input name="password"></form><p>app</p></body></html>'
+FORM = b'<form method="POST"><input type="password"></form>'
+ARR = PAGE = b"<html><body>" + FORM + b"<p>app</p><div hidden>" + FORM + b"</div></body></html>"  # Sonarr has two
+SEERR = (b'<html><body><div><div><div><p>app</p><div class="px-10 py-8"><input type="password"></div>'
+         b"</div></div></div><div data-rht-toaster></div><script>react()</script></body></html>")
 
 
 class Fake(BaseHTTPRequestHandler):
@@ -88,9 +91,10 @@ assert not seen, "no login may happen without a Google session"
 
 assert ask("unknown")[0] == 404
 for app in ("radarr", "sonarr", "prowlarr", "seerr"):  # the login page is open and has the button
+    PAGE = SEERR if app == "seerr" else ARR
     status, _, page = ask(app, path="/login?returnUrl=/", cookie=None)
     assert status == 200 and b'href="/google"' in page and b"<p>app</p>" in page, app
-    assert app == "seerr" or b"password" not in page, app
+    assert b"password" not in page and b"react()" not in page, app
 for path in ("/web/", "/web/index.html"):  # Jellyfin's page, open, with its CSS already inside
     assert ask("jellyfin", path=path, cookie=None)[::2] == (200, b"<head><style>.a{}</style></head><body>jf</body>")
 CSS = b""
