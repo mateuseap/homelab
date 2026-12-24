@@ -75,6 +75,7 @@ The platform layer is seven more ArgoCD Applications, and the routes of the stre
 | 📜 **Loki + Alloy** | Container logs from the Capo Aberto, monitoring, logging and ArgoCD namespaces, 72 hours of retention |
 | 🔐 **cert-manager** | Automatic Let's Encrypt TLS for every cluster host |
 | 🔑 **Google sign-in** | oauth2-proxy in front of my personal tools: ArgoCD, Grafana, 9Router, Core and the streaming server open with a Google account and no password ([ADR-008](docs/adr/008-google-sign-in.md)). I choose in Core which apps each person may open ([ADR-009](docs/adr/009-access-per-person.md)) |
+| ⬆️ **Updates** | Every third-party app is pinned to an exact version. New ones arrive as one-line pull requests, tested against my settings, and undo themselves if they break something ([ADR-010](docs/adr/010-updates-by-pull-request.md)) |
 | 🗝 **sealed-secrets** | Encrypted secrets, safe in public git |
 | 💾 **Nightly backups** | `pg_dump` at 03:00 UTC to Cloudflare R2 for the chesskernel, capoaberto and capoaberto_staging databases, 14-day rotation |
 
@@ -216,6 +217,7 @@ Point `*.lab.yourdomain.com` at the machine, seal your secrets, restore the late
 | [Security](docs/security/security.md) | Sealed-secrets model, TLS, host hardening, single-node tradeoffs |
 | [Adding an App](docs/operations/adding-an-app.md) | Manifests, Application, sealed secret, ingress, ServiceMonitor, upgrades |
 | [Runbook](docs/RUNBOOK.md) | Bootstrap, migrate, restore, deploy, troubleshoot |
+| [Updates](docs/operations/updates.md) | How new versions arrive, what keeps them safe, how to refuse or undo one |
 | [VPS cleanup, December 2026](docs/operations/vps-cleanup-2026-12.md) | What was removed from the server and what was checked first |
 | [Design Spec](docs/specs/) | Original platform design note and rationale |
 | [References](docs/references.md) | Curated study links for every technology in the stack |

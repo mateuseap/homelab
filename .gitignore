@@ -7,3 +7,6 @@ sealing-key-backup.yaml
 # Local Claude worktrees are per-machine state, never committed.
 .claude/worktrees/
 __pycache__/
+
+# Written by updates/check.py
+/updates.json

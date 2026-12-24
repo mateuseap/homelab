@@ -8,3 +8,6 @@ resources:
 configMapGenerator:
   - name: media-login
     files: [login.py]
+  - name: images
+    envs: [images.env]
+    options: { disableNameSuffixHash: true } # the server looks for it by this name
