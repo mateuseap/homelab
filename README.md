@@ -49,6 +49,9 @@ Twenty-four applications are self-hosted on the 2 vCPU / 8 GB VPS. Eighteen run 
 
 Removed over time: Forja-Mundo was deleted, Faz Aí was renamed Bichos, and the Featherweight Java presentation (`fj.lab.mateuseap.com`) moved into the Compilers showcase. The host-level WireGuard hub went away on 2026-12-23, unused ([ADR-007](docs/adr/007-host-wireguard-hub.md)).
 
+<!-- made-by-core -->
+<!-- /made-by-core -->
+
 ### Streaming server
 
 Personal movie and series library for the browser, the phone and the TV. It runs beside the cluster, in Docker Compose on the same host, because it needs its own network and storage rules. Traefik and cert-manager serve it from [`apps/media`](apps/media/), behind Google sign-in.

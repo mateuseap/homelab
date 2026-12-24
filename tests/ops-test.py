@@ -195,4 +195,47 @@ state_of = lambda **k: cluster.workload(deployment(**k), [])["state"]
 assert [state_of(), state_of(want=0, updated=0, ready=0, total=0), state_of(ready=0), state_of(total=2), state_of(updated=0), state_of(seen=0)] == ["ok", "off", "down", "rolling", "rolling", "rolling"]
 assert cluster.workload(deployment(), [])["image"] == "me/web:1"
 
+# Changes of git, shown and followed. No network: the registry, the DNS and GitHub are pretended.
+import tempfile  # noqa: E402
+import urllib.parse  # noqa: E402
+from datetime import datetime, timezone  # noqa: E402
+
+import gitops  # noqa: E402
+import r2  # noqa: E402
+
+here = facts.SERVER
+world = lambda **k: lambda host, kind: k.get(kind, [] if kind != "A" else [here])
+assert gitops.dns("x.lab.mateuseap.com", None) == [] and gitops.dns("a.example.com", world()) == []
+assert [r["do"] for r in gitops.dns("a.example.com", world(A=["1.2.3.4"], AAAA=["::1"]))] == ["add", "remove", "remove"]
+assert gitops.dns("a.example.com", world(A=None))[0]["do"] == "wait"
+assert gitops.dns("a.example.com", world(CAA=['0 issue "digicert.com"']))[0]["type"] == "CAA" and not gitops.dns("a.example.com", world(CAA=['0 issue "letsencrypt.org"', '0 issue "digicert.com"', '0 iodef "x"']))
+
+gitops.KEPT, gitops.dns, gitops.newest, gitops.seal, gitops.pull_secret = Path(tempfile.mkdtemp()), lambda host: [], lambda image, private=False: "sha256:a" if private else None, lambda *a: "Ag" + "A" * 200, lambda: "{}"
+def perform(task, params, preview=True):
+    said = []
+    agent.perform(agent.Job({"id": 1, "params": params, "preview": preview}, lambda s: said.append(json.loads(json.dumps(s))) or {}), agent.TASKS[task])
+    return said[-1]
+got = perform("domain-add", {"app": "bichos", "host": "zoo.example.com", "access": "google", "index": False})
+form = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(got["result"]["issue"]).query))
+assert got["state"] == "done" and got["result"]["ready"] and "core-request" in form["body"] and form["title"] == "Open bichos at zoo.example.com" and "zoo.example.com" in got["result"]["diff"]
+sys.path.append(str(ROOT / "updates"))
+import run as runner  # noqa: E402  the workflow reads what the agent wrote
+request = runner.read(form["body"])
+assert request["kind"] == "domain-add" and request["id"] == got["result"]["request"] and len(got["result"]["issue"]) < 8000
+got = perform("app-create", {"name": "notes", "title": "Notes", "about": "A place for short notes.", "stack": "app", "database": True, "host": "notes.lab.mateuseap.com", "access": "public", "index": True, "size": "small", "private": True, "landing": False})
+assert got["result"]["ready"] and got["result"]["built"] and "template-app" in got["result"]["repository"] and len(got["result"]["issue"]) < 8000, len(got["result"]["issue"])
+assert perform("domain-add", {"app": "core", "host": "x.example.com", "access": "public", "index": True})["state"] == "failed"
+assert perform("domain-remove", {"app": "bichos", "host": "bichos.lab.mateuseap.com"}, preview=False)["summary"].startswith("Show it first")
+assert perform("update", {"versions": "radarr=5.1.2,loki=6.0"})["result"]["title"] == "Update radarr to 5.1.2, loki to 6.0" and perform("update", {"versions": "x=$(id)"})["state"] == "failed"
+steps, told = iter([None, {"state": "working", "steps": [{"id": "check", "name": "Checking"}], "pulls": [], "log": "l"}, {"state": "done", "steps": [{"id": "check", "name": "Checking"}, {"id": "merge", "name": "Joining"}], "released": "abc", "pulls": ["p"], "log": "l", "summary": "ok"}]), []
+gitops.status_of, gitops.nudge, gitops.learn, facts.addresses, gitops.time.sleep = lambda id: next(steps), lambda *a: told.append(a), lambda *a: None, lambda: {}, lambda s: None
+facts.probe = lambda host: {"secure": True, "status": 401, "why": None}
+got = perform("request", {"id": request["id"]}, preview=False)
+assert got["state"] == "done" and told == [("bichos",)] and got["result"]["items"][0]["state"] == "ok", got
+assert perform("request", {"id": "0123456789"}, preview=False)["state"] == "failed"
+
+# The signature of S3, against the example that Amazon publishes for listing.
+req = r2.signed("GET", "https://examplebucket.s3.amazonaws.com", "b", "AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", "a/b c.gz", {"prefix": "J", "max-keys": 2}, now=datetime(2013, 5, 24, tzinfo=timezone.utc))
+assert req.full_url == "https://examplebucket.s3.amazonaws.com/b/a/b%20c.gz?max-keys=2&prefix=J" and "Signature=" in req.headers["Authorization"]
+
 print("ops: all good")

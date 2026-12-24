@@ -27,3 +27,7 @@ spec:
           readinessProbe:
             httpGet: { path: /, port: 80 }
             periodSeconds: 15
+          volumeMounts: [{ name: projects, mountPath: /usr/share/nginx/html/live, readOnly: true }]
+      volumes:
+        - name: projects # the apps created from Core, read by the page. Kubernetes refreshes it without a restart
+          configMap: { name: projects, optional: true }

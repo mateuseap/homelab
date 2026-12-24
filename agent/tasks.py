@@ -294,7 +294,7 @@ su-exec postgres pg_ctl -w -o "-c listen_addresses='' -c fsync=off -c shared_buf
 unset PGPASSWORD
 for folder in $(aws s3api list-objects-v2 --bucket "$R2_BUCKET" --delimiter / $E --query 'CommonPrefixes[].Prefix' --output text); do
   name=${folder%/}
-  [ "$name" = manual ] && continue
+  case "$name" in manual|removed) continue ;; esac
   key=$(aws s3api list-objects-v2 --bucket "$R2_BUCKET" --prefix "$folder" $E --query 'sort_by(Contents,&LastModified)[-1].Key' --output text)
   case "$key" in *.sql.gz) ;; *) continue ;; esac
   aws s3 cp "s3://$R2_BUCKET/$key" /tmp/dump.sql.gz $E >/dev/null

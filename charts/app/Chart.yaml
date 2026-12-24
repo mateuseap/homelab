@@ -1,0 +1,5 @@
+apiVersion: v2
+name: app
+description: How an app runs here. apps/<name>/app.yaml says what is particular to it, and this says the rest.
+version: 1.0.0
+type: application

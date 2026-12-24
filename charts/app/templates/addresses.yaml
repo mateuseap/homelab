@@ -1,0 +1,65 @@
+{{- $ns := .Values.name }}
+{{- range $h := .Values.hosts }}
+{{- $slug := include "slug" $h.host }}
+{{- $ways := list }}
+{{- if $h.to }}{{ $ways = append $ways (printf "%s-to-%s@kubernetescrd" $ns $slug) }}{{ end }}
+{{- if eq ($h.access | default "public") "google" }}{{ $ways = append $ways "sso-google@kubernetescrd" }}{{ end }}
+{{- if and (not $h.to) (not (dig "index" true $h)) }}{{ $ways = append $ways (printf "%s-no-index@kubernetescrd" $ns) }}{{ end }}
+---
+# One Ingress per address: a certificate that is late never takes another address down.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $slug }}
+  namespace: {{ $ns }}
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    {{- if $ways }}
+    traefik.ingress.kubernetes.io/router.middlewares: {{ join "," $ways }}
+    {{- end }}
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: {{ $h.host }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: {{ $ns }}, port: { number: 80 } } }
+  tls: [{ hosts: [{{ $h.host }}], secretName: {{ $slug }}-tls }]
+{{- if $h.to }}
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: to-{{ $slug }}, namespace: {{ $ns }} }
+spec:
+  redirectRegex: { regex: "^https?://[^/]+/(.*)", replacement: "https://{{ $h.to }}/${1}", permanent: true }
+{{- end }}
+{{- end }}
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: no-index, namespace: {{ $ns }} }
+spec:
+  headers: { customResponseHeaders: { X-Robots-Tag: "noindex, nofollow" } }
+---
+# Plain HTTP goes to HTTPS. The certificate challenge has a longer rule, so it still gets through.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: https-only, namespace: {{ $ns }} }
+spec:
+  redirectScheme: { scheme: https, permanent: true }
+{{- if .Values.hosts }}
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata: { name: https-only, namespace: {{ $ns }} }
+spec:
+  entryPoints: [web]
+  routes:
+    - kind: Rule
+      match: ({{ range $i, $h := .Values.hosts }}{{ if $i }} || {{ end }}Host(`{{ $h.host }}`){{ end }}) && !PathPrefix(`/.well-known/acme-challenge/`)
+      priority: 1000
+      middlewares: [{ name: https-only }]
+      services: [{ kind: TraefikService, name: noop@internal }]
+{{- end }}
