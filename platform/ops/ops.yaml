@@ -1,0 +1,171 @@
+# What Core schedules and shows about the work on the server. See ops.py and docs/sdd/control-plane.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ops
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+  annotations:
+    homelab.mateuseap.com/description: "Schedule, history and live progress of the homelab's maintenance, shown by Core"
+    argocd.argoproj.io/sync-options: Prune=false
+---
+# Schedule and history. Losing it puts every routine back to its default, turned off.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ops
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests: { storage: 200Mi }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ops
+---
+# Looks, and never changes. No secrets, no configuration, no logs, no commands inside pods.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ops-read
+rules:
+  - { apiGroups: [""], resources: [pods, events], verbs: [list] }
+  - { apiGroups: [apps], resources: [deployments, statefulsets, daemonsets, replicasets], verbs: [list] }
+  - { apiGroups: [batch], resources: [cronjobs], verbs: [list] }
+  - { apiGroups: [argoproj.io], resources: [applications], verbs: [list] }
+  - { apiGroups: [cert-manager.io], resources: [certificates], verbs: [list] }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ops-read
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: ops-read }
+subjects:
+  - { kind: ServiceAccount, name: ops, namespace: ops }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ops
+spec:
+  replicas: 1
+  strategy: { type: Recreate } # one process owns the file
+  selector:
+    matchLabels: { app: ops }
+  template:
+    metadata:
+      labels: { app: ops }
+    spec:
+      serviceAccountName: ops
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: ops
+          image: python:3.13.18-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e
+          command: [python3, -B, /app/ops.py]
+          ports:
+            - containerPort: 8080 # the browser
+            - containerPort: 8081 # the agent
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 10m, memory: 40Mi }
+            limits: { memory: 160Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: app, mountPath: /app }
+            - { name: owner, mountPath: /etc/ops }
+            - { name: agent, mountPath: /etc/agent }
+            - { name: data, mountPath: /data }
+      volumes:
+        - name: app
+          configMap: { name: ops }
+        - name: owner
+          configMap: { name: ops-owner }
+        - name: agent
+          secret: { secretName: ops-agent }
+        - name: data
+          persistentVolumeClaim: { claimName: ops }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ops
+spec:
+  selector: { app: ops }
+  ports: [{ name: http, port: 8080 }]
+---
+# The agent runs on the host, which always reaches the pods of its own node, whatever the rules below say.
+# A fixed address, because the host does not use the cluster's DNS.
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent
+spec:
+  selector: { app: ops }
+  clusterIP: 10.43.0.77
+  ports: [{ name: agent, port: 8081 }]
+---
+# It believes the address it is told, so only Traefik may tell it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ops
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: traefik }
+      ports: [{ port: 8080, protocol: TCP }]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { k8s-app: kube-dns }
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+    - to: # the Kubernetes API
+        - ipBlock: { cidr: 10.43.0.1/32 }
+        - ipBlock: { cidr: 179.197.71.43/32 }
+      ports: [{ port: 443, protocol: TCP }, { port: 6443, protocol: TCP }]
+---
+# Core's host, one path of it. The certificate comes from Core's own Ingress.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ops
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.middlewares: sso-google@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: core.lab.mateuseap.com
+      http:
+        paths:
+          - path: /api/ops/
+            pathType: Prefix
+            backend:
+              service: { name: ops, port: { number: 8080 } }

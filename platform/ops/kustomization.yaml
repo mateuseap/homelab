@@ -1,0 +1,10 @@
+# The working side of Core. See docs/sdd/control-plane.
+namespace: ops
+resources:
+  - ops.yaml
+  - sealed-secrets.yaml
+configMapGenerator:
+  - name: ops
+    files: [ops.py, cluster.py]
+  - name: ops-owner
+    files: [emails=owner]
