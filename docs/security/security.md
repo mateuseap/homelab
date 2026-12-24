@@ -73,14 +73,6 @@ The following was applied directly on the VPS on 2026-07-23:
 - **node-exporter (9100) and flannel VXLAN (8472/udp) are blocked from outside the node.** `bootstrap/install-firewall.sh` installs `homelab-firewall.service`, which loads its own nftables table (`inet homelab_host`, input hook priority `-10`) for IPv4 and IPv6 on every boot. Only `lo` (kubelet probes) and `cni0` (Prometheus scrape) may reach them. This replaces the iptables rules from 2026-07-23, which covered IPv4 only and were lost on the 2026-10-23 boot, when `netfilter-persistent` failed to restore them. Port 9100 was public again until 2026-12-23. Check with `sudo bash bootstrap/install-firewall.sh check` plus a probe from another network. (Was: MEDIUM. Fixed.)
 - **fail2ban** is installed with an sshd jail (4 retries, 1 hour ban) as defense in depth.
 
-## WireGuard remote administration
-
-The VPS runs a host-level WireGuard hub on `51820/udp` for the Omarchy workstation and MacBook. Each device has an individual key pair; private keys stay on that device and outside Git. The VPN uses `10.88.0.0/24` with fixed `/32` peer routes and no NAT or default route.
-
-A dedicated nftables table evaluated before all k3s and Docker iptables chains drops traffic from `wg0` toward every other interface, so only authenticated peer-to-peer forwarding on `wg0` is possible. WireGuard rules are reapplied by their own systemd unit and never persisted through a full `netfilter-persistent save`. This prevents use as an open relay or route into k3s and Docker networks. WayVNC remains bound to loopback on the workstation and is reached through SSH over WireGuard.
-
-The High Sierra MacBook cannot run a maintained WireGuard client, so it uses SSH through the VPS user `wgjump`: no shell, one ed25519 key, and `restrict,port-forwarding,permitopen="10.88.0.2:22"`, so the key can open only the workstation's key-only `sshd`. The SSH session stays end-to-end encrypted between MacBook and workstation. The unpatched client OS is an accepted risk; the key is passphrase-protected and revocable in one command. Deployment, revocation, rollback, and client compatibility details live in [WireGuard Remote Access](../operations/wireguard-remote-access.md).
-
 ## Pending items
 
 - **Rotate the Cloudflare R2 token.** It transited an external channel during setup. Rotate it in the Cloudflare dashboard and re-seal `r2-backup-credentials`.
