@@ -31,6 +31,8 @@ spec:
             - --http-address=0.0.0.0:4180
             - --reverse-proxy=true
             - --upstream=static://202
+            # Lets the visitor return to the page they asked for, instead of the app's root.
+            - --whitelist-domain=.lab.mateuseap.com
             # The only filter. The domain's mail is not on Google Workspace, so there is no domain to trust.
             - --authenticated-emails-file=/etc/sso/emails
             - --scope=openid email profile

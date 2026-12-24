@@ -66,3 +66,20 @@ spec:
             matchLabels: { app.kubernetes.io/name: traefik }
       ports:
         - { port: 20128, protocol: TCP }
+---
+# The login page and what it needs, open so the visitor sees 9Router before Google. The rest is behind the gate.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: login-page
+  namespace: 9router
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      match: Host(`9router.lab.mateuseap.com`) && Method(`GET`) && (Path(`/login`) || Path(`/api/auth/status`) || PathRegexp(`^/_next/static/[^%]+$`) || PathRegexp(`^/[a-z0-9_-]+\.(svg|png|ico|webmanifest)$`))
+      priority: 500
+      services:
+        - name: router
+          port: 80
+  tls: {} # the certificate comes from the Ingress above

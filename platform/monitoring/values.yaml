@@ -54,7 +54,7 @@ grafana:
       disable_login_form: true
     auth.google:
       enabled: true
-      auto_login: true
+      auto_login: false # shows Grafana's own login page, with the Google button
       use_refresh_token: false
       # Without this Grafana ignores the role rule below and lets any Google account in as a viewer.
       skip_org_role_sync: false

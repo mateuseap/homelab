@@ -79,6 +79,24 @@ spec:
   redirectScheme: { scheme: https, permanent: true }
 ---
 apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: to-login
+spec:
+  redirectRegex:
+    regex: ^https?://([^/]+)/.*$
+    replacement: https://${1}/login
+---
+# Answers 403: no visitor comes from the node's loopback.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: deny
+spec:
+  ipAllowList:
+    sourceRange: [127.0.0.1/32]
+---
+apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
   name: media
@@ -96,12 +114,18 @@ spec:
       priority: 20
       middlewares: [{ name: login-limit }, { name: no-cookies }]
       services: [{ name: apps, port: jellyfin }]
+    # No password from the internet: Google in the browser, Quick Connect on the TV and the phone.
+    - kind: Rule
+      match: Host(`jellyfin.lab.mateuseap.com`) && PathRegexp(`(?i)/users/.*authenticate(byname)?/?$`)
+      priority: 25
+      middlewares: [{ name: deny }]
+      services: [{ name: apps, port: jellyfin }]
     - kind: Rule
       match: Host(`jellyfin.lab.mateuseap.com`) && Path(`/google`)
       priority: 30
       middlewares: [{ name: google }]
       services: [{ name: login, port: 8080 }]
-    # Everything else is behind Google, from the first byte.
+    # The other apps are behind Google, except for their login page and the static files it uses.
     - kind: Rule
       match: Host(`seerr.lab.mateuseap.com`)
       priority: 10
@@ -122,10 +146,47 @@ spec:
       priority: 10
       middlewares: [{ name: google }]
       services: [{ name: apps, port: prowlarr }]
+    # Without a session the visitor sees the login page, not Google. This only picks the page: the gate checks the rest.
     - kind: Rule
-      match: (Host(`seerr.lab.mateuseap.com`) || Host(`radarr.lab.mateuseap.com`) || Host(`sonarr.lab.mateuseap.com`) || Host(`prowlarr.lab.mateuseap.com`)) && Path(`/login`) && Method(`GET`)
+      match: (Host(`seerr.lab.mateuseap.com`) || Host(`radarr.lab.mateuseap.com`) || Host(`sonarr.lab.mateuseap.com`) || Host(`prowlarr.lab.mateuseap.com`)) && Method(`GET`) && HeaderRegexp(`Accept`, `text/html`) && !HeaderRegexp(`Cookie`, `__Host-sso=`)
+      priority: 20
+      middlewares: [{ name: to-login }]
+      services: [{ kind: TraefikService, name: noop@internal }]
+    - kind: Rule
+      match: (Host(`seerr.lab.mateuseap.com`) || Host(`radarr.lab.mateuseap.com`) || Host(`sonarr.lab.mateuseap.com`) || Host(`prowlarr.lab.mateuseap.com`)) && Method(`GET`) && Path(`/login`)
+      priority: 30
+      services: [{ name: login, port: 8080 }]
+    - kind: Rule
+      match: (Host(`seerr.lab.mateuseap.com`) || Host(`radarr.lab.mateuseap.com`) || Host(`sonarr.lab.mateuseap.com`) || Host(`prowlarr.lab.mateuseap.com`)) && Method(`GET`) && Path(`/google`)
       priority: 30
       middlewares: [{ name: google }]
+      services: [{ name: login, port: 8080 }]
+    - kind: Rule
+      match: Host(`radarr.lab.mateuseap.com`) && Method(`GET`) && PathRegexp(`^/Content/[A-Za-z0-9/_-]+\.(css|svg|png|ico|woff2)$`)
+      priority: 30
+      services: [{ name: apps, port: radarr }]
+    - kind: Rule
+      match: Host(`sonarr.lab.mateuseap.com`) && Method(`GET`) && PathRegexp(`^/Content/[A-Za-z0-9/_-]+\.(css|svg|png|ico|woff2)$`)
+      priority: 30
+      services: [{ name: apps, port: sonarr }]
+    - kind: Rule
+      match: Host(`prowlarr.lab.mateuseap.com`) && Method(`GET`) && PathRegexp(`^/Content/[A-Za-z0-9/_-]+\.(css|svg|png|ico|woff2)$`)
+      priority: 30
+      services: [{ name: apps, port: prowlarr }]
+    - kind: Rule
+      match: Host(`seerr.lab.mateuseap.com`) && Method(`GET`) && (PathRegexp(`^/_next/static/[A-Za-z0-9/_~.-]+$`) || PathRegexp(`^/[a-z0-9_-]+\.(svg|png|ico|webmanifest)$`) || Path(`/api/v1/settings/public`) || Path(`/api/v1/backdrops`))
+      priority: 30
+      services: [{ name: apps, port: seerr }]
+    # The password forms are gone from the pages. This closes the addresses they posted to.
+    - kind: Rule
+      match: (Host(`radarr.lab.mateuseap.com`) || Host(`sonarr.lab.mateuseap.com`) || Host(`prowlarr.lab.mateuseap.com`)) && !Method(`GET`) && PathPrefix(`/login`)
+      priority: 35
+      middlewares: [{ name: deny }]
+      services: [{ name: login, port: 8080 }]
+    - kind: Rule
+      match: Host(`seerr.lab.mateuseap.com`) && PathRegexp(`(?i)^/api/v1/auth/(local|jellyfin|plex|emby)`)
+      priority: 35
+      middlewares: [{ name: deny }]
       services: [{ name: login, port: 8080 }]
     - kind: Rule
       match: (Host(`jellyfin.lab.mateuseap.com`) || Host(`seerr.lab.mateuseap.com`) || Host(`radarr.lab.mateuseap.com`) || Host(`sonarr.lab.mateuseap.com`) || Host(`prowlarr.lab.mateuseap.com`)) && PathPrefix(`/oauth2/`)
