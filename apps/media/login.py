@@ -113,13 +113,16 @@ def seerr_page(html):
     html, ends = re.subn("</body>", lambda _: SEERR_PHOTOS, html)
     return html, cards if ends == 1 else 0
 
+FORM_TAG = r"<form\b.*?</form>"
+
 def login_page(app, port):
     status, _, body = call(f"{APPS}:{port}", "GET", "/login")
     html = body.decode()
     if app == "seerr":
         page, changes = seerr_page(html)
     else:
-        page, changes = re.subn(r"<form\b.*?</form>", lambda _: BUTTON, html, count=1, flags=re.S)
+        page, changes = re.subn(FORM_TAG, lambda _: BUTTON, html, count=1, flags=re.S)
+        page = re.sub(FORM_TAG, "", page, flags=re.S)  # Sonarr also has hidden password reset forms
     # An update that changes the page must not bring the password form back.
     return page.encode() if status == 200 and changes == 1 and 'type="password"' not in page else None
 
