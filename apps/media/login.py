@@ -1,7 +1,8 @@
 """Turns a Google sign-in into the app's own session, so nobody types a password.
 
 /login is each app's own page, with a Google button in place of the password form. It needs no
-session. /google is behind the Google gate and signs in to the app. The apps keep their own login,
+session. Jellyfin draws its own button from its branding settings, and only gets that CSS early.
+/google is behind the Google gate and signs in to the app. The apps keep their own login,
 which still protects them from other containers and pods; only this pod knows the passwords.
 """
 import http.client
@@ -97,6 +98,12 @@ def login_page(app, port):
     # An update that changes the page must not bring the password form back.
     return page.encode() if status == 200 and changes == 1 else None
 
+def jellyfin_index():
+    """Jellyfin loads its custom CSS after drawing the page, so the password form flashes. Send both together."""
+    status, _, page = call(f"{APPS}:18096", "GET", "/web/index.html")
+    css_status, _, css = call(f"{APPS}:18096", "GET", "/Branding/Css")
+    return status, page.replace(b"</head>", b"<style>" + css + b"</style></head>", 1) if css_status == 200 else page
+
 PORTS = {"radarr": 17878, "sonarr": 18989, "prowlarr": 19696, "seerr": 15055}
 
 # Jellyfin keeps its session in localStorage, so the browser itself has to store it.
@@ -144,6 +151,8 @@ class Handler(BaseHTTPRequestHandler):
             page = login_page(app, PORTS[app])
             return self.reply(200 if page else 502, page or f"A tela de login do {app} mudou.".encode(),
                               [("Content-Type", "text/html; charset=utf-8"), ("X-Frame-Options", "DENY")])
+        if path in ("/web/", "/web/index.html") and app == "jellyfin":
+            return self.reply(*jellyfin_index(), [("Content-Type", "text/html; charset=utf-8")])
         if path != "/google":
             return self.reply(404)
         if not self.signed_in():
