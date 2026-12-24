@@ -47,7 +47,8 @@ spec:
           image: python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e
           command: [python3, -I, /app/access.py]
           ports:
-            - containerPort: 8080
+            - containerPort: 8080 # questions
+            - containerPort: 8081 # the list
           readinessProbe:
             httpGet: { path: /healthz, port: 8080 }
             periodSeconds: 3
@@ -81,9 +82,11 @@ metadata:
 spec:
   selector: { app: access }
   ports:
-    - port: 8080
+    - { name: check, port: 8080 }
+    - { name: list, port: 8081 }
 ---
-# It believes the address it is told, so only Traefik may tell it, and the login service of the streaming server.
+# It believes the address it is told, so only Traefik may tell it. The login service of the streaming server
+# also asks, but cannot reach the port that changes the list.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -98,6 +101,8 @@ spec:
             matchLabels: { kubernetes.io/metadata.name: kube-system }
           podSelector:
             matchLabels: { app.kubernetes.io/name: traefik }
+      ports: [{ port: 8080, protocol: TCP }, { port: 8081, protocol: TCP }]
+    - from:
         - namespaceSelector:
             matchLabels: { kubernetes.io/metadata.name: media }
           podSelector:
