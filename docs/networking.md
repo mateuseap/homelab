@@ -65,7 +65,7 @@ flowchart LR
 | `designsystem.lab.mateuseap.com` | Halora design system docs and CDN | `halora-site-tls`; `/cdn/halora@<version>/` paths are immutable and CORS-open |
 | `jellyfin.lab.mateuseap.com` | Jellyfin, streaming server | Runs in Docker Compose on the host, outside the cluster; TLS and routing at Traefik (`apps/media`); its page has a Google button, TV and phone apps use Quick Connect |
 | `seerr.lab.mateuseap.com` | Seerr, movie and series requests | Same as above, behind Google sign-in |
-| `radarr`, `sonarr`, `prowlarr` under `.lab.mateuseap.com` | Library managers of the streaming server | Same as above, behind Google sign-in |
+| `radarr`, `sonarr`, `prowlarr`, `bazarr` under `.lab.mateuseap.com` | Library and subtitle managers of the streaming server | Same as above, behind Google sign-in |
 | `9router.lab.mateuseap.com` | Authenticated 9Router AI gateway | `9router-tls`; the panel is behind Google sign-in; `/v1` stays open to clients and requires an API key; OAuth tokens and issued API keys stored on its PVC |
 
 ### Why ChessKernel has two Ingress objects

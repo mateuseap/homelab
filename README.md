@@ -60,6 +60,7 @@ Personal movie and series library for the browser, the phone and the TV. It runs
 | 🎞 **[Radarr](https://radarr.video)** | Manages the movies ([radarr.lab.mateuseap.com](https://radarr.lab.mateuseap.com)) |
 | 📺 **[Sonarr](https://sonarr.tv)** | Manages the series ([sonarr.lab.mateuseap.com](https://sonarr.lab.mateuseap.com)) |
 | 🔎 **[Prowlarr](https://prowlarr.com)** | One place for the search sources, in sync with Radarr and Sonarr ([prowlarr.lab.mateuseap.com](https://prowlarr.lab.mateuseap.com)) |
+| 💬 **[Bazarr](https://www.bazarr.media)** | Finds the subtitles of every movie and episode ([bazarr.lab.mateuseap.com](https://bazarr.lab.mateuseap.com)) |
 
 Code and guide live in the private [media-stack](https://github.com/mateuseap/media-stack) repo.
 
@@ -104,6 +105,7 @@ flowchart LR
         prowlarr["<b>Prowlarr</b><br/>search sources"]
         radarr["<b>Radarr</b><br/>movies"]
         sonarr["<b>Sonarr</b><br/>series"]
+        bazarr["<b>Bazarr</b><br/>subtitles"]
         jelly["<b>Jellyfin</b><br/>player"]
     end
 
@@ -117,7 +119,8 @@ flowchart LR
     traefik --> media
     seerr --> radarr & sonarr
     prowlarr --> radarr & sonarr
-    radarr & sonarr --> jelly
+    radarr & sonarr --> bazarr
+    radarr & sonarr & bazarr --> jelly
     cron --> r2
 
     click jelly "https://jellyfin.lab.mateuseap.com"
@@ -125,6 +128,7 @@ flowchart LR
     click radarr "https://radarr.lab.mateuseap.com"
     click sonarr "https://sonarr.lab.mateuseap.com"
     click prowlarr "https://prowlarr.lab.mateuseap.com"
+    click bazarr "https://bazarr.lab.mateuseap.com"
 ```
 
 **The deploy loop.** Merging to `main` is the only deploy action. App code and platform config both flow through git.
