@@ -37,7 +37,7 @@ spec:
   entryPoints: [websecure]
   routes:
     - kind: Rule
-      match: (Host(`argo.lab.mateuseap.com`) || Host(`grafana.lab.mateuseap.com`) || Host(`9router.lab.mateuseap.com`)) && PathPrefix(`/oauth2/`)
+      match: (Host(`argo.lab.mateuseap.com`) || Host(`grafana.lab.mateuseap.com`) || Host(`9router.lab.mateuseap.com`) || Host(`core.lab.mateuseap.com`)) && PathPrefix(`/oauth2/`)
       priority: 1000
       services:
         - name: oauth2-proxy
@@ -45,7 +45,7 @@ spec:
     # Without a session the visitor sees the app's own login page, not Google. Its button leads to a path behind the gate.
     # This only picks the page: with or without the cookie, everything else is still checked by the gate.
     - kind: Rule
-      match: (Host(`argo.lab.mateuseap.com`) || Host(`grafana.lab.mateuseap.com`) || Host(`9router.lab.mateuseap.com`)) && Method(`GET`) && HeaderRegexp(`Accept`, `text/html`) && !HeaderRegexp(`Cookie`, `__Host-sso=`) && !PathRegexp(`^/(login|auth/|api/|v1)`)
+      match: (Host(`argo.lab.mateuseap.com`) || Host(`grafana.lab.mateuseap.com`) || Host(`9router.lab.mateuseap.com`) || Host(`core.lab.mateuseap.com`)) && Method(`GET`) && HeaderRegexp(`Accept`, `text/html`) && !HeaderRegexp(`Cookie`, `__Host-sso=`) && !PathRegexp(`^/(login|auth/|api/|v1)`)
       priority: 900
       middlewares:
         - name: to-login

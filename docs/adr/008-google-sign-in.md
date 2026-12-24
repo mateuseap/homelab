@@ -12,7 +12,7 @@ ArgoCD, Grafana, 9Router and the streaming server are used by one person, and ea
 
 Put oauth2-proxy with Google in front of them, through Traefik ForwardAuth, and accept a single address.
 
-- `platform/sso` holds the gate for ArgoCD, Grafana and 9Router. `apps/media` has a separate copy, with another cookie key, for the streaming server.
+- `platform/sso` holds the gate for ArgoCD, Grafana, 9Router and Core. `apps/media` has a separate copy, with another cookie key, for the streaming server.
 - ArgoCD, Grafana and 9Router also use Google as their own login, so passing the gate does not ask for a password again.
 - The apps of the streaming server have no Google login. A small service (`apps/media/login.py`) opens each app's own session after the gate lets the request through.
 - Without a session the visitor sees each app's own login page with a Google button, not a jump straight to Google. Only that page and its static files are open. The button leads to a path behind the gate.

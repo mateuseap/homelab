@@ -1,0 +1,38 @@
+# In: only Traefik, because another pod could skip the gate. Out: DNS, Prometheus and the health
+# checks of the streaming server.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: core
+  namespace: core
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: traefik }
+      ports: [{ port: 8080, protocol: TCP }]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { k8s-app: kube-dns }
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: monitoring }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: prometheus }
+      ports: [{ port: 9090, protocol: TCP }]
+    - to:
+        - ipBlock: { cidr: 10.42.0.1/32 }
+      ports:
+        - { port: 18096, protocol: TCP } # Jellyfin
+        - { port: 15055, protocol: TCP } # Seerr
+        - { port: 17878, protocol: TCP } # Radarr
+        - { port: 18989, protocol: TCP } # Sonarr
+        - { port: 19696, protocol: TCP } # Prowlarr
