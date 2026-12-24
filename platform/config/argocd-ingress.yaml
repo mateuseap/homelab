@@ -33,7 +33,7 @@ spec:
   entryPoints: [websecure]
   routes:
     - kind: Rule
-      match: Host(`argo.lab.mateuseap.com`) && Method(`GET`) && (Path(`/login`) || Path(`/api/v1/settings`) || Path(`/api/v1/session/userinfo`) || PathRegexp(`^/assets/[A-Za-z0-9/_.-]+$`) || PathRegexp(`^/[A-Za-z0-9_.-]+\.(js|css|svg|png|ico|woff2?)$`))
+      match: Host(`argo.lab.mateuseap.com`) && Method(`GET`) && (Path(`/login`) || Path(`/api/version`) || Path(`/api/v1/settings`) || Path(`/api/v1/session/userinfo`) || PathRegexp(`^/assets/[A-Za-z0-9/_.-]+$`) || PathRegexp(`^/[A-Za-z0-9_.-]+\.(js|css|svg|png|ico|woff2?)$`))
       priority: 500
       services:
         - name: argocd-server
