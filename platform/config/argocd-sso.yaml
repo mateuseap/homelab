@@ -1,0 +1,36 @@
+# Google sign-in for ArgoCD. Server-side apply adds these keys to the ConfigMaps that
+# bootstrap/install.sh creates, and leaves the others alone.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-cm
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: argocd-cm
+    app.kubernetes.io/part-of: argocd
+  annotations:
+    argocd.argoproj.io/sync-options: ServerSideApply=true,Prune=false
+data:
+  url: https://argo.lab.mateuseap.com
+  oidc.config: |
+    name: Google
+    issuer: https://accounts.google.com
+    clientID: $argocd-sso:client-id
+    clientSecret: $argocd-sso:client-secret
+    requestedScopes: [openid, profile, email]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-rbac-cm
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: argocd-rbac-cm
+    app.kubernetes.io/part-of: argocd
+  annotations:
+    argocd.argoproj.io/sync-options: ServerSideApply=true,Prune=false
+data:
+  scopes: "[email]"
+  policy.default: ""
+  policy.csv: |
+    g, mateuseap@mateuseap.com, role:admin

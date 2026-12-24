@@ -1,0 +1,27 @@
+# Use it on an Ingress with
+#   traefik.ingress.kubernetes.io/router.middlewares: sso-google@kubernetescrd
+# and add the host to the route below and to the Google client's redirect URIs.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: google
+spec:
+  forwardAuth:
+    address: http://oauth2-proxy.sso:4180/
+    trustForwardHeader: false
+    maxResponseBodySize: 65536
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: google-callback
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      match: (Host(`argo.lab.mateuseap.com`) || Host(`grafana.lab.mateuseap.com`) || Host(`9router.lab.mateuseap.com`)) && PathPrefix(`/oauth2/`)
+      priority: 1000
+      services:
+        - name: oauth2-proxy
+          port: 4180
+  tls: {} # each host's certificate comes from its own Ingress

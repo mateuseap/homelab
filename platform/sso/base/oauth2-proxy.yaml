@@ -1,0 +1,80 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sso-emails
+data:
+  emails: |
+    mateuseap@mateuseap.com
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: oauth2-proxy
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: oauth2-proxy }
+  template:
+    metadata:
+      labels: { app: oauth2-proxy }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: oauth2-proxy
+          image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048
+          args:
+            - --provider=google
+            - --http-address=0.0.0.0:4180
+            - --reverse-proxy=true
+            - --upstream=static://202
+            # The only filter. The domain's mail is not on Google Workspace, so there is no domain to trust.
+            - --authenticated-emails-file=/etc/sso/emails
+            - --scope=openid email profile
+            - --code-challenge-method=S256
+            - --approval-prompt=auto
+            - --skip-provider-button=true
+            - --api-route=^/api/
+            # __Host- ties the cookie to one host: the public apps under *.lab never receive it.
+            - --cookie-name=__Host-sso
+            - --cookie-secure=true
+            - --cookie-samesite=lax
+            - --cookie-expire=168h
+            - --cookie-csrf-per-request=true
+            - --cookie-csrf-expire=15m
+            - --silence-ping-logging=true
+          env:
+            - name: OAUTH2_PROXY_CLIENT_ID
+              valueFrom: { secretKeyRef: { name: sso-google, key: client-id } }
+            - name: OAUTH2_PROXY_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: sso-google, key: client-secret } }
+            - name: OAUTH2_PROXY_COOKIE_SECRET
+              valueFrom: { secretKeyRef: { name: sso-google, key: cookie-secret } }
+          ports:
+            - containerPort: 4180
+          readinessProbe:
+            httpGet: { path: /ping, port: 4180 }
+          resources:
+            requests: { cpu: 5m, memory: 24Mi }
+            limits: { memory: 64Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: emails, mountPath: /etc/sso }
+      volumes:
+        - name: emails
+          configMap: { name: sso-emails }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: oauth2-proxy
+spec:
+  selector: { app: oauth2-proxy }
+  ports:
+    - port: 4180
