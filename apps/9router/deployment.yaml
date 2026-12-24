@@ -19,7 +19,7 @@ spec:
           # Third-party image on Docker Hub, not built by this user's own
           # CI. Pin the multi-platform v0.6.5 image index so deploys are
           # reproducible and upgrades remain explicit and reviewable.
-          image: decolua/9router@sha256:3bca9fc1dfde6986ec6b018b079c66a49848d2b372d68501c6a9793ee3790bb5
+          image: decolua/9router@sha256:3bca9fc1dfde6986ec6b018b079c66a49848d2b372d68501c6a9793ee3790bb5 # 0.6.5
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false

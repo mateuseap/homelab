@@ -1,0 +1,60 @@
+# Looks for new versions, offers each one as a pull request, and releases the ones that were merged.
+name: Updates
+
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+    inputs:
+      now:
+        description: "App that should not rest for three days first, such as radarr"
+        required: false
+  pull_request:
+    types: [closed]
+    branches: [develop]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency: updates
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  release:
+    # Only a merged branch of this repository: a fork cannot get here.
+    if: >-
+      github.event_name == 'pull_request' && github.event.pull_request.merged &&
+      github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'update/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: develop, fetch-depth: 0 }
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 -B updates/release.py
+
+  check:
+    needs: release
+    if: ${{ always() && (github.event_name != 'pull_request' || needs.release.result != 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: develop, fetch-depth: 0 }
+      - name: Look for new versions
+        env:
+          NOW: ${{ inputs.now }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 -B updates/check.py --propose ${NOW:+--now "$NOW"}
+      - name: Leave the report where Core reads it
+        run: |
+          file="repos/$GITHUB_REPOSITORY/contents/updates.json"
+          gh api -X PUT "$file" -f message="chore: update the version report" -f branch=updates-status \
+            -f sha="$(gh api "$file?ref=updates-status" --jq .sha)" -f content="$(base64 -w0 updates.json)" --silent
