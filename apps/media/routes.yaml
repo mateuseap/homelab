@@ -21,12 +21,13 @@ metadata:
 addressType: IPv4
 endpoints:
   - addresses: ["10.42.0.1"]
+    conditions: {}
 ports:
-  - { name: jellyfin, port: 18096 }
-  - { name: seerr, port: 15055 }
-  - { name: radarr, port: 17878 }
-  - { name: sonarr, port: 18989 }
-  - { name: prowlarr, port: 19696 }
+  - { name: jellyfin, port: 18096, protocol: TCP }
+  - { name: seerr, port: 15055, protocol: TCP }
+  - { name: radarr, port: 17878, protocol: TCP }
+  - { name: sonarr, port: 18989, protocol: TCP }
+  - { name: prowlarr, port: 19696, protocol: TCP }
 ---
 apiVersion: cert-manager.io/v1
 kind: Certificate
