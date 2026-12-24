@@ -66,6 +66,10 @@ graph TB
 
 The control plane and the kubelet run inside a single k3s process. Traefik, CoreDNS, and local-path storage ship with k3s. Namespaces carry a human-readable `homelab.mateuseap.com/description` annotation and are protected from pruning (see [Namespaces](#namespaces)). Sotto streams bilingual English/Portuguese transcription through Deepgram and requests AI-generated summaries through 9Router. 9Router is an authenticated AI gateway with PVC-backed OAuth token and API key storage.
 
+### Beside the cluster
+
+The personal streaming server (Jellyfin and Seerr) runs in Docker Compose on the same host, not in k3s, because it needs network and storage rules of its own. Traefik still terminates TLS for `jellyfin.lab` and `seerr.lab` and routes them to it. ArgoCD does not manage it: the private `media-stack` repository does.
+
 ## GitOps flow and sync waves
 
 `bootstrap/install.sh` installs k3s and ArgoCD, then applies a single object: the `root` app-of-apps. `root` watches `argocd/`, and every Application there is reconciled continuously with automated prune and self-heal. Ordering is expressed with sync waves.
