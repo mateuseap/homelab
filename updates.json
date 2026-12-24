@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-24T22:03:32+00:00",
+ "checkedAt": "2026-12-24T22:05:07+00:00",
  "repo": "mateuseap/homelab",
  "items": [
   {
@@ -122,10 +122,13 @@
     "rabisco",
     "testemunha"
    ],
-   "pinned": "8.24.0",
+   "pinned": "8.23.0",
    "newest": "8.24.0",
    "notes": "https://curl.se/changes.html",
-   "state": "current"
+   "state": "ready",
+   "seen": "2026-12-24T22:04:53+00:00",
+   "released": "2026-12-24T22:04:53+00:00",
+   "pr": 505
   },
   {
    "id": "python",
