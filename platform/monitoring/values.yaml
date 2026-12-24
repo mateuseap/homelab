@@ -56,11 +56,11 @@ grafana:
       enabled: true
       auto_login: false # shows Grafana's own login page, with the Google button
       use_refresh_token: false
-      # Without this Grafana ignores the role rule below and lets any Google account in as a viewer.
+      # Without this Grafana ignores the role rule below.
       skip_org_role_sync: false
       scopes: openid email profile
-      # Strict: an address without a role is refused.
-      role_attribute_path: "email == 'mateuseap@mateuseap.com' && 'GrafanaAdmin'"
+      # The gate decides who gets here (platform/sso/access.py). Whoever does and is not the owner only looks.
+      role_attribute_path: "email == 'mateuseap@mateuseap.com' && 'GrafanaAdmin' || 'Viewer'"
       role_attribute_strict: true
       allow_assign_grafana_admin: true
   # One SQLite file: two Grafana versions must never have it open at once.

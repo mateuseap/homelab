@@ -1,10 +1,14 @@
 # Google sign-in in front of the platform panels: ArgoCD, Grafana, 9Router and Core.
+# access.yaml also decides for the streaming server, in apps/media.
 namespace: sso
 resources:
   - base
+  - access.yaml
   - gate.yaml
   - hint.yaml
   - sealed-secrets.yaml
 configMapGenerator:
   - name: sso-hint
     files: [hint.py]
+  - name: sso-access
+    files: [access.py]

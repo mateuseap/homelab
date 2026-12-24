@@ -33,6 +33,7 @@ metadata:
     argocd.argoproj.io/sync-options: ServerSideApply=true,Prune=false
 data:
   scopes: "[email]"
-  policy.default: ""
+  # The gate decides who gets here (platform/sso/access.py). Whoever does and is not the owner only reads.
+  policy.default: role:readonly
   policy.csv: |
     g, mateuseap@mateuseap.com, role:admin
