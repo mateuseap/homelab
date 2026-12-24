@@ -12,6 +12,8 @@ metadata:
     argocd.argoproj.io/sync-options: ServerSideApply=true,Prune=false
 data:
   url: https://argo.lab.mateuseap.com
+  # No password login. If Google fails, kubectl over SSH still works, and setting this back to "true" restores it.
+  admin.enabled: "false"
   oidc.config: |
     name: Google
     issuer: https://accounts.google.com
