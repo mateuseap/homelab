@@ -4,9 +4,8 @@
 set -euo pipefail
 repo=https://github.com/mateuseap/homelab
 if [ ! -d /opt/homelab/.git ]; then
-  git clone -q --depth=50 --filter=blob:none --sparse --branch main "$repo" /opt/homelab
+  git clone -q --depth=50 --branch main "$repo" /opt/homelab
 fi
-git -C /opt/homelab sparse-checkout set agent apps argocd platform projects templates tests updates changes
 install -d -m 700 /etc/homelab-agent /var/lib/homelab-agent
 # The same token that the ops pod has. Nothing is printed.
 k3s kubectl -n ops get secret ops-agent -o jsonpath='{.data.token}' | base64 -d | install -m 600 /dev/stdin /etc/homelab-agent/token

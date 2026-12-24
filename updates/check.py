@@ -1,12 +1,13 @@
 """Finds newer versions of the apps pinned in this repository and opens one pull request for each.
 
     python3 updates/check.py                look and write updates.json
-    python3 updates/check.py --propose      also open or refresh the pull requests (GitHub Actions)
+    python3 updates/check.py --propose      also open or refresh the pull requests, and publish the report (GitHub Actions)
     python3 updates/check.py --now radarr   do not let this one rest first
 
 A pull request changes the version and nothing else. Merging it to develop releases it (release.py).
 Core reads updates.json, from the branch `updates-status`, for its Updates page.
 """
+import base64
 import json
 import os
 import re
@@ -122,7 +123,7 @@ def chart_pin(chart):
 def files(kind):
     if kind == "chart":
         return sorted((ROOT / "argocd").glob("*.yaml"))
-    return [f for top in ("apps", "platform", "agent") for f in sorted((ROOT / top).rglob("*")) if f.suffix in (".yaml", ".env") and f.is_file()]
+    return [f for top in ("apps", "platform", "agent", "charts") for f in sorted((ROOT / top).rglob("*")) if f.suffix in (".yaml", ".env") and f.is_file()]
 
 
 def pinned(pattern, where):
@@ -268,6 +269,11 @@ def main():
         print(f"{item['id']:15} {item.get('pinned') or '-':14} {item.get('newest') or '-':14} {item['state']:8} {item.get('why', '')}")
     report = {"checkedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"), "repo": REPO, "items": items}
     (ROOT / "updates.json").write_text(json.dumps(report, indent=1) + "\n")
+    if "--propose" in sys.argv:  # where Core reads it
+        file = f"repos/{REPO}/contents/updates.json"
+        sha = run("gh", "api", f"{file}?ref={STATUS}", "--jq", ".sha").stdout.strip()
+        run("gh", "api", "-X", "PUT", file, "-f", "message=chore: update the version report", "-f", f"branch={STATUS}", "-f", f"sha={sha}",
+            "-f", "content=" + base64.b64encode((ROOT / "updates.json").read_bytes()).decode(), "--silent")
 
 
 if __name__ == "__main__":

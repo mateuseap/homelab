@@ -1,0 +1,7 @@
+# Everything particular comes from apps/<name>/app.yaml, checked by values.schema.json.
+private: false
+database: false
+landing: false
+env: {}
+sealed: {}
+hosts: []

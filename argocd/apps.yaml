@@ -1,0 +1,56 @@
+# One Application for each apps/<name>/app.yaml, all through charts/app. Core creates these files.
+# Removing the file does not remove the app: destroying it is a step of its own.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: apps
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  description: What Core creates. Cannot reach the platform.
+  sourceRepos: [https://github.com/mateuseap/homelab]
+  destinations:
+    - { server: "https://kubernetes.default.svc", namespace: "*" }
+    - { server: "https://kubernetes.default.svc", namespace: "!argocd" }
+    - { server: "https://kubernetes.default.svc", namespace: "!kube-*" }
+    - { server: "https://kubernetes.default.svc", namespace: "!sso" }
+    - { server: "https://kubernetes.default.svc", namespace: "!ops" }
+    - { server: "https://kubernetes.default.svc", namespace: "!monitoring" }
+    - { server: "https://kubernetes.default.svc", namespace: "!cert-manager" }
+  clusterResourceWhitelist: [{ group: "", kind: Namespace }]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: apps
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  goTemplate: true
+  goTemplateOptions: [missingkey=error]
+  generators:
+    - git:
+        repoURL: https://github.com/mateuseap/homelab
+        revision: main
+        files: [{ path: apps/*/app.yaml }]
+  syncPolicy:
+    applicationsSync: create-update
+    preserveResourcesOnDeletion: true
+  template:
+    metadata:
+      name: "{{ .path.basename }}"
+    spec:
+      project: apps
+      source:
+        repoURL: https://github.com/mateuseap/homelab
+        targetRevision: main
+        path: charts/app
+        helm:
+          valueFiles: ["/apps/{{ .path.basename }}/app.yaml"]
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{ .path.basename }}"
+      syncPolicy:
+        automated: { prune: true, selfHeal: true }

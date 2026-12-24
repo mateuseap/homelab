@@ -1,0 +1,210 @@
+"""python3 tests/changes-test.py: what a request from Core changes, on a copy of this repository. Needs helm."""
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "changes"))
+from plan import plan  # noqa: E402
+from tree import No, load, split  # noqa: E402
+
+box_of_all = tempfile.TemporaryDirectory()  # everything below lives here, and leaves with it
+tempfile.tempdir = box_of_all.name
+SEALED = "Ag" + "A" * 200
+
+def copy():
+    at = Path(tempfile.mkdtemp())
+    for name in subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines():
+        if (ROOT / name).is_file() and not name.endswith((".png", ".jpg", ".webp")):
+            (at / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / name, at / name)
+    return at
+
+def do(root, kind, **values):
+    tree, said = plan(root, {"kind": kind, **values})
+    tree.save()
+    return said
+
+def refuses(root, words, kind, **values):
+    try:
+        plan(root, {"kind": kind, **values})
+    except No as e:
+        assert words in str(e), f"{kind}: {e}"
+    else:
+        raise AssertionError(f"{kind} {values} was accepted")
+
+def ingress(root, app, host):
+    return [d for p in (root / "apps" / app).glob("*.yaml") for d in map(load, split(p.read_text())) if d.get("kind") == "Ingress" and any(r.get("host") == host for r in d["spec"]["rules"])]
+
+def ways(found):
+    return [i["metadata"].get("annotations", {}).get("traefik.ingress.kubernetes.io/router.middlewares", "") for i in found]
+
+def render(root, app):
+    """What the chart makes of an app, or the reason why it refuses."""
+    res = subprocess.run(["helm", "template", app, str(root / "charts/app"), "-n", app, "-f", str(root / f"apps/{app}/app.yaml")], capture_output=True, text=True)
+    return [load(d) for d in split(res.stdout)] if res.returncode == 0 else res.stderr
+
+def clean(root):
+    """Every manifest is still YAML, and no address is declared for two apps."""
+    seen = {}
+    for p in root.glob("apps/*/*.yaml"):
+        for d in map(load, split(p.read_text())):
+            if d.get("kind") == "Ingress":
+                for r in d["spec"]["rules"]:
+                    assert seen.setdefault(r["host"], p.parent.name) == p.parent.name, r["host"]
+
+# Addresses of the apps that already existed.
+root = copy()
+said = do(root, "domain-rename", app="gabarito", host="gabarito.lab.mateuseap.com", to="provas.lab.mateuseap.com", redirect=True)
+assert said["up"] == ["provas.lab.mateuseap.com"] and not said["down"]
+assert ingress(root, "gabarito", "provas.lab.mateuseap.com") and "moved" in ways(ingress(root, "gabarito", "gabarito.lab.mateuseap.com"))[0]
+refuses(root, "already opens gabarito", "domain-add", app="bichos", host="provas.lab.mateuseap.com", access="public", index=True)
+said = do(root, "domain-remove", app="gabarito", host="gabarito.lab.mateuseap.com")
+assert not ingress(root, "gabarito", "gabarito.lab.mateuseap.com") and said["down"] == ["gabarito.lab.mateuseap.com"] and not said["private"]
+clean(root)
+
+said = do(root, "domain-add", app="capoaberto", host="www.example.com", access="public", index=False)
+assert all("capoaberto-no-index@kubernetescrd" in w for w in ways(ingress(root, "capoaberto", "www.example.com"))) and not said["steps"]
+do(root, "domain-settings", app="capoaberto", host="www.example.com", access="public", index=True)
+assert all("no-index" not in w for w in ways(ingress(root, "capoaberto", "www.example.com")))
+refuses(root, "already like this", "domain-settings", app="capoaberto", host="www.example.com", access="public", index=True)
+said = do(root, "domain-remove", app="capoaberto", host="www.example.com")
+assert "registrar" in said["steps"][0]["text"]
+clean(root)
+
+# Behind Google: the gate learns the address, and says what to register there.
+said = do(root, "domain-settings", app="bichos", host="bichos.lab.mateuseap.com", access="google", index=False)
+assert ways(ingress(root, "bichos", "bichos.lab.mateuseap.com"))[0].startswith("sso-google@kubernetescrd")
+assert json.loads((root / "platform/sso/hosts.json").read_text())["bichos.lab.mateuseap.com"] == "bichos"
+assert "Host(`bichos.lab.mateuseap.com`)" in (root / "platform/sso/hosts.yaml").read_text() and said["steps"][0]["copy"].endswith("/oauth2/callback")
+do(root, "domain-settings", app="bichos", host="bichos.lab.mateuseap.com", access="public", index=True)
+assert json.loads((root / "platform/sso/hosts.json").read_text()) == {} and "sso-google" not in ways(ingress(root, "bichos", "bichos.lab.mateuseap.com"))[0]
+
+for app in ("core", "9router", "media"):
+    refuses(root, "", "domain-add", app=app, host="x.example.com", access="public", index=True)
+for host in ("https://a.com", "a.com/x", "a b.com", "x.y.lab.mateuseap.com", "lab.mateuseap.com", "a", "`a`.com", "a.com`) || Host(`b.com"):
+    refuses(root, "", "domain-add", app="bichos", host=host, access="public", index=True)
+refuses(root, "not the name", "domain-add", app="../../etc", host="x.example.com", access="public", index=True)
+refuses(root, "not complete", "domain-add", app="bichos", host="x.example.com")
+refuses(root, "I do not know", "shell", command="id")
+
+# An app from its creation to its removal.
+new = dict(name="notes", title="Notes", about="A place for short notes.", stack="app", database=True, host="notes.lab.mateuseap.com", access="public", index=True, size="small", private=False, landing=True, sealed={"DATABASE_PASSWORD": SEALED})
+said = do(root, "app-create", **new)
+made = render(root, "notes")
+assert isinstance(made, list), made
+kinds = [d["kind"] for d in made]
+assert kinds.count("Deployment") == 1 and "StatefulSet" in kinds and "SealedSecret" in kinds and "ServiceMonitor" in kinds
+assert "notes.lab.mateuseap.com" in (root / "README.md").read_text() and '"name": "notes"' in (root / "apps/landing/projects.yaml").read_text()
+refuses(root, "already an app", "app-create", **new)
+refuses(root, "already an app", "app-create", **{**new, "name": "bichos", "host": "other.example.com"})
+refuses(root, "no server of its own", "app-create", **{**new, "name": "page", "host": "page.example.com", "stack": "site"})
+do(root, "domain-rename", app="notes", host="notes.lab.mateuseap.com", to="notes.example.com", redirect=True)
+do(root, "domain-settings", app="notes", host="notes.example.com", access="google", index=False)
+made = render(root, "notes")
+assert isinstance(made, list), made
+assert sorted(h for d in made if d["kind"] == "Ingress" for r in d["spec"]["rules"] for h in [r["host"]]) == ["notes.example.com", "notes.lab.mateuseap.com"]
+refuses(root, "Turn it off first", "app-remove", name="notes")
+said = do(root, "app-settings", name="notes", running=False)
+assert said["down"] and next(d for d in render(root, "notes") if d["kind"] == "Deployment")["spec"]["replicas"] == 0
+said = do(root, "app-remove", name="notes")
+assert said["destroys"] == "notes" and not (root / "apps/notes/app.yaml").exists() and json.loads((root / "platform/sso/hosts.json").read_text()) == {}
+assert "notes" not in (root / "README.md").read_text().split("<!-- made-by-core -->")[1].split("<!--")[0]
+clean(root)
+
+# The chart is the last word on every field.
+for wrong in ({"name": "core"}, {"about": "x"}, {"title": "a\nb: c"}, {"size": "huge"}, {"stack": "app", "database": True, "sealed": {}}):
+    other = copy()
+    do(other, "app-create", **{**new, "name": "page", "host": "page.example.com", **{k: v for k, v in wrong.items() if k not in ("name",)}}) if "name" not in wrong else refuses(other, "already", "app-create", **{**new, **wrong})
+    assert "name" in wrong or isinstance(render(other, "page"), str), wrong
+
+said = do(root, "update-policy", level="fixes")
+assert json.loads((root / "updates/policy.json").read_text()) == {"automatic": "fixes"} and said["title"]
+refuses(root, "does not exist", "update-policy", level="yolo")
+print("ok")
+
+# From the issue to the release, with a real git and a pretended GitHub.
+GH = '''#!/usr/bin/env python3
+import json, os, subprocess, sys
+a, box = sys.argv[1:], os.environ["BOX"]
+git = lambda *x: subprocess.run(["git", "-C", box + "/merger", *x], check=True, capture_output=True, text=True).stdout
+open(box + "/gh.log", "a").write(json.dumps(a) + "\\n")
+if a[:2] == ["pr", "create"]:
+    v = dict(zip(a[2::2], a[3::2]))
+    n = len(os.listdir(box + "/prs")) + 1
+    json.dump(v, open(f"{box}/prs/{n}", "w"))
+    print(f"https://github.com/mateuseap/homelab/pull/{n}")
+elif a[:2] == ["pr", "merge"]:
+    n = a[2].rsplit("/", 1)[1]
+    v = json.load(open(f"{box}/prs/{n}"))
+    git("fetch", "-q", "origin")
+    git("checkout", "-qB", v["--base"], "origin/" + v["--base"])
+    git("merge", "-q", "--no-ff", "-m", f"Merge pull request #{n} from mateuseap/{v['--head']}", "origin/" + v["--head"])
+    git("push", "-q", "origin", v["--base"])
+elif a[:2] == ["pr", "view"]:
+    print("abc123")
+elif a[0] == "api":
+    print("sha")
+'''
+import base64  # noqa: E402
+import os  # noqa: E402
+
+box = Path(tempfile.mkdtemp())
+(box / "prs").mkdir()
+(box / "bin").mkdir()
+(box / "bin/gh").write_text(GH)
+(box / "bin/gh").chmod(0o755)
+os.environ |= {"BOX": str(box), "PATH": f"{box}/bin:{os.environ['PATH']}", "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t", "GIT_CONFIG_GLOBAL": "/dev/null"}
+work = copy()
+(work / "tests/all.sh").write_text("exit 0\n")
+git = lambda *a, at=work: subprocess.run(["git", *a], cwd=at, check=True, capture_output=True, text=True).stdout
+git("init", "-qb", "main")
+git("add", "-A")
+git("commit", "-qm", "start")
+git("clone", "-q", "--bare", str(work), str(box / "origin"), at=box)
+git("remote", "add", "origin", str(box / "origin"))
+git("push", "-q", "origin", "main", "main:develop")
+git("clone", "-q", str(box / "origin"), str(box / "merger"), at=box)
+for name in ("plan", "tree", "domains", "apps", "policy", "check", "release"):
+    sys.modules.pop(name, None)
+sys.path[:] = [str(work / "changes")] + [p for p in sys.path if not p.startswith(str(ROOT / "changes"))]
+import run as runner  # noqa: E402
+
+assert runner.ROOT == work
+runner.release.answers = lambda a: True
+last = lambda: json.loads(base64.b64decode([json.loads(line) for line in (box / "gh.log").read_text().splitlines() if '"PUT"' in line][-1][9].split("=", 1)[1]))
+on_main = lambda: git("show", "main:apps/bichos/domains.yaml", at=box / "origin")
+asked = {"id": "abcd1234", "kind": "domain-add", "app": "bichos", "host": "zoo.example.com", "access": "public", "index": True}
+assert runner.read("Text\r\n```json\r\n" + json.dumps(asked) + "\r\n```\r\n") == asked and runner.read("nothing") is None and runner.read(None) is None
+said = runner.perform(asked, 9, watch=lambda up, others: ([], None))
+assert said["state"] == "done" and len(said["pulls"]) == 2 and "zoo.example.com" in on_main() and last()["state"] == "done", said
+assert runner.perform(asked, 10)["state"] == "refused"
+said = runner.perform({**asked, "id": "abcd1235", "host": "park.example.com"}, 11, watch=lambda up, others: (["park.example.com"], None))
+assert said["state"] == "undone" and "park.example.com" not in on_main() and "zoo.example.com" in on_main(), said
+git("fetch", "-q", "origin")
+git("checkout", "-qf", "--detach", "origin/develop")
+(work / "tests/all.sh").write_text("echo broken >&2; exit 1\n")
+git("add", "-A")
+git("commit", "-qm", "typed by a person")
+git("push", "-q", "origin", "HEAD:develop")
+assert "other work" in runner.perform({**asked, "id": "abcd1236", "host": "sea.example.com"}, 12)["summary"]
+git("push", "-qf", "origin", "HEAD:main", "HEAD:develop")
+said = runner.perform({**asked, "id": "abcd1237", "host": "sea.example.com"}, 13)
+assert said["state"] == "refused" and "broken" in said["summary"] and "sea" not in on_main(), said
+
+class Clock:
+    now = 0
+    def __call__(self): return self.now
+    def sleep(self, s): self.now += s
+def seen(new, old, up=("n",)):
+    c = Clock()
+    return runner.watch(list(up), ["o"], c, c.sleep, lambda a: new(c.now), lambda a: old(c.now)), c.now
+assert seen(lambda t: t > 60, lambda t: True) == (([], None), 200)
+assert seen(lambda t: True, lambda t: True, ())[1] >= 360  # nothing new to wait for: ArgoCD still needs its time
+assert seen(lambda t: False, lambda t: True)[0] == (["n"], None)
+assert seen(lambda t: True, lambda t: t < 100)[0][1] == "o"
+print("ok, with GitHub")

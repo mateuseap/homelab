@@ -1,0 +1,8 @@
+# The apps created from Core that asked to be on the landing page. Written by changes/apps.py.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: projects
+  namespace: landing
+data:
+  projects.json: '[]'

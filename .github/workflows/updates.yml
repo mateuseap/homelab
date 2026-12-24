@@ -1,4 +1,5 @@
-# Looks for new versions, offers each one as a pull request, and releases the ones that were merged.
+# Looks for new versions, offers each one as a pull request, and releases the ones that were merged,
+# or the ones that updates/policy.json lets through without asking.
 name: Updates
 
 on:
@@ -17,7 +18,10 @@ permissions:
   contents: write
   pull-requests: write
 
-concurrency: updates
+# One at a time, with the requests of changes.yml. The others wait in line.
+concurrency:
+  group: updates
+  queue: max
 
 env:
   GH_TOKEN: ${{ github.token }}
@@ -42,7 +46,7 @@ jobs:
     needs: release
     if: ${{ always() && (github.event_name != 'pull_request' || needs.release.result != 'skipped') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { ref: develop, fetch-depth: 0 }
@@ -53,8 +57,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           python3 -B updates/check.py --propose ${NOW:+--now "$NOW"}
-      - name: Leave the report where Core reads it
-        run: |
-          file="repos/$GITHUB_REPOSITORY/contents/updates.json"
-          gh api -X PUT "$file" -f message="chore: update the version report" -f branch=updates-status \
-            -f sha="$(gh api "$file?ref=updates-status" --jq .sha)" -f content="$(base64 -w0 updates.json)" --silent
+      - name: Apply what the policy lets through without asking
+        run: python3 -B changes/run.py --automatic
