@@ -34,7 +34,7 @@ Twenty-four applications are self-hosted on the 2 vCPU / 8 GB VPS. Eighteen run 
 | ✅ **[Gabarito](https://github.com/mateuseap/gabarito)** | Practice exams in the real test format, starting with the ETE-PE 2027 selection ([gabarito.lab.mateuseap.com](https://gabarito.lab.mateuseap.com)) |
 | 🎙 **Sotto** | Bilingual English/Portuguese live transcription with AI-generated summaries through 9Router ([sotto.lab.mateuseap.com](https://sotto.lab.mateuseap.com)) |
 | 🎓 **TCC** | Private site for my undergraduate thesis behind an app-level login ([tcc.lab.mateuseap.com](https://tcc.lab.mateuseap.com)) |
-| 🧩 **Core** | The first page of this homelab: what is running and what needs attention, load, disks and backups, plus every service with its links, commands and runbooks, behind Google sign-in ([core.lab.mateuseap.com](https://core.lab.mateuseap.com)) |
+| 🧩 **Core** | The first page of this homelab: what is running and what needs attention, load, disks and backups, plus every service with its links, commands and runbooks, and who may open each app, behind Google sign-in ([core.lab.mateuseap.com](https://core.lab.mateuseap.com)) |
 | 🧭 **9Router** | Self-hosted AI gateway providing authenticated rate-limit fallback for Claude Code ([9router.lab.mateuseap.com](https://9router.lab.mateuseap.com)) |
 | 🎪 **Capo Aberto** | Production web app and API at [capoaberto.com.br](https://capoaberto.com.br) |
 | 🎪 **Capo Aberto staging** | Separate staging environment at [staging.capoaberto.com.br](https://staging.capoaberto.com.br) |
@@ -74,7 +74,7 @@ The platform layer is seven more ArgoCD Applications, and the routes of the stre
 | 📈 **Grafana + Prometheus** | kube-prometheus-stack with three dashboards: Homelab Overview and two for Capo Aberto ([grafana.lab.mateuseap.com](https://grafana.lab.mateuseap.com)) |
 | 📜 **Loki + Alloy** | Container logs from the Capo Aberto, monitoring, logging and ArgoCD namespaces, 72 hours of retention |
 | 🔐 **cert-manager** | Automatic Let's Encrypt TLS for every cluster host |
-| 🔑 **Google sign-in** | oauth2-proxy in front of my personal tools: ArgoCD, Grafana, 9Router, Core and the streaming server open with one Google account and no password ([ADR-008](docs/adr/008-google-sign-in.md)) |
+| 🔑 **Google sign-in** | oauth2-proxy in front of my personal tools: ArgoCD, Grafana, 9Router, Core and the streaming server open with a Google account and no password ([ADR-008](docs/adr/008-google-sign-in.md)). I choose in Core which apps each person may open ([ADR-009](docs/adr/009-access-per-person.md)) |
 | 🗝 **sealed-secrets** | Encrypted secrets, safe in public git |
 | 💾 **Nightly backups** | `pg_dump` at 03:00 UTC to Cloudflare R2 for the chesskernel, capoaberto and capoaberto_staging databases, 14-day rotation |
 

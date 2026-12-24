@@ -4,16 +4,25 @@
 session. Jellyfin draws its own button from its branding settings, and only gets that CSS early.
 /google is behind the Google gate and signs in to the app. The apps keep their own login,
 which still protects them from other containers and pods; only this pod knows the passwords.
+
+Jellyfin and Seerr give each person an account of their own, made at the first sign-in and without
+administration. The other apps have a single account, so whoever may open them is an administrator there.
 """
+import hashlib
+import hmac
 import http.client
 import json
 import os
 import re
+import sys
+import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlencode
 
 APPS = os.environ.get("APPS_HOST", "10.42.0.1")
 GATE = os.environ.get("GATE", "oauth2-proxy:4180")
+ACCESS = os.environ.get("ACCESS", "access.sso:8080")
 FORM = {"Content-Type": "application/x-www-form-urlencoded"}
 JSON = {"Content-Type": "application/json"}
 
@@ -23,9 +32,13 @@ def call(host, method, path, body=None, headers=None):
     try:
         conn.request(method, path, body, headers or {})
         res = conn.getresponse()
-        return res.status, res.headers.get_all("Set-Cookie") or [], res.read()
+        return res.status, res.headers, res.read()
     finally:
         conn.close()
+
+
+def cookies(headers):
+    return headers.get_all("Set-Cookie") or []
 
 
 def creds(app):
@@ -35,18 +48,21 @@ def creds(app):
 def arr(app, port):
     user, password = creds(app)
     body = urlencode({"username": user, "password": password, "rememberMe": "true"})
-    return call(f"{APPS}:{port}", "POST", "/login", body, FORM)[1]
+    return cookies(call(f"{APPS}:{port}", "POST", "/login", body, FORM)[1])
 
 
-def seerr():
-    user, password = creds("JELLYFIN")
-    body = json.dumps({"username": user, "password": password})
-    return call(f"{APPS}:15055", "POST", "/api/v1/auth/jellyfin", body, JSON)[1]
+def seerr(guest):
+    user, password = guest_account(guest) if guest else creds("JELLYFIN")
+    body = json.dumps({"username": user, "password": password, **({"email": guest} if guest else {})})
+    return cookies(call(f"{APPS}:15055", "POST", "/api/v1/auth/jellyfin", body, JSON)[1])
 
 
-def jellyfin(device):
-    user, password = creds("JELLYFIN")
-    who = f'MediaBrowser Client="Jellyfin Web", Device="Browser", DeviceId="{device}", Version="1"'
+def jellyfin(device, guest):
+    return jellyfin_login(*(guest_account(guest) if guest else creds("JELLYFIN")), "Jellyfin Web", "Browser", device)
+
+
+def jellyfin_login(user, password, client, name, device):
+    who = f'MediaBrowser Client="{client}", Device="{name}", DeviceId="{device}", Version="1"'
     status, _, body = call(f"{APPS}:18096", "POST", "/Users/AuthenticateByName",
                            json.dumps({"Username": user, "Pw": password}), {**JSON, "Authorization": who})
     if status != 200:
@@ -55,17 +71,83 @@ def jellyfin(device):
     return {"token": data["AccessToken"], "user": data["User"]["Id"], "server": data["ServerId"]}
 
 
-def bazarr():
+class Admin:
+    """The owner's session in Jellyfin, kept to manage the guests' accounts."""
+    token = None
+
+    @classmethod
+    def ask(cls, method, path, body=None):
+        for fresh in (False, True):
+            if fresh or not cls.token:
+                session = jellyfin_login(*creds("JELLYFIN"), "Homelab", "Login service", "homelab-login-service")
+                cls.token = session and session["token"]
+            status, _, answer = call(f"{APPS}:18096", method, path, json.dumps(body) if body is not None else None,
+                                     {**JSON, "Authorization": f'MediaBrowser Token="{cls.token}"'})
+            if status != 401:
+                break
+        if status not in (200, 204):
+            raise RuntimeError(f"Jellyfin answered {status} to {method} {path.split('?')[0]}")
+        return json.loads(answer) if answer else None
+
+
+guests = threading.Lock()
+
+
+def guest_account(email):
+    """The person's own account, open and without administration. Nobody types or sees its password."""
+    password = hmac.new(creds("JELLYFIN")[1].encode(), email.encode(), hashlib.sha256).hexdigest()
+    with guests:
+        users = Admin.ask("GET", "/Users")
+        user = next((u for u in users if u["Name"].lower() == email), None)
+        if not user:
+            user = Admin.ask("POST", "/Users/New", {"Name": email, "Password": password})
+            # Starts with the owner's choice of audio and subtitles, which each person can change.
+            mine = next(u for u in users if u["Name"].lower() == creds("JELLYFIN")[0].lower())["Configuration"]
+            same = {k: v for k, v in mine.items() if k.startswith("Subtitle") or k in ("AudioLanguagePreference", "PlayDefaultAudioTrack")}
+            Admin.ask("POST", f"/Users/Configuration?userId={user['Id']}", {**user["Configuration"], **same})
+        elif user["Policy"]["IsAdministrator"]:
+            raise RuntimeError("a guest's address is the name of an administrator")
+        if user["Policy"]["IsDisabled"] or not user["Policy"]["IsHidden"]:
+            Admin.ask("POST", f"/Users/{user['Id']}/Policy", {**user["Policy"], "IsDisabled": False, "IsHidden": True})
+        if not jellyfin_login(email, password, "Homelab", "Login service", "homelab-login-check"):
+            Admin.ask("POST", f"/Users/Password?userId={user['Id']}", {"NewPw": password})  # the owner's password changed
+    return email, password
+
+
+def close_accounts():
+    """Jellyfin is open to the TV apps, outside the gate. Whoever lost access loses the account, and its sessions with it."""
+    with guests:
+        users = [u for u in Admin.ask("GET", "/Users") if "@" in u["Name"] and not u["Policy"]["IsAdministrator"] and not u["Policy"]["IsDisabled"]]
+        status, _, body = call(ACCESS, "GET", "/allowed/jellyfin")
+        if status != 200:
+            raise RuntimeError(f"the access list answered {status}")
+        allowed = json.loads(body)
+        for user in users:
+            if user["Name"].lower() not in allowed:
+                Admin.ask("POST", f"/Users/{user['Id']}/Policy", {**user["Policy"], "IsDisabled": True})
+                print("Jellyfin account closed:", user["Name"], flush=True)
+
+
+def watch():
+    while True:
+        try:
+            close_accounts()
+        except (OSError, http.client.HTTPException, RuntimeError, ValueError, KeyError) as e:
+            print("could not check the Jellyfin accounts:", e, file=sys.stderr, flush=True)
+        time.sleep(60)
+
+
+def bazarr(_guest):
     user, password = creds("BAZARR")
     body = urlencode({"username": user, "password": password})
-    status, cookies, _ = call(f"{APPS}:16767", "POST", "/api/system/account?action=login", body, FORM)
-    return cookies if status == 204 else None  # a refusal also sets a cookie
+    status, headers, _ = call(f"{APPS}:16767", "POST", "/api/system/account?action=login", body, FORM)
+    return cookies(headers) if status == 204 else None  # a refusal also sets a cookie
 
 COOKIE_LOGINS = {
     "bazarr": bazarr,
-    "radarr": lambda: arr("RADARR", 17878),
-    "sonarr": lambda: arr("SONARR", 18989),
-    "prowlarr": lambda: arr("PROWLARR", 19696),
+    "radarr": lambda _guest: arr("RADARR", 17878),
+    "sonarr": lambda _guest: arr("SONARR", 18989),
+    "prowlarr": lambda _guest: arr("PROWLARR", 19696),
     "seerr": seerr,
 }
 
@@ -196,10 +278,18 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def signed_in(self):
+    def visitor(self):
+        """The guest's address, "" for the owner, None for whoever may not enter."""
         # Traefik already checked. Pods can reach this port without Traefik, so check again.
         cookie = self.headers.get("Cookie", "")
-        return bool(cookie) and call(GATE, "GET", "/oauth2/auth", headers={"Cookie": cookie})[0] == 202
+        if not cookie:
+            return None
+        status, headers, _ = call(GATE, "GET", "/oauth2/auth", headers={"Cookie": cookie})
+        email = (headers.get("X-Auth-Request-Email") or "").lower()
+        if status != 202 or not email:
+            return None
+        status, headers, _ = call(ACCESS, "GET", "/check", headers={"X-Auth-Request-Email": email, "X-Forwarded-Host": self.headers.get("Host", "")})
+        return None if status != 200 else "" if headers.get("X-Access") == "owner" else email
 
     def do_GET(self):
         if self.path == "/healthz":
@@ -221,7 +311,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, page, [("Content-Type", "text/html; charset=utf-8")])
         if path != "/google":
             return self.reply(404)
-        if not self.signed_in():
+        visitor = self.visitor()
+        if visitor is None:
             return self.reply(401)
         if app == "jellyfin":
             return self.reply(200, JELLYFIN_PAGE, [
@@ -230,13 +321,17 @@ class Handler(BaseHTTPRequestHandler):
         login = COOKIE_LOGINS.get(app)
         if not login:
             return self.reply(404)
-        cookies = login()
-        if not cookies:
+        try:
+            session = login(visitor)
+        except RuntimeError as e:
+            print(app, e, file=sys.stderr, flush=True)
+            session = None
+        if not session:
             return self.reply(502, f"{app} recusou a senha guardada em media-logins.".encode(),
                               [("Content-Type", "text/plain; charset=utf-8")])
         # The apps are reached over plain HTTP inside the node, so they leave Secure out.
-        cookies = [c if "; secure" in c.lower() else c + "; Secure" for c in cookies]
-        self.reply(302, headers=[("Location", "/"), *(("Set-Cookie", c) for c in cookies)])
+        session = [c if "; secure" in c.lower() else c + "; Secure" for c in session]
+        self.reply(302, headers=[("Location", "/"), *(("Set-Cookie", c) for c in session)])
 
     def do_POST(self):
         size = int(self.headers.get("Content-Length") or 0)
@@ -250,9 +345,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(400)
         if self.headers.get("Host", "").split(".")[0] != "jellyfin":
             return self.reply(404)
-        if not self.signed_in():
+        visitor = self.visitor()
+        if visitor is None:
             return self.reply(401)
-        session = jellyfin(device)
+        try:
+            session = jellyfin(device, visitor)
+        except RuntimeError as e:
+            print("jellyfin", e, file=sys.stderr, flush=True)
+            session = None
         self.reply(200 if session else 502, json.dumps(session).encode(), [("Content-Type", "application/json")])
 
     def log_message(self, fmt, *args):
@@ -260,4 +360,5 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    threading.Thread(target=watch, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", int(os.environ.get("PORT", "8080"))), Handler).serve_forever()

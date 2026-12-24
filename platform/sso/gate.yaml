@@ -1,15 +1,38 @@
 # Use it on an Ingress with
 #   traefik.ingress.kubernetes.io/router.middlewares: sso-google@kubernetescrd
-# and add the host to the route below and to the Google client's redirect URIs.
+# and add the host to the route below, to APPS in access.py and to the Google client's redirect URIs.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
   name: google
 spec:
+  chain:
+    middlewares: [{ name: session }, { name: access }]
+---
+# Who is it? Any Google account passes, so never use this one alone.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: session
+spec:
   forwardAuth:
     address: http://oauth2-proxy.sso:4180/
     trustForwardHeader: false
     maxResponseBodySize: 65536
+    # Written over whatever the visitor sent under this name.
+    authResponseHeaders: [X-Auth-Request-Email]
+---
+# May this address open this host? See access.py.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: access
+spec:
+  forwardAuth:
+    address: http://access.sso:8080/check
+    trustForwardHeader: false
+    maxResponseBodySize: 65536
+    authRequestHeaders: [X-Auth-Request-Email]
 ---
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
@@ -69,6 +92,15 @@ spec:
         - name: google
       services:
         - name: hint
+          port: 8080
+    # The list behind Core's Access page. The service only answers the owner.
+    - kind: Rule
+      match: Host(`core.lab.mateuseap.com`) && Path(`/api/access`)
+      priority: 700
+      middlewares:
+        - name: google
+      services:
+        - name: access
           port: 8080
   tls: {} # each host's certificate comes from its own Ingress
 ---

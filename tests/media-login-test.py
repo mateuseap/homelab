@@ -14,6 +14,9 @@ for app in ("RADARR", "SONARR", "PROWLARR", "JELLYFIN", "BAZARR"):
 import login  # noqa: E402
 
 seen = []
+GUEST, allowed = "ana@x.com", ["ana@x.com"]
+users = [{"Name": "Admin", "Id": "u", "Configuration": {"SubtitleMode": "Smart", "Theme": "y"},
+          "Policy": {"IsAdministrator": True, "IsDisabled": False, "IsHidden": True}}]
 CSS = b".a{}"
 BAZARR = b'{"apiKey": "k"}'
 FORM = b'<form method="POST"><input type="password"></form>'
@@ -36,13 +39,39 @@ class Fake(BaseHTTPRequestHandler):
             self.send_response(200)
             self.end_headers()
             return self.wfile.write(BAZARR if "bazarr=ok" in self.headers.get("Cookie", "") else b"password form")
-        self.send_response(202 if self.headers.get("Cookie") == "sso=good" else 401)
+        if self.path == "/Users":
+            return self.answer(users)
+        if self.path == "/allowed/jellyfin":
+            return self.answer(allowed)
+        if self.path == "/check":  # the access list: the guest only opens the media apps with accounts
+            who, host = self.headers["X-Auth-Request-Email"], self.headers["X-Forwarded-Host"].split(".")[0]
+            self.send_response(200 if who == "me@x.com" or host in ("jellyfin", "seerr", "unknown") else 403)
+            self.send_header("X-Access", "owner" if who == "me@x.com" else "guest")
+            return self.end_headers()
+        who = {"sso=good": "me@x.com", "sso=guest": GUEST}.get(self.headers.get("Cookie"))
+        self.send_response(202 if who else 401)
+        if who:
+            self.send_header("X-Auth-Request-Email", who)
         self.end_headers()
+
+    def answer(self, data):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(json.dumps(data).encode())
 
     def do_POST(self):
         body = self.rfile.read(int(self.headers["Content-Length"])).decode()
         seen.append((self.path, body, self.headers.get("Authorization", "")))
-        ok = "pw-" in body and "wrong" not in body
+        if self.path == "/Users/New":
+            users.append({"Name": json.loads(body)["Name"], "Id": "g", "Configuration": {"SubtitleMode": "Default", "Theme": "x"},
+                          "Policy": {"IsAdministrator": False, "IsDisabled": False, "IsHidden": True}})
+            return self.answer(users[-1])
+        if self.path == "/Users/g/Policy":
+            users[-1]["Policy"] = json.loads(body)
+        if self.path.startswith("/Users/") and self.path != "/Users/AuthenticateByName":
+            self.send_response(204)
+            return self.end_headers()
+        ok = ("pw-" in body or GUEST in body) and "wrong" not in body
         bazarr = self.path.startswith("/api/system/account")
         self.send_response(204 if ok and bazarr else 200 if ok else 401)
         if (ok or bazarr) and self.path != "/Users/AuthenticateByName":
@@ -125,6 +154,27 @@ for bad in ('{"device":"a\\", Token=\\"x"}', '{"device":1}', "[]", "x", '{"devic
     assert ask("jellyfin", "POST", "/google", body=bad)[0] == 400, bad
 assert ask("jellyfin", "POST", "/google", body='{"device":"abcdefgh"}', ctype="text/plain")[0] == 400
 assert ask("radarr", "POST", "/google", body='{"device":"abcdefgh"}')[0] == 404
+
+# A guest gets an account of their own, once, without administration, and only where the list allows
+seen.clear()
+assert ask("radarr", cookie="sso=guest")[0] == 401 and not seen
+for _ in range(2):
+    assert ask("jellyfin", "POST", "/google", "sso=guest", '{"device":"abcdefgh"}')[0] == 200
+    assert ask("seerr", cookie="sso=guest")[0] == 302
+created = [json.loads(b) for p, b, _ in seen if p == "/Users/New"]
+assert [c["Name"] for c in created] == [GUEST] and len(created[0]["Password"]) == 64
+assert [json.loads(b) for p, b, _ in seen if p.startswith("/Users/Configuration")] == [{"SubtitleMode": "Smart", "Theme": "x"}]
+last = [json.loads(b) for p, b, _ in seen if p == "/api/v1/auth/jellyfin"][-1]
+assert last == {"username": GUEST, "password": created[0]["Password"], "email": GUEST}, "never the owner's account"
+assert not any("pw-JELLYFIN" in b for p, b, a in seen if "Jellyfin Web" in a)
+login.close_accounts()
+assert not users[-1]["Policy"]["IsDisabled"], "still on the list"
+allowed.clear()
+login.close_accounts()
+assert users[-1]["Policy"]["IsDisabled"] and not users[0]["Policy"]["IsDisabled"], "the guest's account closes, never the owner's"
+assert ask("jellyfin", "POST", "/google", "sso=guest", '{"device":"abcdefgh"}')[0] == 200 and not users[-1]["Policy"]["IsDisabled"]
+users[-1]["Policy"]["IsAdministrator"] = True
+assert ask("jellyfin", "POST", "/google", "sso=guest", '{"device":"abcdefgh"}')[0] == 502, "an administrator is not a guest"
 
 os.environ["RADARR_PASSWORD"] = "wrong"
 os.environ["JELLYFIN_PASSWORD"] = os.environ["BAZARR_PASSWORD"] = "wrong"
