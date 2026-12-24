@@ -120,6 +120,11 @@ spec:
       priority: 25
       middlewares: [{ name: deny }]
       services: [{ name: apps, port: jellyfin }]
+    # The same page Jellyfin serves, with its custom CSS inside, so the password form does not flash.
+    - kind: Rule
+      match: Host(`jellyfin.lab.mateuseap.com`) && Method(`GET`) && (Path(`/web/`) || Path(`/web/index.html`))
+      priority: 30
+      services: [{ name: login, port: 8080 }]
     - kind: Rule
       match: Host(`jellyfin.lab.mateuseap.com`) && Path(`/google`)
       priority: 30
