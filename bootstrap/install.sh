@@ -92,8 +92,9 @@ until $KUBECTL wait --for=condition=Ready node --all --timeout=300s >/dev/null 2
 # ── 2. ArgoCD ───────────────────────────────────────────────────────────────
 log "Installing/upgrading ArgoCD (${ARGOCD_VERSION})..."
 $KUBECTL get ns argocd >/dev/null 2>&1 || $KUBECTL create namespace argocd
-# apply is idempotent: fresh install and upgrade are the same operation
-$KUBECTL apply -n argocd -f \
+# apply is idempotent: fresh install and upgrade are the same operation. Server-side, because the
+# ApplicationSet CRD is too big for the annotation a client-side apply writes.
+$KUBECTL apply -n argocd --server-side --force-conflicts -f \
   "https://raw.githubusercontent.com/argoproj/argo-cd/${ARGOCD_VERSION}/manifests/install.yaml"
 
 # Trim for 1 vCPU / 4GB: no dex (ArgoCD talks to Google by itself), no notifications controller.
