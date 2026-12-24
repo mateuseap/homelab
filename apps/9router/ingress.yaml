@@ -48,7 +48,7 @@ spec:
       secretName: 9router-tls
 ---
 # 9Router accepts any Google account, so the gate in front is what keeps strangers out.
-# Only Traefik may reach the pod: another pod could skip the gate.
+# Only Traefik and the start of the sign-in may reach the pod: another pod could skip the gate.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -64,6 +64,11 @@ spec:
             matchLabels: { kubernetes.io/metadata.name: kube-system }
           podSelector:
             matchLabels: { app.kubernetes.io/name: traefik }
+        # Starts 9Router's Google sign-in, already behind the gate (platform/sso/hint.py).
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: sso }
+          podSelector:
+            matchLabels: { app: hint }
       ports:
         - { port: 20128, protocol: TCP }
 ---
