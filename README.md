@@ -34,7 +34,7 @@ Twenty-four applications are self-hosted on the 2 vCPU / 8 GB VPS. Eighteen run 
 | ✅ **[Gabarito](https://github.com/mateuseap/gabarito)** | Practice exams in the real test format, starting with the ETE-PE 2027 selection ([gabarito.lab.mateuseap.com](https://gabarito.lab.mateuseap.com)) |
 | 🎙 **Sotto** | Bilingual English/Portuguese live transcription with AI-generated summaries through 9Router ([sotto.lab.mateuseap.com](https://sotto.lab.mateuseap.com)) |
 | 🎓 **TCC** | Private site for my undergraduate thesis behind an app-level login ([tcc.lab.mateuseap.com](https://tcc.lab.mateuseap.com)) |
-| 🧩 **Core** | Private portal to the technical side of this homelab: every service with its availability, links, commands and runbooks, behind Google sign-in ([core.lab.mateuseap.com](https://core.lab.mateuseap.com)) |
+| 🧩 **Core** | The first page of this homelab: what is running and what needs attention, load, disks and backups, plus every service with its links, commands and runbooks, behind Google sign-in ([core.lab.mateuseap.com](https://core.lab.mateuseap.com)) |
 | 🧭 **9Router** | Self-hosted AI gateway providing authenticated rate-limit fallback for Claude Code ([9router.lab.mateuseap.com](https://9router.lab.mateuseap.com)) |
 | 🎪 **Capo Aberto** | Production web app and API at [capoaberto.com.br](https://capoaberto.com.br) |
 | 🎪 **Capo Aberto staging** | Separate staging environment at [staging.capoaberto.com.br](https://staging.capoaberto.com.br) |
@@ -60,7 +60,7 @@ Personal movie and series library for the browser, the phone and the TV. It runs
 | 🎞 **[Radarr](https://radarr.video)** | Manages the movies ([radarr.lab.mateuseap.com](https://radarr.lab.mateuseap.com)) |
 | 📺 **[Sonarr](https://sonarr.tv)** | Manages the series ([sonarr.lab.mateuseap.com](https://sonarr.lab.mateuseap.com)) |
 | 🔎 **[Prowlarr](https://prowlarr.com)** | One place for the search sources, in sync with Radarr and Sonarr ([prowlarr.lab.mateuseap.com](https://prowlarr.lab.mateuseap.com)) |
-| 💬 **[Bazarr](https://www.bazarr.media)** | Finds the subtitles of every movie and episode ([bazarr.lab.mateuseap.com](https://bazarr.lab.mateuseap.com)) |
+| 💬 **[Bazarr](https://www.bazarr.media)** | Finds the subtitles made for the exact version of each file, and lines them up with the sound ([bazarr.lab.mateuseap.com](https://bazarr.lab.mateuseap.com)) |
 
 Code and guide live in the private [media-stack](https://github.com/mateuseap/media-stack) repo.
 
@@ -220,7 +220,7 @@ Point `*.lab.yourdomain.com` at the machine, seal your secrets, restore the late
 | [Design Spec](docs/specs/) | Original platform design note and rationale |
 | [References](docs/references.md) | Curated study links for every technology in the stack |
 
-Monitoring ships three dashboards. The curated **Homelab Overview** has six sections (VPS, Kubernetes, ChessKernel, PixelHub, Sotto, 9Router). ChessKernel and PixelHub expose cluster-internal application `/metrics` through ServiceMonitors, LiveKit exposes its cluster-internal native metrics endpoint, and Kubernetes metrics provide resource and health panels for Sotto and 9Router.
+Monitoring ships three dashboards. The curated **Homelab Overview** has six sections (VPS, Kubernetes, ChessKernel, PixelHub, Sotto, 9Router). ChessKernel and PixelHub expose cluster-internal application `/metrics` through ServiceMonitors, LiveKit exposes its cluster-internal native metrics endpoint, and Kubernetes metrics provide resource and health panels for Sotto and 9Router. Core exposes `/metrics` with the availability of the streaming server, which Kubernetes cannot see. Its first page draws the last five days from the same Prometheus.
 
 ## Contributing
 
