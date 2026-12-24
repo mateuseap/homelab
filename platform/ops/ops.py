@@ -19,6 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 import cluster
+from limits import Bad, clean
 
 CORE = "https://core.lab.mateuseap.com"
 HERE = timezone(timedelta(hours=-3))  # Recife, which has no daylight saving time. The image has no time zone data
@@ -34,9 +35,6 @@ create table if not exists events (run integer not null, n integer not null, at 
 create table if not exists routines (task text primary key, enabled integer not null, schedule text not null, params text not null, due real);
 create table if not exists facts (name text primary key, at real not null, value text not null);
 """
-
-class Bad(ValueError):
-    """What the browser or the agent sent is not acceptable. The text is shown."""
 
 class Hub:
     """Everyone who is watching. A slow reader loses its place and starts again, instead of holding the others."""
@@ -64,27 +62,6 @@ class Hub:
     def leave(self, q):
         with self.lock:
             self.watchers.discard(q)
-
-def clean(fields, given):
-    """The values of a task, each inside the limits the agent declared."""
-    if not isinstance(given, dict) or set(given) - {f["id"] for f in fields}:
-        raise Bad("There is a field this task does not have.")
-    out = {}
-    for f in fields:
-        value, name = given.get(f["id"], f.get("default")), f.get("label", f["id"])
-        if f["type"] == "number":
-            if isinstance(value, bool) or not isinstance(value, int) or not f["min"] <= value <= f["max"]:
-                raise Bad(f"{name} goes from {f['min']} to {f['max']}.")
-        elif f["type"] == "switch":
-            if not isinstance(value, bool):
-                raise Bad(f"{name} is on or off.")
-        elif f["type"] == "choice":
-            if value not in [o["id"] for o in f["options"]]:
-                raise Bad(f"{name} is not one of the options.")
-        elif not isinstance(value, str) or not re.fullmatch(f["pattern"], value):
-            raise Bad(f.get("hint") or f"{name} is not valid.")
-        out[f["id"]] = value
-    return out
 
 def next_time(schedule, after):
     """When a schedule is due again. {every: hour|day|week|month, at: "04:30", on: weekday 0-6 or day 1-28}"""

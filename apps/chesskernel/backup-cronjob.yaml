@@ -40,6 +40,7 @@ spec:
               args:
                 - |
                   set -eu
+                  BAD=""
                   E="--endpoint-url ${R2_ENDPOINT}"
 
                   apk add --no-cache aws-cli >/dev/null
@@ -60,44 +61,57 @@ spec:
 
                   # $1=pg user  $2=db name  $3=R2 folder  $4=max total bytes
                   # $5=max backups kept  $6=max age in days
+                  # MANUAL=1 (Core's "Back up now") keeps its few dumps apart, so it never pushes a nightly one out.
                   backup_db() {
                     PG_USER="$1"; DB="$2"; FOLDER="$3"
                     MAX_TOTAL_BYTES="$4"; MAX_BACKUPS="$5"; MAX_AGE_DAYS="$6"
-                    PREFIX="s3://${R2_BUCKET}/${FOLDER}"
+                    DIR="$FOLDER"
+                    if [ -n "${MANUAL:-}" ]; then DIR="manual/$FOLDER"; MAX_BACKUPS=4; MAX_TOTAL_BYTES=268435456; fi
 
-                    # 1. prune by age
+                    # 1. take the dump and measure it. If it fails nothing old is deleted. Without pipefail,
+                    # gzip would turn the failure into a small file that looks good.
+                    FILE="/tmp/${FOLDER}-$(date +%FT%H%M).sql.gz"
+                    if ! (set -o pipefail; pg_dump -h postgres -U "$PG_USER" "$DB" | gzip > "$FILE"); then
+                      echo "WARNING: $FOLDER could not be dumped. The old backups were kept."
+                      BAD=1; rm -f "$FILE"; return 0
+                    fi
+                    DUMP_BYTES=$(wc -c < "$FILE")
+                    LAST=$(aws s3api list-objects-v2 --bucket "$R2_BUCKET" --prefix "$FOLDER/" \
+                      $E --query 'sort_by(Contents,&LastModified)[-1].Size' --output text 2>/dev/null || echo 0)
+                    case "$LAST" in ''|None|*[!0-9]*) LAST=0 ;; esac
+                    if [ "$((DUMP_BYTES * 2))" -lt "$LAST" ]; then
+                      echo "WARNING: $FOLDER shrank from $LAST to $DUMP_BYTES bytes. Saved, and the old backups were kept."
+                      BAD=1; aws s3 cp "$FILE" "s3://${R2_BUCKET}/${DIR}/" $E >/dev/null; rm -f "$FILE"; return 0
+                    fi
+
+                    # 2. prune by age
                     CUTOFF=$(date -d "@$(( $(date +%s) - MAX_AGE_DAYS*86400 ))" +%F)
-                    list_keys "$FOLDER" | while read -r k; do
+                    list_keys "$DIR" | while read -r k; do
                       base=$(basename "$k")
                       [ "$base" \< "${FOLDER}-${CUTOFF}" ] && rm_key "$k" || true
                     done
 
-                    # 2. prune by count (delete oldest beyond MAX_BACKUPS)
-                    COUNT=$(list_keys "$FOLDER" | wc -l)
+                    # 3. prune by count (delete oldest beyond MAX_BACKUPS)
+                    COUNT=$(list_keys "$DIR" | wc -l)
                     if [ "$COUNT" -gt "$MAX_BACKUPS" ]; then
-                      list_keys "$FOLDER" | head -n "$(( COUNT - MAX_BACKUPS ))" | while read -r k; do rm_key "$k"; done
+                      list_keys "$DIR" | head -n "$(( COUNT - MAX_BACKUPS ))" | while read -r k; do rm_key "$k"; done
                     fi
 
-                    # take the dump now, measure it
-                    STAMP=$(date +%F)
-                    FILE="/tmp/${FOLDER}-${STAMP}.sql.gz"
-                    pg_dump -h postgres -U "$PG_USER" "$DB" | gzip > "$FILE"
-                    DUMP_BYTES=$(wc -c < "$FILE")
-
-                    # 3. prune oldest until the new dump fits under the size cap
-                    while [ "$(( $(total_bytes "$FOLDER") + DUMP_BYTES ))" -gt "$MAX_TOTAL_BYTES" ]; do
-                      OLDEST=$(list_keys "$FOLDER" | head -n1)
+                    # 4. prune oldest until the new dump fits under the size cap
+                    while [ "$(( $(total_bytes "$DIR") + DUMP_BYTES ))" -gt "$MAX_TOTAL_BYTES" ]; do
+                      OLDEST=$(list_keys "$DIR" | head -n1)
                       [ -z "$OLDEST" ] && break
-                      echo "$FOLDER size cap: pruning $OLDEST to make room"
+                      echo "$DIR size cap: pruning $OLDEST to make room"
                       rm_key "$OLDEST"
                     done
 
-                    # 4. upload only if it now fits; otherwise skip (prefer loose data)
-                    if [ "$(( $(total_bytes "$FOLDER") + DUMP_BYTES ))" -le "$MAX_TOTAL_BYTES" ]; then
-                      aws s3 cp "$FILE" "${PREFIX}/" $E >/dev/null
-                      echo "$FOLDER backup ok: $FILE (${DUMP_BYTES} bytes); folder now $(total_bytes "$FOLDER") bytes"
+                    # 5. upload only if it now fits; otherwise skip (prefer loose data)
+                    if [ "$(( $(total_bytes "$DIR") + DUMP_BYTES ))" -le "$MAX_TOTAL_BYTES" ]; then
+                      aws s3 cp "$FILE" "s3://${R2_BUCKET}/${DIR}/" $E >/dev/null
+                      echo "$DIR backup ok: $FILE (${DUMP_BYTES} bytes); folder now $(total_bytes "$DIR") bytes"
                     else
-                      echo "WARNING: skipped $FOLDER upload, a single dump (${DUMP_BYTES} bytes) exceeds the ${MAX_TOTAL_BYTES}-byte cap. No data uploaded, free tier protected."
+                      echo "WARNING: skipped $DIR upload, a single dump (${DUMP_BYTES} bytes) exceeds the ${MAX_TOTAL_BYTES}-byte cap. No data uploaded, free tier protected."
+                      BAD=1
                     fi
                     rm -f "$FILE"
                   }
@@ -113,6 +127,9 @@ spec:
                   # Capo Aberto production. A dump is about 100 KB today; a 256 MiB cap
                   # keeps the three folders under 9.4 GB in total, inside the free tier.
                   backup_db chesskernel capoaberto capoaberto 268435456 14 14
+
+                  # The other databases were still saved, but the job has to show as failed.
+                  [ -z "$BAD" ]
               env:
                 - name: PGPASSWORD
                   valueFrom:
