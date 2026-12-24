@@ -24,102 +24,106 @@ Hand-configured servers rot: undocumented tweaks pile up, migrations become arch
 
 ## What runs on it
 
-Seventeen applications are self-hosted on the 2 vCPU / 8 GB VPS, one folder each under [`apps/`](apps/) and one Application each under [`argocd/`](argocd/). Capo Aberto counts production and staging as two.
+Twenty-two applications are self-hosted on the 2 vCPU / 8 GB VPS. Seventeen run in the cluster, one folder each under [`apps/`](apps/) and one Application each under [`argocd/`](argocd/); Capo Aberto counts production and staging as two. The other five are the [streaming server](#streaming-server), in Docker Compose on the same host.
 
 | App | Purpose |
 |-----|---------|
 | ♟ **[ChessKernel](https://github.com/mateuseap/chesskernel)** | Chess platform at [chesskernel.com](https://chesskernel.com), with Postgres and Redis |
-| 👾 **[PixelHub](https://github.com/mateuseap/pixelhub)** | Gather-style 2D world with proximity chat and voice through LiveKit (`pixelhub.lab.mateuseap.com`) |
-| 🎵 **[Mixtape](https://github.com/mateuseap/mixtape)** | Open library of interactive 3D sound equipment (MP3 player, CD player) |
-| ✅ **[Gabarito](https://github.com/mateuseap/gabarito)** | Practice exams in the real test format, starting with the ETE-PE 2027 selection |
-| 🎙 **Sotto** | Bilingual English/Portuguese live transcription with AI-generated summaries through 9Router (`sotto.lab.mateuseap.com`) |
-| 🎓 **TCC** | Private site for my undergraduate thesis behind an app-level login (`tcc.lab.mateuseap.com`) |
-| 🧭 **9Router** | Self-hosted AI gateway providing authenticated rate-limit fallback for Claude Code (`9router.lab.mateuseap.com`) |
+| 👾 **[PixelHub](https://github.com/mateuseap/pixelhub)** | Gather-style 2D world with proximity chat and voice through LiveKit ([pixelhub.lab.mateuseap.com](https://pixelhub.lab.mateuseap.com)) |
+| 🎵 **[Mixtape](https://github.com/mateuseap/mixtape)** | Open library of interactive 3D sound equipment: MP3 player, CD player ([mixtape.lab.mateuseap.com](https://mixtape.lab.mateuseap.com)) |
+| ✅ **[Gabarito](https://github.com/mateuseap/gabarito)** | Practice exams in the real test format, starting with the ETE-PE 2027 selection ([gabarito.lab.mateuseap.com](https://gabarito.lab.mateuseap.com)) |
+| 🎙 **Sotto** | Bilingual English/Portuguese live transcription with AI-generated summaries through 9Router ([sotto.lab.mateuseap.com](https://sotto.lab.mateuseap.com)) |
+| 🎓 **TCC** | Private site for my undergraduate thesis behind an app-level login ([tcc.lab.mateuseap.com](https://tcc.lab.mateuseap.com)) |
+| 🧭 **9Router** | Self-hosted AI gateway providing authenticated rate-limit fallback for Claude Code ([9router.lab.mateuseap.com](https://9router.lab.mateuseap.com)) |
 | 🎪 **Capo Aberto** | Production web app and API at [capoaberto.com.br](https://capoaberto.com.br) |
-| 🎪 **Capo Aberto staging** | Separate staging environment at `staging.capoaberto.com.br` |
-| 🏢 **Origin Labs Landing** | Company landing page (`originlabs.lab.mateuseap.com`) |
+| 🎪 **Capo Aberto staging** | Separate staging environment at [staging.capoaberto.com.br](https://staging.capoaberto.com.br) |
+| 🏢 **Origin Labs Landing** | Company landing page ([originlabs.lab.mateuseap.com](https://originlabs.lab.mateuseap.com)) |
 | 🎨 **[Halora](https://github.com/originlabsbr/halora)** | The Origin Labs design system: documentation and versioned CDN at [designsystem.lab.mateuseap.com](https://designsystem.lab.mateuseap.com). The portfolio, the blog, Gabarito, the Compilers showcase, and the Origin Labs and HomeLab landings are built on it |
-| 🐞 **Bichos** | Interactive presentation with a battle screen and a 6-minute tournament (`bichos.lab.mateuseap.com`) |
-| ✏️ **Rabisco** | Drawing game for friends or the classroom, with phone-only rooms, round results and sounds, judged by a doodle classifier that runs on each phone (`rabisco.lab.mateuseap.com`) |
-| 💍 **Bem-casado** | Private photo and video wall per wedding, sold as one-time Pix plans: guests join only through revocable QR invites (optional venue lock), post photos and videos with captions and likes; couples customize the site (photos, theme, typography), print QR cards and download everything; an operator console provisions weddings and tracks payments. Media stays encrypted at rest, with off-site backups. Hosts: `usebemcasado.com.br` (lab host `bemcasado.lab.mateuseap.com`); code in the private [bemcasado](https://github.com/mateuseap/bemcasado) repo |
-| 🕵 **Testemunha** | Static interactive site from the media-interaction repository (`testemunha.lab.mateuseap.com`) |
-| ☕ **Compilers showcase** | CIN0150 Compiladores (CIn-UFPE, 2026.2) material built on Halora: the Featherweight Java seminar, the three R-Python class phases (parser, type checker, interpreter and TAC) and the R-Python technical documentation and presentation script rendered from the repository (`compilers.lab.mateuseap.com`) |
+| 🐞 **Bichos** | Interactive presentation with a battle screen and a 6-minute tournament ([bichos.lab.mateuseap.com](https://bichos.lab.mateuseap.com)) |
+| ✏️ **Rabisco** | Drawing game for friends or the classroom, with phone-only rooms, round results and sounds, judged by a doodle classifier that runs on each phone ([rabisco.lab.mateuseap.com](https://rabisco.lab.mateuseap.com)) |
+| 💍 **Bem-casado** | Private photo and video wall per wedding, sold as one-time Pix plans: guests join only through revocable QR invites (optional venue lock), post photos and videos with captions and likes; couples customize the site (photos, theme, typography), print QR cards and download everything; an operator console provisions weddings and tracks payments. Media stays encrypted at rest, with off-site backups. Hosts: [usebemcasado.com.br](https://usebemcasado.com.br) (lab host `bemcasado.lab.mateuseap.com`); code in the private [bemcasado](https://github.com/mateuseap/bemcasado) repo |
+| 🕵 **Testemunha** | Static interactive site from the media-interaction repository ([testemunha.lab.mateuseap.com](https://testemunha.lab.mateuseap.com)) |
+| ☕ **Compilers showcase** | CIN0150 Compiladores (CIn-UFPE, 2026.2) material built on Halora: the Featherweight Java seminar, the three R-Python class phases (parser, type checker, interpreter and TAC) and the R-Python technical documentation and presentation script rendered from the repository ([compilers.lab.mateuseap.com](https://compilers.lab.mateuseap.com)) |
 | 🏗 **[HomeLab Landing](https://github.com/mateuseap/homelab-landing)** | This platform's public showcase at [homelab.mateuseap.com](https://homelab.mateuseap.com), redesigned and served by the cluster itself |
 
 Removed over time: Forja-Mundo was deleted, Faz Aí was renamed Bichos, and the Featherweight Java presentation (`fj.lab.mateuseap.com`) moved into the Compilers showcase. The host-level WireGuard hub went away on 2026-12-23, unused ([ADR-007](docs/adr/007-host-wireguard-hub.md)).
 
-The platform layer is seven more ArgoCD Applications, and the routes of the streaming server below are one more, for 25 in total:
+### Streaming server
+
+Personal movie and series library for the browser, the phone and the TV. It runs beside the cluster, in Docker Compose on the same host, because it needs its own network and storage rules. Traefik and cert-manager serve it from [`apps/media`](apps/media/), behind Google sign-in.
+
+| App | Purpose |
+|-----|---------|
+| 🎬 **[Jellyfin](https://jellyfin.org)** | The player: streams the library and connects new devices with Quick Connect ([jellyfin.lab.mateuseap.com](https://jellyfin.lab.mateuseap.com)) |
+| 🍿 **[Seerr](https://github.com/seerr-team/seerr)** | Where movies and series are requested ([seerr.lab.mateuseap.com](https://seerr.lab.mateuseap.com)) |
+| 🎞 **[Radarr](https://radarr.video)** | Manages the movies ([radarr.lab.mateuseap.com](https://radarr.lab.mateuseap.com)) |
+| 📺 **[Sonarr](https://sonarr.tv)** | Manages the series ([sonarr.lab.mateuseap.com](https://sonarr.lab.mateuseap.com)) |
+| 🔎 **[Prowlarr](https://prowlarr.com)** | One place for the search sources, in sync with Radarr and Sonarr ([prowlarr.lab.mateuseap.com](https://prowlarr.lab.mateuseap.com)) |
+
+Code and guide live in the private [media-stack](https://github.com/mateuseap/media-stack) repo.
+
+### Platform
+
+The platform layer is seven more ArgoCD Applications, and the routes of the streaming server are one more, for 25 in total:
 
 | Service | Purpose |
 |---------|---------|
-| 🛰 **ArgoCD** | GitOps engine and live app dashboard (`argo.lab.mateuseap.com`) |
-| 📈 **Grafana + Prometheus** | kube-prometheus-stack with three dashboards: Homelab Overview and two for Capo Aberto (`grafana.lab.mateuseap.com`) |
+| 🛰 **ArgoCD** | GitOps engine and live app dashboard ([argo.lab.mateuseap.com](https://argo.lab.mateuseap.com)) |
+| 📈 **Grafana + Prometheus** | kube-prometheus-stack with three dashboards: Homelab Overview and two for Capo Aberto ([grafana.lab.mateuseap.com](https://grafana.lab.mateuseap.com)) |
 | 📜 **Loki + Alloy** | Container logs from the Capo Aberto, monitoring, logging and ArgoCD namespaces, 72 hours of retention |
 | 🔐 **cert-manager** | Automatic Let's Encrypt TLS for every cluster host |
 | 🔑 **Google sign-in** | oauth2-proxy in front of my personal tools: ArgoCD, Grafana, 9Router and the streaming server open with one Google account and no password ([ADR-008](docs/adr/008-google-sign-in.md)) |
 | 🗝 **sealed-secrets** | Encrypted secrets, safe in public git |
 | 💾 **Nightly backups** | `pg_dump` at 03:00 UTC to Cloudflare R2 for the chesskernel, capoaberto and capoaberto_staging databases, 14-day rotation |
 
-One service runs beside the cluster, in Docker Compose on the same host, because it needs its own network and storage rules:
-
-| Service | Purpose |
-|---------|---------|
-| 🎬 **Streaming server** | Personal movie and series library: Jellyfin plays it in the browser, on the phone and on the TV (`jellyfin.lab.mateuseap.com`), and Seerr takes the requests (`seerr.lab.mateuseap.com`). Traefik and cert-manager serve them from [`apps/media`](apps/media/), behind Google sign-in. Code and guide live in the private [media-stack](https://github.com/mateuseap/media-stack) repo |
-
 The host is hardened by `bootstrap/install.sh`: 2 GB swap, fail2ban, key-only SSH, a firewalled node-exporter port, and raised inotify limits. The [runbook](docs/RUNBOOK.md) also records the journald recovery steps.
 
 ## Architecture at a glance
 
-**The cluster.** One k3s node runs the whole platform. Everything above the base layer is an ArgoCD Application defined in this repo.
+**The server.** One k3s node runs the platform and seventeen apps, each one an ArgoCD Application defined in this repo. The streaming server runs beside it, in Docker Compose, and shares the same entrance.
 
 ```mermaid
-flowchart TB
-    gh["GitHub: mateuseap/homelab<br/>(source of truth)"]
-    subgraph node["k3s node (2 vCPU / 8 GB VPS)"]
-        argo["ArgoCD<br/>watches the repo, applies manifests"]
-        traefik["Traefik ingress<br/>TLS termination, host routing"]
-        cm["cert-manager<br/>Let's Encrypt certificates"]
-        seal["sealed-secrets<br/>decrypts SealedSecrets in-cluster"]
-        chess["ChessKernel<br/>client, server, postgres, redis"]
-        pixel["PixelHub<br/>client, server, LiveKit"]
-        mix["Mixtape<br/>server, storage"]
-        sotto["Sotto<br/>English/Portuguese transcription, AI summary"]
-        router["9Router<br/>authenticated AI gateway, storage"]
-        mon["Prometheus + Grafana<br/>curated Homelab Overview dashboard"]
-        cron["CronJob<br/>nightly pg_dump"]
-    end
-    media["Streaming server<br/>Jellyfin and Seerr, Docker Compose on the host"]
-    r2[("Cloudflare R2<br/>backups, 14-day rotation")]
-    ghcr[("GHCR<br/>container images")]
+flowchart LR
+    gh["GitHub<br/>mateuseap/homelab"]
     users(("browsers"))
 
+    subgraph node["k3s node"]
+        argo["ArgoCD<br/>syncs this repo"]
+        traefik["Traefik<br/>TLS, host routing"]
+        sso["Google sign-in<br/>personal tools"]
+        products["<b>Products</b><br/>ChessKernel, PixelHub, Mixtape<br/>Capo Aberto (production, staging)<br/>Bem-casado, Gabarito"]
+        tools["<b>Tools</b><br/>9Router, Sotto"]
+        sites["<b>Sites and course work</b><br/>HomeLab, Origin Labs, Halora, TCC<br/>Compilers, Bichos, Rabisco, Testemunha"]
+        platform["<b>Platform</b><br/>cert-manager, sealed-secrets<br/>Prometheus, Grafana, Loki, Alloy"]
+        cron["Nightly pg_dump"]
+    end
+
+    subgraph media["Streaming server (Docker)"]
+        seerr["<b>Seerr</b><br/>requests"]
+        prowlarr["<b>Prowlarr</b><br/>search sources"]
+        radarr["<b>Radarr</b><br/>movies"]
+        sonarr["<b>Sonarr</b><br/>series"]
+        jelly["<b>Jellyfin</b><br/>player"]
+    end
+
+    r2[("Cloudflare R2<br/>14-day backups")]
+
     gh -->|poll| argo
-    argo --> chess
-    argo --> pixel
-    argo --> mix
-    argo --> sotto
-    argo --> router
-    argo --> mon
-    argo --> seal
-    argo --> cm
-    cm --> traefik
+    argo --> products & tools & sites & platform
     users -->|HTTPS| traefik
-    traefik --> chess
-    traefik --> pixel
-    traefik --> mix
-    traefik --> sotto
-    traefik --> router
-    traefik --> argo
-    traefik --> mon
+    traefik -.->|checks| sso
+    traefik --> products & tools & sites
     traefik --> media
-    ghcr -.->|image pulls| chess
-    ghcr -.->|image pulls| pixel
-    ghcr -.->|image pulls| mix
-    ghcr -.->|image pulls| sotto
+    seerr --> radarr & sonarr
+    prowlarr --> radarr & sonarr
+    radarr & sonarr --> jelly
     cron --> r2
-    seal -.-> chess
-    seal -.-> sotto
-    seal -.-> router
+
+    click jelly "https://jellyfin.lab.mateuseap.com"
+    click seerr "https://seerr.lab.mateuseap.com"
+    click radarr "https://radarr.lab.mateuseap.com"
+    click sonarr "https://sonarr.lab.mateuseap.com"
+    click prowlarr "https://prowlarr.lab.mateuseap.com"
 ```
 
 **The deploy loop.** Merging to `main` is the only deploy action. App code and platform config both flow through git.

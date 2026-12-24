@@ -34,12 +34,10 @@ fs.inotify.max_user_watches=524288
 EOF
   sysctl -q -p /etc/sysctl.d/60-k3s-inotify.conf
 
-  # fail2ban plus persistent iptables tooling.
-  if ! command -v fail2ban-client >/dev/null 2>&1 || ! command -v netfilter-persistent >/dev/null 2>&1; then
-    log "Installing fail2ban and iptables-persistent..."
-    echo 'iptables-persistent iptables-persistent/autosave_v4 boolean false' | debconf-set-selections
-    echo 'iptables-persistent iptables-persistent/autosave_v6 boolean false' | debconf-set-selections
-    apt-get update -qq && apt-get install -y -qq netfilter-persistent iptables-persistent fail2ban
+  # No iptables-persistent: at boot it restores a snapshot that fights with the rules k3s and Docker write.
+  if ! command -v fail2ban-client >/dev/null 2>&1; then
+    log "Installing fail2ban..."
+    apt-get update -qq && apt-get install -y -qq fail2ban
   fi
   install -d /etc/fail2ban/jail.d
   cat > /etc/fail2ban/jail.d/sshd.local <<'EOF'
