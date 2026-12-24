@@ -6,6 +6,7 @@ metadata:
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
     traefik.ingress.kubernetes.io/service.serverstransport: 9router-streaming@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: sso-google@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:
@@ -21,3 +22,47 @@ spec:
   tls:
     - hosts: [9router.lab.mateuseap.com]
       secretName: 9router-tls
+---
+# The LLM API stays outside the Google gate: its clients send a 9Router API key, not a browser session.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: 9router-api
+  namespace: 9router
+  annotations:
+    traefik.ingress.kubernetes.io/service.serverstransport: 9router-streaming@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: 9router.lab.mateuseap.com
+      http:
+        paths:
+          - path: /v1
+            pathType: Prefix
+            backend: { service: { name: router, port: { number: 80 } } }
+          - path: /api/health
+            pathType: Exact
+            backend: { service: { name: router, port: { number: 80 } } }
+  tls:
+    - hosts: [9router.lab.mateuseap.com]
+      secretName: 9router-tls
+---
+# 9Router accepts any Google account, so the gate in front is what keeps strangers out.
+# Only Traefik may reach the pod: another pod could skip the gate.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: router-ingress
+  namespace: 9router
+spec:
+  podSelector:
+    matchLabels: { app: 9router }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: traefik }
+      ports:
+        - { port: 20128, protocol: TCP }

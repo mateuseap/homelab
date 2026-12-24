@@ -1,0 +1,10 @@
+# Public side of the media stack. The apps run in Docker, outside k3s, from the private media-stack repo.
+namespace: media
+resources:
+  - ../../platform/sso/base
+  - login.yaml
+  - routes.yaml
+  - sealed-secrets.yaml
+configMapGenerator:
+  - name: media-login
+    files: [login.py]

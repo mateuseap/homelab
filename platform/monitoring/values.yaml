@@ -43,6 +43,26 @@ grafana:
     existingSecret: grafana-admin
     userKey: admin-user
     passwordKey: admin-password
+  # Google sign-in. The admin password stays only for the dashboard sidecar, inside the pod.
+  envValueFrom:
+    GF_AUTH_GOOGLE_CLIENT_ID: { secretKeyRef: { name: grafana-sso, key: client-id } }
+    GF_AUTH_GOOGLE_CLIENT_SECRET: { secretKeyRef: { name: grafana-sso, key: client-secret } }
+  grafana.ini:
+    server:
+      root_url: https://grafana.lab.mateuseap.com
+    auth:
+      disable_login_form: true
+    auth.google:
+      enabled: true
+      auto_login: true
+      use_refresh_token: false
+      # Without this Grafana ignores the role rule below and lets any Google account in as a viewer.
+      skip_org_role_sync: false
+      scopes: openid email profile
+      # Strict: an address without a role is refused.
+      role_attribute_path: "email == 'mateuseap@mateuseap.com' && 'GrafanaAdmin'"
+      role_attribute_strict: true
+      allow_assign_grafana_admin: true
   persistence:
     enabled: true
     storageClassName: local-path
@@ -55,6 +75,7 @@ grafana:
     ingressClassName: traefik
     annotations:
       cert-manager.io/cluster-issuer: letsencrypt-prod
+      traefik.ingress.kubernetes.io/router.middlewares: sso-google@kubernetescrd
     hosts: [grafana.lab.mateuseap.com]
     tls:
       - hosts: [grafana.lab.mateuseap.com]
