@@ -132,7 +132,7 @@ Open a PR (see [CONTRIBUTING](../../CONTRIBUTING.md)). Once merged to `main`, Ar
 
 - **Application images** track `:latest`. CI pushes first-party images on merge; third-party images follow their upstream registry. Restart only Deployment names present in that app, for example `kubectl -n <name> rollout restart deploy/<deployment>`. Automating this with argocd-image-updater is a later milestone.
 - **Helm-based platform components** (cert-manager, sealed-secrets, kube-prometheus-stack) are pinned by chart version in their `argocd/platform-*.yaml`. Upgrade by bumping `targetRevision`, reading the chart's changelog for CRD or values changes, and pushing. ArgoCD applies it. The monitoring app uses `ServerSideApply=true` because the Prometheus CRDs exceed the client-side apply size limit.
-- **ArgoCD itself** is installed by `bootstrap/install.sh`, which tracks the `stable` channel (currently v3.4.5). Re-running the script upgrades it; the runtime trims (dex and notifications scaled to zero, `server.insecure=true`) are re-applied idempotently.
+- **ArgoCD itself** is installed by `bootstrap/install.sh`, which tracks the `stable` channel (currently v3.6.7). Re-running the script upgrades it; the runtime trims (dex and notifications scaled to zero, `server.insecure=true`) are re-applied idempotently.
 - **k3s** upgrades are node-level, done over SSH, outside GitOps.
 
 Always change one component at a time and confirm the app returns green in ArgoCD and healthy in Grafana before moving on.

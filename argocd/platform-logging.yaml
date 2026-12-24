@@ -11,9 +11,9 @@ metadata:
 spec:
   project: default
   sources:
-    - repoURL: https://grafana.github.io/helm-charts
+    - repoURL: https://grafana-community.github.io/helm-charts # the open source chart moved here
       chart: loki
-      targetRevision: 6.16.0
+      targetRevision: 22.6.1
       helm:
         releaseName: loki
         valueFiles:
