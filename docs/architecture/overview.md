@@ -1,6 +1,6 @@
 # Platform Overview
 
-This homelab is one VPS (2 vCPU, 8 GB, 179.197.71.43) running single-node k3s, declared entirely in this git repo. ArgoCD watches the repo and makes the cluster match it. Seventeen applications are self-hosted on top: ChessKernel, PixelHub, Mixtape, Gabarito, Sotto, 9Router, TCC, Capo Aberto (production and staging), Origin Labs Landing, the Halora design system site, Bichos, Rabisco, Bem-casado (wedding photo walls), Testemunha, the Compilers showcase, and HomeLab Landing. ArgoCD, Traefik, cert-manager, sealed-secrets, Prometheus, Grafana, exporters, data stores, and backup jobs are supporting infrastructure.
+This homelab is one VPS (2 vCPU, 8 GB, 179.197.71.43) running single-node k3s, declared entirely in this git repo. ArgoCD watches the repo and makes the cluster match it. Eighteen applications are self-hosted on top: ChessKernel, PixelHub, Mixtape, Gabarito, Sotto, 9Router, Core, TCC, Capo Aberto (production and staging), Origin Labs Landing, the Halora design system site, Bichos, Rabisco, Bem-casado (wedding photo walls), Testemunha, the Compilers showcase, and HomeLab Landing. ArgoCD, Traefik, cert-manager, sealed-secrets, Prometheus, Grafana, exporters, data stores, and backup jobs are supporting infrastructure.
 
 For the decisions behind this design, see the [ADRs](../adr/). For the original design note, see [docs/specs](../specs/). For step-by-step operations, see the [runbook](../RUNBOOK.md).
 
@@ -121,6 +121,7 @@ flowchart LR
     Traefik -- "mixtape.lab" --> MClient["mixtape"]
     Traefik -- "sotto.lab" --> SClient["sotto client"]
     Traefik -- "9router.lab" --> R9C["9router"]
+    Traefik -- "core.lab" --> COREC["core"]
     Traefik -- "argo.lab" --> Argo["argocd-server"]
     Traefik -- "grafana.lab" --> Graf["grafana"]
     Traefik -- "livekit.lab (wss signaling)" --> LK["livekit :7880"]
@@ -185,6 +186,7 @@ Credentials come from the sealed `r2-backup-credentials`. Restore is a manual `g
 | `mixtape` | Single node/express service, PVC-backed storage, multiple 3D sound-equipment UIs |
 | `gabarito` | Static Vite site behind nginx, no backend; student progress lives in the browser |
 | `sotto` | Client (nginx) + Node server; bilingual English/Portuguese live Deepgram transcription and AI summaries through 9Router; no PVC |
+| `core` | Core, the private portal to the homelab: one small Node server that reads availability from Prometheus; no Kubernetes token, no PVC |
 | `9router` | Authenticated self-hosted AI gateway (Deployment + PVC); holds subscription OAuth tokens and issued API keys on its PVC |
 
 Each application and platform namespace carries a `homelab.mateuseap.com/description` annotation and `argocd.argoproj.io/sync-options: Prune=false`, so removing a namespace declaration never deletes a running namespace and its data (`platform/config/namespaces.yaml`).

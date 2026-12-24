@@ -1,0 +1,52 @@
+# Core (mateuseap/core): private portal to the services, commands and runbooks of the homelab.
+# It reads Prometheus and nothing else in the cluster: no Kubernetes token, no secret, no volume.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: core
+  namespace: core
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: core }
+  template:
+    metadata:
+      labels: { app: core }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      imagePullSecrets:
+        - name: ghcr-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: core
+          image: ghcr.io/mateuseap/core:latest
+          imagePullPolicy: Always
+          ports: [{ name: http, containerPort: 8080 }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 5m, memory: 32Mi }
+            limits: { memory: 96Mi }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: core
+  namespace: core
+spec:
+  selector: { app: core }
+  ports: [{ name: http, port: 80, targetPort: http }]

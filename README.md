@@ -24,7 +24,7 @@ Hand-configured servers rot: undocumented tweaks pile up, migrations become arch
 
 ## What runs on it
 
-Twenty-two applications are self-hosted on the 2 vCPU / 8 GB VPS. Seventeen run in the cluster, one folder each under [`apps/`](apps/) and one Application each under [`argocd/`](argocd/); Capo Aberto counts production and staging as two. The other five are the [streaming server](#streaming-server), in Docker Compose on the same host.
+Twenty-three applications are self-hosted on the 2 vCPU / 8 GB VPS. Eighteen run in the cluster, one folder each under [`apps/`](apps/) and one Application each under [`argocd/`](argocd/); Capo Aberto counts production and staging as two. The other five are the [streaming server](#streaming-server), in Docker Compose on the same host.
 
 | App | Purpose |
 |-----|---------|
@@ -34,6 +34,7 @@ Twenty-two applications are self-hosted on the 2 vCPU / 8 GB VPS. Seventeen run 
 | ✅ **[Gabarito](https://github.com/mateuseap/gabarito)** | Practice exams in the real test format, starting with the ETE-PE 2027 selection ([gabarito.lab.mateuseap.com](https://gabarito.lab.mateuseap.com)) |
 | 🎙 **Sotto** | Bilingual English/Portuguese live transcription with AI-generated summaries through 9Router ([sotto.lab.mateuseap.com](https://sotto.lab.mateuseap.com)) |
 | 🎓 **TCC** | Private site for my undergraduate thesis behind an app-level login ([tcc.lab.mateuseap.com](https://tcc.lab.mateuseap.com)) |
+| 🧩 **Core** | Private portal to the technical side of this homelab: every service with its availability, links, commands and runbooks, behind Google sign-in ([core.lab.mateuseap.com](https://core.lab.mateuseap.com)) |
 | 🧭 **9Router** | Self-hosted AI gateway providing authenticated rate-limit fallback for Claude Code ([9router.lab.mateuseap.com](https://9router.lab.mateuseap.com)) |
 | 🎪 **Capo Aberto** | Production web app and API at [capoaberto.com.br](https://capoaberto.com.br) |
 | 🎪 **Capo Aberto staging** | Separate staging environment at [staging.capoaberto.com.br](https://staging.capoaberto.com.br) |
@@ -64,7 +65,7 @@ Code and guide live in the private [media-stack](https://github.com/mateuseap/me
 
 ### Platform
 
-The platform layer is seven more ArgoCD Applications, and the routes of the streaming server are one more, for 25 in total:
+The platform layer is seven more ArgoCD Applications, and the routes of the streaming server are one more, for 26 in total:
 
 | Service | Purpose |
 |---------|---------|
@@ -72,7 +73,7 @@ The platform layer is seven more ArgoCD Applications, and the routes of the stre
 | 📈 **Grafana + Prometheus** | kube-prometheus-stack with three dashboards: Homelab Overview and two for Capo Aberto ([grafana.lab.mateuseap.com](https://grafana.lab.mateuseap.com)) |
 | 📜 **Loki + Alloy** | Container logs from the Capo Aberto, monitoring, logging and ArgoCD namespaces, 72 hours of retention |
 | 🔐 **cert-manager** | Automatic Let's Encrypt TLS for every cluster host |
-| 🔑 **Google sign-in** | oauth2-proxy in front of my personal tools: ArgoCD, Grafana, 9Router and the streaming server open with one Google account and no password ([ADR-008](docs/adr/008-google-sign-in.md)) |
+| 🔑 **Google sign-in** | oauth2-proxy in front of my personal tools: ArgoCD, Grafana, 9Router, Core and the streaming server open with one Google account and no password ([ADR-008](docs/adr/008-google-sign-in.md)) |
 | 🗝 **sealed-secrets** | Encrypted secrets, safe in public git |
 | 💾 **Nightly backups** | `pg_dump` at 03:00 UTC to Cloudflare R2 for the chesskernel, capoaberto and capoaberto_staging databases, 14-day rotation |
 
@@ -80,7 +81,7 @@ The host is hardened by `bootstrap/install.sh`: 2 GB swap, fail2ban, key-only SS
 
 ## Architecture at a glance
 
-**The server.** One k3s node runs the platform and seventeen apps, each one an ArgoCD Application defined in this repo. The streaming server runs beside it, in Docker Compose, and shares the same entrance.
+**The server.** One k3s node runs the platform and eighteen apps, each one an ArgoCD Application defined in this repo. The streaming server runs beside it, in Docker Compose, and shares the same entrance.
 
 ```mermaid
 flowchart LR
@@ -92,7 +93,7 @@ flowchart LR
         traefik["Traefik<br/>TLS, host routing"]
         sso["Google sign-in<br/>personal tools"]
         products["<b>Products</b><br/>ChessKernel, PixelHub, Mixtape<br/>Capo Aberto (production, staging)<br/>Bem-casado, Gabarito"]
-        tools["<b>Tools</b><br/>9Router, Sotto"]
+        tools["<b>Tools</b><br/>Core, 9Router, Sotto"]
         sites["<b>Sites and course work</b><br/>HomeLab, Origin Labs, Halora, TCC<br/>Compilers, Bichos, Rabisco, Testemunha"]
         platform["<b>Platform</b><br/>cert-manager, sealed-secrets<br/>Prometheus, Grafana, Loki, Alloy"]
         cron["Nightly pg_dump"]
