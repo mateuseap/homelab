@@ -37,6 +37,7 @@ IMAGES = {
     "livekit": ("LiveKit", ["pixelhub"], "docker.io/livekit/livekit-server", r"v\d+\.\d+\.\d+", "https://github.com/livekit/livekit/releases/tag/v{v}"),
     # The even ones are the stable line.
     "nginx": ("nginx", ["compilers", "bichos", "rabisco", "testemunha"], "docker.io/nginxinc/nginx-unprivileged", r"1\.\d*[02468]\.\d+-alpine", "https://nginx.org/en/CHANGES"),
+    "trivy": ("Trivy", [], "ghcr.io/aquasecurity/trivy", r"\d+\.\d+\.\d+", "https://github.com/aquasecurity/trivy/releases/tag/v{v}"),
     "curl": ("curl", ["compilers", "bichos", "rabisco", "testemunha"], "docker.io/curlimages/curl", DOTS, "https://curl.se/changes.html"),
     "python": ("Python", ["sso"], "docker.io/library/python", r"3\.13\.\d+-alpine", "https://docs.python.org/3.13/whatsnew/changelog.html"),
     # Only inside the major version: the next one needs a dump and a restore.
@@ -121,7 +122,7 @@ def chart_pin(chart):
 def files(kind):
     if kind == "chart":
         return sorted((ROOT / "argocd").glob("*.yaml"))
-    return [f for top in ("apps", "platform") for f in sorted((ROOT / top).rglob("*")) if f.suffix in (".yaml", ".env") and f.is_file()]
+    return [f for top in ("apps", "platform", "agent") for f in sorted((ROOT / top).rglob("*")) if f.suffix in (".yaml", ".env") and f.is_file()]
 
 
 def pinned(pattern, where):

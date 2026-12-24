@@ -8,7 +8,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from agent import Failed, call, choice, kubectl, learn, number, sh, switch, task
+from agent import HOME, Failed, call, choice, kubectl, learn, number, sh, switch, task
 
 MEDIA = Path("/opt/media-stack")
 STATE = Path("/var/lib/media-stack")
@@ -20,6 +20,11 @@ def free():
 
 def size(n):
     return f"{n / GB:.1f} GB" if n >= GB else f"{n / 1e6:.0f} MB" if n >= 1e6 else f"{n / 1e3:.0f} KB"
+
+def bytes_of(text):
+    """Docker writes 1.03GB."""
+    amount, unit = re.fullmatch(r"([\d.]+)([kMGT]?)B", text).groups()
+    return int(float(amount) * {"": 1, "k": 1e3, "M": 1e6, "G": 1e9, "T": 1e12}[unit])
 
 def many(n, one, several=None):
     return f"{n} {one if n == 1 else several or one + 's'}"
@@ -146,10 +151,10 @@ def docker(job):
         made = time.mktime(time.strptime(i["Created"][:19], "%Y-%m-%dT%H:%M:%S")) if i.get("Created") else 0
         if i["Id"] not in using and not set(names) & using and made < limit and not any(n.split("@")[-1] in named_here if "@" in n else n in named_here for n in names):
             going.append({"id": i["Id"], "name": (names or [i["Id"][7:19]])[0].split("@")[0], "size": i["Size"]})
-    cache = sum(float(m[1]) * {"B": 1, "kB": 1e3, "MB": 1e6, "GB": 1e9}[m[2]] for line in sh("docker", "system", "df", "--format", "{{.Type}}|{{.Reclaimable}}").splitlines()
-                if line.startswith("Build Cache") and (m := re.search(r"\|([\d.]+)([kMG]?B)", line)))
+    pieces = json.loads(sh("docker", "system", "df", "-v", "--format", "{{json .BuildCache}}") or "[]")
+    cache = sum(bytes_of(p["Size"]) for p in pieces if p["InUse"] == "false" and p["LastUsedAt"][:19] < time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(limit)))
     if job.preview:
-        return {"summary": f"{many(len(going), 'image')}, and the build cache", "result": plan([{"name": i["name"], "detail": "image", "size": i["size"]} for i in going] + ([{"name": "Build cache", "detail": f"what is older than {job.params['days']} days", "size": int(cache)}] if cache else []))}
+        return {"summary": f"{many(len(going), 'image')}, and {size(cache)} of build cache", "result": plan([{"name": i["name"], "detail": "image", "size": i["size"]} for i in going] + ([{"name": "Build cache", "detail": f"what is older than {job.params['days']} days", "size": cache}] if cache else []))}
     start = free()
     for i in going:
         job.check()
@@ -174,10 +179,11 @@ def transcodes(job):
 
 @task("logs", "Old logs and downloaded packages", "The system journal, rotated logs, and the installers that apt keeps after using them.",
       group="Clean", fields=[number("days", "Keep the journal of the last", 14, 3, 90, "days")],
-      schedule={"every": "week", "at": "05:20", "on": 6}, touches="/var/log/journal, rotated files of /var/log, /var/cache/apt", spares="Logs of the apps, which Loki deletes after 72 hours")
+      schedule={"every": "week", "at": "05:20", "on": 6}, touches="/var/log/journal, rotated files of /var/log, /var/cache/apt", spares="Who signed in to the server, what was installed, and the logs of the apps")
 def logs(job):
     limit = time.time() - job.params["days"] * 86400
-    rotated = [p for p in Path("/var/log").rglob("*") if re.search(r"\.(gz|xz|\d+)$", p.name) and p.is_file() and not p.is_symlink() and "journal" not in p.parts and "pods" not in p.parts and "containers" not in p.parts and p.stat().st_mtime < limit]
+    rotated = [p for p in Path("/var/log").rglob("*") if re.search(r"\.(gz|xz|\d+)$", p.name) and p.is_file() and not p.is_symlink() and "journal" not in p.parts and "pods" not in p.parts and "containers" not in p.parts and p.stat().st_mtime < limit
+               and not p.name.startswith("auth.log") and p.parent.name != "apt"]  # who came in and what was installed: tiny, and all there is after an incident
     installers = [p for p in Path("/var/cache/apt/archives").glob("*.deb")]
     weigh = lambda files: sum(p.stat().st_size for p in files)
     if job.preview:
@@ -194,7 +200,8 @@ def logs(job):
 
 # The system.
 
-HANDS_OFF = re.compile(r"^(docker|containerd)")  # upgrading these restarts every container of the streaming server
+# Docker restarts the streaming server. A new systemd once left the journal stopped, and k3s with it (see the runbook).
+HANDS_OFF = re.compile(r"^(docker|containerd|systemd|libsystemd|libnss-|libpam-systemd|udev|libudev|libc6|libc-bin|dbus)")
 
 def upgradable():
     out = []
@@ -205,41 +212,48 @@ def upgradable():
 
 @task("packages", "Updates of the operating system", "Ubuntu already installs security fixes by itself every day. This brings the rest, or does it now.",
       group="Update", fields=[choice("which", "Install", "all", ("security", "Security fixes only"), ("all", "Everything that keeps the same packages"))],
-      schedule={"every": "week", "at": "05:40", "on": 6}, touches="Packages of Ubuntu", spares="Docker, k3s and the kernel in use. Never restarts the server: it says when a restart is needed")
+      schedule={"every": "week", "at": "05:40", "on": 6}, touches="Packages of Ubuntu", spares="Docker, systemd, k3s and the kernel in use. Never restarts the server: it says when a restart is needed")
 def packages(job):
     sh("apt-get", "update", "-qq", timeout=300)
     found = [p for p in upgradable() if job.params["which"] == "all" or p["security"]]
     going, left = [p for p in found if not HANDS_OFF.match(p["name"])], [p["name"] for p in found if HANDS_OFF.match(p["name"])]
-    notes = [f"{', '.join(left)} left out: they restart the streaming server. The runbook covers them."] if left else []
+    notes = [f"{', '.join(left)} left out, because they restart more than themselves. The runbook covers them."] if left else []
     if job.preview or not going:
         return {"summary": f"{many(len(going), 'package')} to update" if going else "Everything is up to date",
                 "result": plan([{"name": p["name"], "detail": f"{p['from']} to {p['to']}" + (", security" if p["security"] else "")} for p in going], notes)}
     before = unready()
     job.say(f"Installing {many(len(going), 'package')}")
     quiet = {"DEBIAN_FRONTEND": "noninteractive", "NEEDRESTART_MODE": "l", "NEEDRESTART_SUSPEND": "1"}
-    out = sh("apt-get", "install", "-y", "-q", "--only-upgrade", "--no-remove", "-o", "Dpkg::Options::=--force-confold", *(p["name"] for p in going), env=quiet, timeout=1800)
+    # In a unit of its own, so that nothing that happens to the agent leaves it half done.
+    out = sh("systemd-run", "--wait", "--pipe", "--quiet", "--collect", "--unit=homelab-apt", *(f"--setenv={k}={v}" for k, v in quiet.items()), "apt-get", "install", "-y", "-q", "--only-upgrade", "--no-remove", "-o", "Dpkg::Options::=--force-confold", *(p["name"] for p in going), timeout=1800)
     for line in out.splitlines():
         if line.startswith("Setting up"):
             job.say(line)
+    for unit in ("systemd-journald", "k3s", "docker"):
+        if sh("systemctl", "is-active", unit, ok=(0, 3)).strip() != "active":
+            job.say(f"{unit} was stopped, starting it again", "warn")
+            sh("systemctl", "restart", unit)
     still_well(job, before)
     restart = Path("/var/run/reboot-required").exists()
     return {"summary": f"{many(len(going), 'package')} updated" + (". The server needs a restart to use the new kernel" if restart else ""), "result": plan([], notes)}
 
 # Backups.
 
-def run_job(job, namespace, name, manifest, wait):
-    """Runs a Kubernetes job to the end and returns what it printed."""
+def run_job(namespace, name, manifest, wait, heard):
+    """Runs a Kubernetes job to the end. `heard` receives each line as it is printed."""
     sh("k3s", "kubectl", "-n", namespace, "create", "-f", "-", input=json.dumps(manifest))
     try:
-        until = time.time() + wait
+        until, lines = time.time() + wait, []
         while time.time() < until:
-            status = kubectl("-n", namespace, "get", "job", name)["status"]
-            if status.get("succeeded") or any(c["type"] == "Failed" and c["status"] == "True" for c in status.get("conditions", [])):
-                printed = sh("k3s", "kubectl", "-n", namespace, "logs", f"job/{name}", "--tail=200", ok=(0, 1))
-                if not status.get("succeeded"):
-                    raise Failed("The job failed.\n" + printed[-1500:])
-                return printed
-            job.check()
+            status = kubectl("-n", namespace, "get", "job", name)["status"]  # before the log, so that the last lines are in it
+            printed = sh("k3s", "kubectl", "-n", namespace, "logs", f"job/{name}", ok=(0, 1)).splitlines()
+            for line in printed[len(lines):]:
+                heard(line)
+            lines = printed
+            if status.get("succeeded"):
+                return
+            if any(c["type"] == "Failed" and c["status"] == "True" for c in status.get("conditions", [])):
+                raise Failed("The job failed.\n" + "\n".join(lines[-15:]))
             time.sleep(3)
         raise Failed("It took too long.")
     finally:
@@ -254,18 +268,18 @@ def manual_job(cron, name, change=lambda box: None):
 def backup_jobs():
     return [c for c in kubectl("get", "cronjobs", "-A")["items"] if c["metadata"]["name"].endswith("backup")]
 
-@task("backup", "Back up the databases now", "The same backup that runs every night at 00:00, without waiting for it. Good before a risky change.",
-      group="Protect", touches="One new file per database in Cloudflare R2", spares="The databases, which are only read", preview=False)
+@task("backup", "Back up the databases now", "The same backup that runs every night at 00:00, without waiting for it. Good before a risky change. The last five are kept.",
+      group="Protect", touches="One new file per database in Cloudflare R2", spares="The nightly backups, which stay apart, and the databases, which are only read", preview=False)
 def backup(job):
     said = []
+    def heard(line):
+        if "backup ok" in line or "WARNING" in line:
+            said.append(line)
+            job.say(line, "warn" if "WARNING" in line else "info")
     for cron in backup_jobs():
-        ns = cron["metadata"]["namespace"]
+        ns, name = cron["metadata"]["namespace"], f"backup-now-{int(time.time())}"
         job.say(f"Backing up {ns}")
-        name = f"backup-now-{int(time.time())}"
-        for line in run_job(job, ns, name, manual_job(cron, name), 900).splitlines():
-            if "backup ok" in line or "WARNING" in line:
-                job.say(line, "warn" if "WARNING" in line else "info")
-                said.append(line)
+        run_job(ns, name, manual_job(cron, name, lambda box: box.setdefault("env", []).append({"name": "MANUAL", "value": "1"})), 900, heard)
     good = [s for s in said if "backup ok" in s]
     if not good or len(good) != len(said):
         raise Failed("At least one database was not saved.")
@@ -280,6 +294,7 @@ su-exec postgres pg_ctl -w -o "-c listen_addresses='' -c fsync=off -c shared_buf
 unset PGPASSWORD
 for folder in $(aws s3api list-objects-v2 --bucket "$R2_BUCKET" --delimiter / $E --query 'CommonPrefixes[].Prefix' --output text); do
   name=${folder%/}
+  [ "$name" = manual ] && continue
   key=$(aws s3api list-objects-v2 --bucket "$R2_BUCKET" --prefix "$folder" $E --query 'sort_by(Contents,&LastModified)[-1].Key' --output text)
   case "$key" in *.sql.gz) ;; *) continue ;; esac
   aws s3 cp "s3://$R2_BUCKET/$key" /tmp/dump.sql.gz $E >/dev/null
@@ -295,20 +310,23 @@ done
 @task("restore", "Prove that the backups work", "Downloads the newest backup of each database, restores it into a temporary one and counts what came back.",
       group="Protect", schedule={"every": "week", "at": "02:00", "on": 6}, preview=False, touches="Nothing. The temporary database disappears at the end", spares="The real databases, which are not opened")
 def restore(job):
-    lines = []
+    items, bad = [], []
+    def heard(line):
+        if not line.startswith("CHECK "):
+            return
+        _, name, file, weight, tables, rows, errors = line.split()
+        good = int(tables) > 0 and int(errors) == 0
+        text = f"{many(int(tables), 'table')}, {int(rows):,} rows" + ("" if int(errors) == 0 else f", {errors} errors")
+        items.append({"name": name, "detail": f"{file}: {text}", "size": int(weight), "state": "ok" if good else "bad"})
+        job.say(f"{name}: {text}", "info" if good else "error")
+        if not good:
+            bad.append(name)
     for cron in backup_jobs():
         ns, name = cron["metadata"]["namespace"], f"restore-check-{int(time.time())}"
         job.say(f"Restoring what {ns} saved")
         def check_instead(box):
             box["args"], box["resources"] = [RESTORE], {"requests": {"cpu": "20m", "memory": "64Mi"}, "limits": {"memory": "512Mi"}}
-        lines += [line.split()[1:] for line in run_job(job, ns, name, manual_job(cron, name, check_instead), 1200).splitlines() if line.startswith("CHECK ")]
-    items, bad = [], []
-    for name, file, weight, tables, rows, errors in lines:
-        good = int(tables) > 0 and int(errors) == 0
-        items.append({"name": name, "detail": f"{file}: {many(int(tables), 'table')}, {int(rows):,} rows" + ("" if int(errors) == 0 else f", {errors} errors"), "size": int(weight), "state": "ok" if good else "bad"})
-        job.say(f"{name}: {many(int(tables), 'table')}, {int(rows):,} rows", "info" if good else "error")
-        if not good:
-            bad.append(name)
+        run_job(ns, name, manual_job(cron, name, check_instead), 1200, heard)
     if bad or not items:
         raise Failed(f"Could not restore {', '.join(bad) or 'anything'}.")
     return {"summary": f"{many(len(items), 'backup')} restored and read", "result": plan(items)}
@@ -344,7 +362,7 @@ def read_report(report):
 @task("vulnerabilities", "Look for known vulnerabilities", "Reads the packages inside each running app and compares them with the public lists of vulnerabilities. Slow on purpose: one app at a time, with little processor.",
       group="Protect", schedule={"every": "week", "at": "03:00", "on": 0}, preview=False, touches="Nothing. It only reads", spares="")
 def vulnerabilities(job):
-    image = media_env()["IMG_TRIVY"]
+    image = re.search(r"(?m)^TRIVY=(.+)$", (HOME / "images.env").read_text())[1]
     SCANNED.mkdir(parents=True, exist_ok=True)
     trivy = ("docker", "run", "--rm", "--cpus", "0.6", "--memory", "900m", "--security-opt", "no-new-privileges", "--cap-drop", "ALL", "--cap-add", "DAC_READ_SEARCH", "--read-only", "--tmpfs", "/tmp", "-v", f"{SCANNED.resolve()}:/cache")
     job.say("Downloading today's list of vulnerabilities")
@@ -386,8 +404,13 @@ def checkup(job):
     addresses = facts.addresses()["hosts"]
     lost = [a["host"] for a in addresses if a["status"] is None or a["status"] >= 500]
     row("Public addresses", not lost, f"{len(addresses)} answer" if not lost else f"{', '.join(lost)} do not answer")
-    soon = [a["host"] for a in addresses if a["until"] and a["until"] - time.time() < 14 * 86400]
-    row("Certificates", not soon, "all valid for more than 14 days" if not soon else f"{', '.join(soon)} expire in less than 14 days", warn=True)
+    # cert-manager renews with a third of the life left, and lives are getting shorter, so a share says more than a number of days
+    soon = [a["host"] for a in addresses if a["until"] and a["until"] - time.time() < (a["until"] - a["since"]) / 4]
+    row("Certificates", not soon, "all renewed in time" if not soon else f"{', '.join(soon)} should have been renewed by now", warn=True)
+    elsewhere = [a["host"] for a in addresses if a["points"] and not a["here"]]
+    row("DNS", not elsewhere, "every name points only here" if not elsewhere else f"{', '.join(elsewhere)} also points somewhere else", warn=True)
+    ajar = [a["host"] for a in addresses if a["gate"] and a["status"] == 200]
+    row("Private apps", not ajar, "closed to strangers" if not ajar else f"{', '.join(ajar)} opened without signing in")
     job.progress(0.6)
     for cron in backup_jobs():
         at = cron.get("status", {}).get("lastSuccessfulTime")

@@ -108,15 +108,15 @@ def hosts_of(ingresses, routes):
 
 def probe(host):
     """What a stranger meets at this address: where it points, its certificate, its first answer, and what it asks of search engines."""
-    out = {"points": [], "here": False, "until": None, "secure": False, "status": None, "to": None, "noindex": False, "why": None}
+    out = {"points": [], "here": False, "since": None, "until": None, "secure": False, "status": None, "to": None, "noindex": False, "why": None}
     try:
         out["points"] = sorted({a[4][0] for a in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)})
-        out["here"] = SERVER in out["points"]
+        out["here"] = out["points"] == [SERVER]  # a forgotten second record breaks the certificate
     except OSError:
         return {**out, "why": "This name does not exist in the DNS yet."}
     try:
         with socket.create_connection((host, 443), 10) as raw, ssl.create_default_context().wrap_socket(raw, server_hostname=host) as tls:
-            out |= {"until": ssl.cert_time_to_seconds(tls.getpeercert()["notAfter"]), "secure": True}
+            out |= {"since": ssl.cert_time_to_seconds(tls.getpeercert()["notBefore"]), "until": ssl.cert_time_to_seconds(tls.getpeercert()["notAfter"]), "secure": True}
     except ssl.SSLError:
         return {**out, "why": "The certificate is not valid yet."}
     except OSError as e:
