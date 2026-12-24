@@ -19,7 +19,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       initContainers:
         - name: fetch-presentations
-          image: curlimages/curl:8.24.0
+          image: curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
           command: [/bin/sh, -ec]
           args:
             - |
@@ -63,7 +63,7 @@ spec:
             - { name: tmp, mountPath: /tmp }
       containers:
         - name: nginx
-          image: nginxinc/nginx-unprivileged:1.30-alpine
+          image: nginxinc/nginx-unprivileged:1.30.6-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: { drop: [ALL] }

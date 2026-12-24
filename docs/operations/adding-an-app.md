@@ -130,9 +130,10 @@ Open a PR (see [CONTRIBUTING](../../CONTRIBUTING.md)). Once merged to `main`, Ar
 
 ## Upgrading components
 
-- **Application images** track `:latest`. CI pushes first-party images on merge; third-party images follow their upstream registry. Restart only Deployment names present in that app, for example `kubectl -n <name> rollout restart deploy/<deployment>`. Automating this with argocd-image-updater is a later milestone.
-- **Helm-based platform components** (cert-manager, sealed-secrets, kube-prometheus-stack) are pinned by chart version in their `argocd/platform-*.yaml`. Upgrade by bumping `targetRevision`, reading the chart's changelog for CRD or values changes, and pushing. ArgoCD applies it. The monitoring app uses `ServerSideApply=true` because the Prometheus CRDs exceed the client-side apply size limit.
-- **ArgoCD itself** is installed by `bootstrap/install.sh`, which tracks the `stable` channel (currently v3.6.7). Re-running the script upgrades it; the runtime trims (dex and notifications scaled to zero, `server.insecure=true`) are re-applied idempotently.
+- **Third-party images and charts** are pinned here, images with their digest. `updates/` looks for new versions every day and opens a pull request for each one, listed on Core's Updates page. Read what changed and merge it. How it works and how it is undone: [updates](updates.md).
+- **First-party images** track `:latest`, pushed by CI on merge. Restart only Deployment names present in that app, for example `kubectl -n <name> rollout restart deploy/<deployment>`.
+- **A new third-party image or chart** goes in `IMAGES` or `CHARTS`, in `updates/check.py`, with an exact version in the manifest. The monitoring app uses `ServerSideApply=true` because the Prometheus CRDs exceed the client-side apply size limit.
+- **ArgoCD itself** is installed by `bootstrap/install.sh`, at the version of `ARGOCD_VERSION`. Raising it and re-running the script upgrades it; the runtime trims (dex and notifications scaled to zero, `server.insecure=true`) are re-applied idempotently.
 - **k3s** upgrades are node-level, done over SSH, outside GitOps.
 
 Always change one component at a time and confirm the app returns green in ArgoCD and healthy in Grafana before moving on.

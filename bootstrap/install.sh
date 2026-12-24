@@ -8,7 +8,7 @@ set -euo pipefail
 REPO_URL="https://github.com/mateuseap/homelab"
 # "stable" tracks the latest stable release; older pins hit diff-schema bugs
 # against current Kubernetes (e.g. .status.terminatingReplicas on 2.12).
-ARGOCD_VERSION="stable"
+ARGOCD_VERSION="v3.6.7"
 
 log() { echo -e "\033[1;32m[homelab]\033[0m $*"; }
 

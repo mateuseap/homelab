@@ -359,6 +359,15 @@ class Handler(BaseHTTPRequestHandler):
         print(self.headers.get("Host") if self.headers else "-", fmt % args, flush=True)
 
 
+def fits(app):
+    """After an update of the app: can the page still be changed, and does the sign-in still work?"""
+    if app == "jellyfin":
+        return jellyfin_index()[0] == 200 and bool(jellyfin("homelab-update-check", ""))
+    return bool(login_page(app, PORTS[app])) and bool(COOKIE_LOGINS[app](""))
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["check"]:
+        sys.exit(0 if fits(sys.argv[2]) else f"{sys.argv[2]}: the sign-in does not work with this version")
     threading.Thread(target=watch, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", int(os.environ.get("PORT", "8080"))), Handler).serve_forever()
