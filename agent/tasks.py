@@ -1,0 +1,404 @@
+"""The routines. Each one says what it would do before it does it, and stops between steps when asked."""
+import json
+import os
+import re
+import shutil
+import subprocess
+import time
+import urllib.request
+from pathlib import Path
+
+from agent import Failed, call, choice, kubectl, learn, number, sh, switch, task
+
+MEDIA = Path("/opt/media-stack")
+STATE = Path("/var/lib/media-stack")
+TRANSCODES = STATE / "config/jellyfin/cache/transcodes"
+GB = 1e9
+
+def free():
+    return shutil.disk_usage("/").free
+
+def size(n):
+    return f"{n / GB:.1f} GB" if n >= GB else f"{n / 1e6:.0f} MB" if n >= 1e6 else f"{n / 1e3:.0f} KB"
+
+def many(n, one, several=None):
+    return f"{n} {one if n == 1 else several or one + 's'}"
+
+def plan(items, notes=(), **more):
+    """What a preview answers: the things it would touch, the heaviest first."""
+    return {"items": sorted(items, key=lambda i: -(i.get("size") or 0)), "notes": list(notes), **more}
+
+def media_env():
+    return dict(re.findall(r"^([A-Z_]+)=(.*)$", (MEDIA / "env/.env").read_text(), re.M))
+
+def ask(url, **headers):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=20) as res:
+        return json.loads(res.read())
+
+def jellyfin(path):
+    return ask("http://127.0.0.1:18096" + path, Authorization=f'MediaBrowser Token="{media_env()["JELLYFIN_API_KEY"]}"')
+
+def watching():
+    return [s["NowPlayingItem"]["Name"] for s in jellyfin("/Sessions") if s.get("NowPlayingItem")]
+
+def unready():
+    """Pods that should be up and are not."""
+    return {f"{p['metadata']['namespace']}/{p['metadata']['name']}" for p in kubectl("get", "pods", "-A")["items"]
+            if p["status"].get("phase") not in ("Running", "Succeeded") or p["status"]["phase"] == "Running" and not all(c["ready"] for c in p["status"].get("containerStatuses", []))}
+
+def still_well(job, before):
+    """Stops a cleaning if an app that was up went down since."""
+    if (lost := unready() - before) and (time.sleep(45) or (lost := unready() - before)):
+        raise Failed(f"Stopped: {', '.join(sorted(lost))} went down in the middle.")
+
+# Images of the cluster.
+
+def full_name(image):
+    """The complete name that containerd uses: redis:8 is docker.io/library/redis:8."""
+    first, _, rest = image.partition("/")
+    if not rest:
+        image = "docker.io/library/" + image
+    elif "." not in first and ":" not in first and first != "localhost":
+        image = "docker.io/" + image
+    return image if "@" in image or ":" in image.rsplit("/", 1)[-1] else image + ":latest"
+
+def named(o):
+    """Every image that a manifest mentions, at any depth."""
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k == "image" and isinstance(v, str):
+                yield v
+            else:
+                yield from named(v)
+    elif isinstance(o, list):
+        for v in o:
+            yield from named(v)
+
+def sort_images(images, used, wanted, keep, made):
+    """(what goes, how many stay). `used`: ids and names in containers. `wanted`: names in manifests. `made` dates an image: the newest `keep` unused of each app stay."""
+    digests = {w.split("@")[1] for w in wanted if "@" in w}
+    old, stay = {}, 0
+    for i in images:
+        names = set(i.get("repoTags") or []) | set(i.get("repoDigests") or [])
+        if i.get("pinned") or not i.get("repoDigests") or i["id"] in used or names & (used | wanted) or any(n.split("@")[-1] in digests for n in names):
+            stay += 1
+        else:
+            old.setdefault(i["repoDigests"][0].split("@")[0], []).append(i)
+    going = []
+    for repository, group in old.items():
+        group.sort(key=lambda i: made(i["id"]), reverse=True)
+        stay += len(group[:keep])
+        going += [{"id": i["id"], "size": int(i["size"]), "repository": repository} for i in group[keep:]]
+    return going, stay
+
+def in_containers():
+    boxes = json.loads(sh("k3s", "crictl", "ps", "-a", "-o", "json"))["containers"]
+    return {x for b in boxes for x in (b["imageRef"], b["image"]["image"], b.get("imageId")) if x}
+
+def old_images(keep):
+    images = json.loads(sh("k3s", "crictl", "images", "-o", "json"))["images"]
+    wanted = {full_name(n) for kind in ("deploy", "sts", "ds", "cronjob", "job", "pod") for i in kubectl("get", kind, "-A")["items"] for n in named(i["spec"])}
+    return sort_images(images, in_containers(), wanted, keep, lambda i: json.loads(sh("k3s", "crictl", "inspecti", i))["info"]["imageSpec"].get("created", ""))
+
+@task("images", "Old versions of the apps", "Every deploy leaves the previous image on the disk. This removes the ones that no app uses any more.",
+      group="Clean", fields=[number("keep", "Versions to keep of each app, to go back quickly", 1, 0, 5)],
+      schedule={"every": "week", "at": "04:30", "on": 6}, touches="Container images of the cluster", spares="Images in use, and any image that a manifest names")
+def images(job):
+    going, stay = old_images(job.params["keep"])
+    if job.preview:
+        groups = {}
+        for i in going:
+            g = groups.setdefault(i["repository"], {"name": i["repository"].split("/", 1)[-1], "count": 0, "size": 0})
+            g["count"] += 1
+            g["size"] += i["size"]
+        items = [{"name": g["name"], "detail": many(g["count"], "version"), "size": g["size"]} for g in groups.values()]
+        return {"summary": f"{many(len(going), 'image')} to remove, {stay} stay", "result": plan(items, ["Images share layers, so the space that comes back differs a little from the sum."] if items else [])}
+    before, start, gone, kept = unready(), free(), 0, []
+    for n, i in enumerate(going):
+        if n % 20 == 0:
+            job.check()
+            used = in_containers()
+            still_well(job, before)
+        if i["id"] in used:
+            continue
+        try:
+            sh("k3s", "crictl", "--timeout", "120s", "rmi", i["id"])
+            gone += 1
+            job.say(f"Removed {i['repository'].split('/', 1)[-1]} ({size(i['size'])})")
+        except Failed as e:
+            kept.append(i["repository"])
+            job.say(str(e), "warn")
+        job.progress((n + 1) / len(going))
+    still_well(job, before)
+    freed = max(free() - start, 0)
+    return {"summary": f"{many(gone, 'image')} removed" + (f", {len(kept)} could not be" if kept else ""), "freed": freed}
+
+@task("docker", "Leftovers of the streaming server's builds", "Images that Docker keeps after an update, and the cache of builds.",
+      group="Clean", fields=[number("days", "Only what is older than", 7, 1, 90, "days")],
+      schedule={"every": "month", "at": "04:50", "on": 1}, touches="Docker images and build cache", spares="Volumes, containers, and every image that the streaming server's files name")
+def docker(job):
+    limit = time.time() - job.params["days"] * 86400
+    named_here = "\n".join(p.read_text(errors="ignore") for folder in ("compose", "scripts", "env") for p in (MEDIA / folder).rglob("*") if p.is_file())
+    using = set(sh("docker", "ps", "-aq", "--no-trunc", "--format", "{{.Image}}").split()) | set(sh("docker", "inspect", "--format", "{{.Image}}", *sh("docker", "ps", "-aq").split()).split())
+    going = []
+    for i in json.loads(sh("docker", "image", "inspect", *dict.fromkeys(sh("docker", "images", "-q", "--no-trunc").split()))):
+        names = (i.get("RepoTags") or []) + (i.get("RepoDigests") or [])
+        made = time.mktime(time.strptime(i["Created"][:19], "%Y-%m-%dT%H:%M:%S")) if i.get("Created") else 0
+        if i["Id"] not in using and not set(names) & using and made < limit and not any(n.split("@")[-1] in named_here if "@" in n else n in named_here for n in names):
+            going.append({"id": i["Id"], "name": (names or [i["Id"][7:19]])[0].split("@")[0], "size": i["Size"]})
+    cache = sum(float(m[1]) * {"B": 1, "kB": 1e3, "MB": 1e6, "GB": 1e9}[m[2]] for line in sh("docker", "system", "df", "--format", "{{.Type}}|{{.Reclaimable}}").splitlines()
+                if line.startswith("Build Cache") and (m := re.search(r"\|([\d.]+)([kMG]?B)", line)))
+    if job.preview:
+        return {"summary": f"{many(len(going), 'image')}, and the build cache", "result": plan([{"name": i["name"], "detail": "image", "size": i["size"]} for i in going] + ([{"name": "Build cache", "detail": f"what is older than {job.params['days']} days", "size": int(cache)}] if cache else []))}
+    start = free()
+    for i in going:
+        job.check()
+        job.say(f"Removing {i['name']}")
+        sh("docker", "rmi", i["id"], ok=(0, 1))
+    job.say("Removing the build cache")
+    sh("docker", "builder", "prune", "-f", "--filter", f"until={job.params['days'] * 24}h")
+    return {"summary": f"{many(len(going), 'image')} and the build cache removed", "freed": max(free() - start, 0)}
+
+@task("transcodes", "Leftovers of playback", "When a browser cannot play a file as it is, Jellyfin writes a converted copy in pieces. Some stay behind after the film is closed.",
+      group="Clean", schedule={"every": "day", "at": "05:10"}, touches="Converted pieces in Jellyfin's cache", spares="Films and series. Does nothing while someone watches")
+def transcodes(job):
+    files = [f for f in os.scandir(TRANSCODES) if f.is_file() and f.name.rsplit(".", 1)[-1] in ("ts", "mp4", "m4s", "m3u8", "vtt")]
+    total, now = sum(f.stat().st_size for f in files), watching()
+    if now:
+        return {"summary": f"Someone is watching {now[0]}, so nothing was touched", "freed": 0, "result": plan([], [f"Someone is watching {now[0]}. Try again later."])}
+    if job.preview:
+        return {"summary": f"{many(len(files), 'piece')}, {size(total)}", "result": plan([{"name": "Converted pieces", "detail": many(len(files), "file"), "size": total}] if files else [])}
+    for f in files:
+        os.unlink(f.path)
+    return {"summary": f"{many(len(files), 'piece')} removed", "freed": total}
+
+@task("logs", "Old logs and downloaded packages", "The system journal, rotated logs, and the installers that apt keeps after using them.",
+      group="Clean", fields=[number("days", "Keep the journal of the last", 14, 3, 90, "days")],
+      schedule={"every": "week", "at": "05:20", "on": 6}, touches="/var/log/journal, rotated files of /var/log, /var/cache/apt", spares="Logs of the apps, which Loki deletes after 72 hours")
+def logs(job):
+    limit = time.time() - job.params["days"] * 86400
+    rotated = [p for p in Path("/var/log").rglob("*") if re.search(r"\.(gz|xz|\d+)$", p.name) and p.is_file() and not p.is_symlink() and "journal" not in p.parts and "pods" not in p.parts and "containers" not in p.parts and p.stat().st_mtime < limit]
+    installers = [p for p in Path("/var/cache/apt/archives").glob("*.deb")]
+    weigh = lambda files: sum(p.stat().st_size for p in files)
+    if job.preview:
+        journal = sum(p.stat().st_size for p in Path("/var/log/journal").rglob("*@*.journal") if p.stat().st_mtime < limit)
+        rows = [("Journal", f"older than {job.params['days']} days", journal), ("Rotated logs", many(len(rotated), "file"), weigh(rotated)), ("Installers", many(len(installers), "package"), weigh(installers))]
+        return {"summary": size(sum(r[2] for r in rows)), "result": plan([{"name": n, "detail": d, "size": s} for n, d, s in rows if s])}
+    start = free()
+    job.say(sh("journalctl", f"--vacuum-time={job.params['days']}d", "-q") or "Journal trimmed")
+    for p in rotated:
+        p.unlink(missing_ok=True)
+    job.say(f"{many(len(rotated), 'rotated log')} removed")
+    sh("apt-get", "clean")
+    return {"summary": "Logs and installers removed", "freed": max(free() - start, 0)}
+
+# The system.
+
+HANDS_OFF = re.compile(r"^(docker|containerd)")  # upgrading these restarts every container of the streaming server
+
+def upgradable():
+    out = []
+    for line in sh("apt", "list", "--upgradable", env={"LC_ALL": "C"}).splitlines():
+        if m := re.match(r"([^/]+)/(\S+) (\S+) \S+ \[upgradable from: ([^]]+)]", line):
+            out.append({"name": m[1], "from": m[4], "to": m[3], "security": "-security" in m[2]})
+    return out
+
+@task("packages", "Updates of the operating system", "Ubuntu already installs security fixes by itself every day. This brings the rest, or does it now.",
+      group="Update", fields=[choice("which", "Install", "all", ("security", "Security fixes only"), ("all", "Everything that keeps the same packages"))],
+      schedule={"every": "week", "at": "05:40", "on": 6}, touches="Packages of Ubuntu", spares="Docker, k3s and the kernel in use. Never restarts the server: it says when a restart is needed")
+def packages(job):
+    sh("apt-get", "update", "-qq", timeout=300)
+    found = [p for p in upgradable() if job.params["which"] == "all" or p["security"]]
+    going, left = [p for p in found if not HANDS_OFF.match(p["name"])], [p["name"] for p in found if HANDS_OFF.match(p["name"])]
+    notes = [f"{', '.join(left)} left out: they restart the streaming server. The runbook covers them."] if left else []
+    if job.preview or not going:
+        return {"summary": f"{many(len(going), 'package')} to update" if going else "Everything is up to date",
+                "result": plan([{"name": p["name"], "detail": f"{p['from']} to {p['to']}" + (", security" if p["security"] else "")} for p in going], notes)}
+    before = unready()
+    job.say(f"Installing {many(len(going), 'package')}")
+    quiet = {"DEBIAN_FRONTEND": "noninteractive", "NEEDRESTART_MODE": "l", "NEEDRESTART_SUSPEND": "1"}
+    out = sh("apt-get", "install", "-y", "-q", "--only-upgrade", "--no-remove", "-o", "Dpkg::Options::=--force-confold", *(p["name"] for p in going), env=quiet, timeout=1800)
+    for line in out.splitlines():
+        if line.startswith("Setting up"):
+            job.say(line)
+    still_well(job, before)
+    restart = Path("/var/run/reboot-required").exists()
+    return {"summary": f"{many(len(going), 'package')} updated" + (". The server needs a restart to use the new kernel" if restart else ""), "result": plan([], notes)}
+
+# Backups.
+
+def run_job(job, namespace, name, manifest, wait):
+    """Runs a Kubernetes job to the end and returns what it printed."""
+    sh("k3s", "kubectl", "-n", namespace, "create", "-f", "-", input=json.dumps(manifest))
+    try:
+        until = time.time() + wait
+        while time.time() < until:
+            status = kubectl("-n", namespace, "get", "job", name)["status"]
+            if status.get("succeeded") or any(c["type"] == "Failed" and c["status"] == "True" for c in status.get("conditions", [])):
+                printed = sh("k3s", "kubectl", "-n", namespace, "logs", f"job/{name}", "--tail=200", ok=(0, 1))
+                if not status.get("succeeded"):
+                    raise Failed("The job failed.\n" + printed[-1500:])
+                return printed
+            job.check()
+            time.sleep(3)
+        raise Failed("It took too long.")
+    finally:
+        sh("k3s", "kubectl", "-n", namespace, "delete", "job", name, "--wait=false", "--ignore-not-found")
+
+def manual_job(cron, name, change=lambda box: None):
+    spec = json.loads(json.dumps(cron["spec"]["jobTemplate"]["spec"]))
+    spec |= {"backoffLimit": 0, "ttlSecondsAfterFinished": 600}
+    change(spec["template"]["spec"]["containers"][0])
+    return {"apiVersion": "batch/v1", "kind": "Job", "metadata": {"name": name, "namespace": cron["metadata"]["namespace"], "labels": {"app.kubernetes.io/managed-by": "homelab-agent"}}, "spec": spec}
+
+def backup_jobs():
+    return [c for c in kubectl("get", "cronjobs", "-A")["items"] if c["metadata"]["name"].endswith("backup")]
+
+@task("backup", "Back up the databases now", "The same backup that runs every night at 00:00, without waiting for it. Good before a risky change.",
+      group="Protect", touches="One new file per database in Cloudflare R2", spares="The databases, which are only read", preview=False)
+def backup(job):
+    said = []
+    for cron in backup_jobs():
+        ns = cron["metadata"]["namespace"]
+        job.say(f"Backing up {ns}")
+        name = f"backup-now-{int(time.time())}"
+        for line in run_job(job, ns, name, manual_job(cron, name), 900).splitlines():
+            if "backup ok" in line or "WARNING" in line:
+                job.say(line, "warn" if "WARNING" in line else "info")
+                said.append(line)
+    good = [s for s in said if "backup ok" in s]
+    if not good or len(good) != len(said):
+        raise Failed("At least one database was not saved.")
+    return {"summary": f"{many(len(good), 'database')} saved"}
+
+RESTORE = r"""set -eu
+E="--endpoint-url ${R2_ENDPOINT}"
+apk add --no-cache aws-cli >/dev/null
+export PGDATA=/tmp/check; mkdir -p "$PGDATA"; chown postgres "$PGDATA"
+su-exec postgres initdb -A trust >/dev/null 2>&1
+su-exec postgres pg_ctl -w -o "-c listen_addresses='' -c fsync=off -c shared_buffers=32MB" start >/dev/null
+unset PGPASSWORD
+for folder in $(aws s3api list-objects-v2 --bucket "$R2_BUCKET" --delimiter / $E --query 'CommonPrefixes[].Prefix' --output text); do
+  name=${folder%/}
+  key=$(aws s3api list-objects-v2 --bucket "$R2_BUCKET" --prefix "$folder" $E --query 'sort_by(Contents,&LastModified)[-1].Key' --output text)
+  case "$key" in *.sql.gz) ;; *) continue ;; esac
+  aws s3 cp "s3://$R2_BUCKET/$key" /tmp/dump.sql.gz $E >/dev/null
+  psql -q -U postgres -c 'drop database if exists restored' -c 'create database restored' >/dev/null
+  gunzip -c /tmp/dump.sql.gz | psql -q -U postgres restored >/dev/null 2>/tmp/errors || true
+  psql -q -U postgres restored -c analyze
+  tables=$(psql -At -U postgres restored -c "select count(*) from pg_stat_user_tables")
+  rows=$(psql -At -U postgres restored -c "select coalesce(sum(n_live_tup),0) from pg_stat_user_tables")
+  echo "CHECK $name $(basename "$key") $(wc -c < /tmp/dump.sql.gz) $tables $rows $(grep -vc 'role .* does not exist' /tmp/errors || true)"
+done
+"""
+
+@task("restore", "Prove that the backups work", "Downloads the newest backup of each database, restores it into a temporary one and counts what came back.",
+      group="Protect", schedule={"every": "week", "at": "02:00", "on": 6}, preview=False, touches="Nothing. The temporary database disappears at the end", spares="The real databases, which are not opened")
+def restore(job):
+    lines = []
+    for cron in backup_jobs():
+        ns, name = cron["metadata"]["namespace"], f"restore-check-{int(time.time())}"
+        job.say(f"Restoring what {ns} saved")
+        def check_instead(box):
+            box["args"], box["resources"] = [RESTORE], {"requests": {"cpu": "20m", "memory": "64Mi"}, "limits": {"memory": "512Mi"}}
+        lines += [line.split()[1:] for line in run_job(job, ns, name, manual_job(cron, name, check_instead), 1200).splitlines() if line.startswith("CHECK ")]
+    items, bad = [], []
+    for name, file, weight, tables, rows, errors in lines:
+        good = int(tables) > 0 and int(errors) == 0
+        items.append({"name": name, "detail": f"{file}: {many(int(tables), 'table')}, {int(rows):,} rows" + ("" if int(errors) == 0 else f", {errors} errors"), "size": int(weight), "state": "ok" if good else "bad"})
+        job.say(f"{name}: {many(int(tables), 'table')}, {int(rows):,} rows", "info" if good else "error")
+        if not good:
+            bad.append(name)
+    if bad or not items:
+        raise Failed(f"Could not restore {', '.join(bad) or 'anything'}.")
+    return {"summary": f"{many(len(items), 'backup')} restored and read", "result": plan(items)}
+
+# Vulnerabilities.
+
+BOXES = Path("/run/k3s/containerd/io.containerd.runtime.v2.task/k8s.io")
+SCANNED = Path("/var/lib/homelab-agent/trivy")
+LEVELS = ("CRITICAL", "HIGH")
+
+def running_images():
+    """One running container of each image, with the folder where its files are."""
+    out = {}
+    for b in json.loads(sh("k3s", "crictl", "ps", "-o", "json"))["containers"]:
+        root, pod = BOXES / b["id"] / "rootfs", b["labels"]
+        entry = out.setdefault(b["imageRef"], {"image": b["image"].get("userSpecifiedImage") or b["image"]["image"], "root": str(root), "apps": set()})
+        entry["apps"].add(pod["io.kubernetes.pod.namespace"])
+    for b in json.loads(sh("docker", "inspect", *sh("docker", "ps", "-q").split())):
+        root = b.get("GraphDriver", {}).get("Data", {}).get("MergedDir") or f"/proc/{b['State']['Pid']}/root"
+        out.setdefault(b["Image"], {"image": b["Config"]["Image"], "root": root, "apps": set()})["apps"].add(b["Name"].strip("/").removeprefix("media-"))
+    return out
+
+def read_report(report):
+    """Counts of what matters in a Trivy report, and the worst findings that already have a fix."""
+    seen = {}
+    for part in report.get("Results") or []:
+        for v in part.get("Vulnerabilities") or []:
+            if v["Severity"] in LEVELS:
+                seen[v["VulnerabilityID"], v["PkgName"]] = {"id": v["VulnerabilityID"], "package": v["PkgName"], "has": v.get("InstalledVersion"), "fixed": v.get("FixedVersion") or None, "level": v["Severity"].lower(), "title": (v.get("Title") or "")[:160]}
+    found = sorted(seen.values(), key=lambda v: (v["level"] != "critical", not v["fixed"], v["id"]))
+    return {"critical": sum(v["level"] == "critical" for v in found), "high": sum(v["level"] == "high" for v in found), "fixable": sum(bool(v["fixed"]) for v in found), "worst": found[:12]}
+
+@task("vulnerabilities", "Look for known vulnerabilities", "Reads the packages inside each running app and compares them with the public lists of vulnerabilities. Slow on purpose: one app at a time, with little processor.",
+      group="Protect", schedule={"every": "week", "at": "03:00", "on": 0}, preview=False, touches="Nothing. It only reads", spares="")
+def vulnerabilities(job):
+    image = media_env()["IMG_TRIVY"]
+    SCANNED.mkdir(parents=True, exist_ok=True)
+    trivy = ("docker", "run", "--rm", "--cpus", "0.6", "--memory", "900m", "--security-opt", "no-new-privileges", "--cap-drop", "ALL", "--cap-add", "DAC_READ_SEARCH", "--read-only", "--tmpfs", "/tmp", "-v", f"{SCANNED.resolve()}:/cache")
+    job.say("Downloading today's list of vulnerabilities")
+    sh(*trivy, image, "--cache-dir", "/cache", "image", "--download-db-only", "-q", timeout=900)
+    out, images = [], running_images()
+    for n, (_, i) in enumerate(sorted(images.items(), key=lambda x: x[1]["image"])):
+        job.check()
+        try:
+            report = json.loads(sh(*trivy, "--network", "none", "-v", f"{i['root']}:/app:ro", image, "--cache-dir", "/cache", "rootfs", "--scanners", "vuln", "--severity", ",".join(LEVELS), "--skip-db-update", "--offline-scan", "-q", "-f", "json", "/app", timeout=600))
+        except (Failed, ValueError) as e:
+            job.say(f"{i['image'].split('@')[0]}: could not be read. {str(e)[-200:]}", "warn")
+            continue
+        found = {"image": i["image"].split("@")[0], "apps": sorted(i["apps"]), **read_report(report)}
+        out.append(found)
+        job.say(f"{found['image']}: {found['critical']} critical, {found['high']} high, {found['fixable']} with a fix", "warn" if found["critical"] else "info")
+        job.progress((n + 1) / len(images))
+    out.sort(key=lambda i: (-i["critical"], -i["high"]))
+    learn("vulnerabilities", {"images": out})
+    critical, fixable = sum(i["critical"] for i in out), sum(i["fixable"] for i in out)
+    return {"summary": f"{many(len(out), 'image')} read: {critical} critical, {sum(i['high'] for i in out)} high, {fixable} with a fix",
+            "result": plan([{"name": i["image"], "detail": f"{i['critical']} critical, {i['high']} high, {i['fixable']} with a fix", "state": "bad" if i["critical"] else "warn" if i["high"] else "ok"} for i in out])}
+
+# A look at everything.
+
+@task("checkup", "Check everything", "One look at the whole server: apps, addresses, certificates, backups, disk and services of the system.",
+      group="Protect", schedule={"every": "day", "at": "07:00"}, preview=False, touches="Nothing. It only looks")
+def checkup(job):
+    import facts
+    rows = []
+    def row(name, good, detail, warn=False):
+        rows.append({"name": name, "detail": detail, "state": "ok" if good else "warn" if warn else "bad"})
+        job.say(f"{name}: {detail}", "info" if good else "warn" if warn else "error")
+    apps = kubectl("get", "applications.argoproj.io", "-n", "argocd")["items"]
+    off = [a["metadata"]["name"] for a in apps if a["status"].get("sync", {}).get("status") != "Synced" or a["status"].get("health", {}).get("status") != "Healthy"]
+    row("Apps in ArgoCD", not off, f"{len(apps)} as declared in git" if not off else f"{', '.join(off)} differ from git or are not healthy")
+    down = unready()
+    row("Pods", not down, "all ready" if not down else f"not ready: {', '.join(sorted(down))}")
+    job.progress(0.2)
+    addresses = facts.addresses()["hosts"]
+    lost = [a["host"] for a in addresses if a["status"] is None or a["status"] >= 500]
+    row("Public addresses", not lost, f"{len(addresses)} answer" if not lost else f"{', '.join(lost)} do not answer")
+    soon = [a["host"] for a in addresses if a["until"] and a["until"] - time.time() < 14 * 86400]
+    row("Certificates", not soon, "all valid for more than 14 days" if not soon else f"{', '.join(soon)} expire in less than 14 days", warn=True)
+    job.progress(0.6)
+    for cron in backup_jobs():
+        at = cron.get("status", {}).get("lastSuccessfulTime")
+        age = (time.time() - facts.when(at)) / 3600 if at else None
+        row(f"Backup of {cron['metadata']['namespace']}", age is not None and age < 26, f"{age:.0f} hours ago" if age is not None else "never finished")
+    use = shutil.disk_usage("/")
+    row("Disk", use.used / use.total < 0.8, f"{use.used / use.total:.0%} used, {size(use.free)} free", warn=use.used / use.total < 0.9)
+    failed = [line.split()[0] for line in sh("systemctl", "--failed", "--plain", "--no-legend").splitlines() if line]
+    row("Services of the system", not failed, "none failed" if not failed else f"failed: {', '.join(failed)}")
+    pending = Path("/var/run/reboot-required").exists()
+    row("Restart", not pending, "not needed" if not pending else "the server needs one to use the new kernel", warn=True)
+    learn("addresses", {"hosts": addresses})
+    bad, warn = sum(r["state"] == "bad" for r in rows), sum(r["state"] == "warn" for r in rows)
+    return {"summary": "Everything is well" if not bad + warn else f"{bad + warn} of {len(rows)} need attention", "result": plan(rows)}

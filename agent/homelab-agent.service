@@ -1,0 +1,19 @@
+[Unit]
+Description=Does the maintenance that Core asks for
+After=k3s.service docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 -B /opt/homelab/agent/agent.py
+Environment=KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+Restart=always
+RestartSec=5
+# Never in the way of what people are using.
+Nice=15
+IOSchedulingClass=idle
+CPUWeight=20
+MemoryMax=1200M
+KillMode=mixed
+
+[Install]
+WantedBy=multi-user.target
