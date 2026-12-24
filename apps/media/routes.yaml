@@ -13,6 +13,8 @@ spec:
     - { name: prowlarr, port: 19696 }
     - { name: bazarr, port: 16767 }
 ---
+# ArgoCD ignores this kind (its default resource.exclusions). After a change, and on a new cluster,
+# apply this document by hand: kubectl apply -n media -f -
 apiVersion: discovery.k8s.io/v1
 kind: EndpointSlice
 metadata:
