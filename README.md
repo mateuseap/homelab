@@ -59,6 +59,12 @@ The platform layer is six more ArgoCD Applications, for 23 in total:
 | 🗝 **sealed-secrets** | Encrypted secrets, safe in public git |
 | 💾 **Nightly backups** | `pg_dump` at 03:00 UTC to Cloudflare R2 for the chesskernel, capoaberto and capoaberto_staging databases, 14-day rotation |
 
+One service runs beside the cluster, in Docker Compose on the same host, because it needs its own network and storage rules:
+
+| Service | Purpose |
+|---------|---------|
+| 🎬 **Streaming server** | Personal movie and series library: Jellyfin plays it in the browser, on the phone and on the TV (`jellyfin.lab.mateuseap.com`), and Seerr takes the requests (`seerr.lab.mateuseap.com`). Traefik and cert-manager serve both hosts. Code and guide live in the private [media-stack](https://github.com/mateuseap/media-stack) repo |
+
 The host is hardened by `bootstrap/install.sh`: 2 GB swap, fail2ban, key-only SSH, a firewalled node-exporter port, and raised inotify limits. The [runbook](docs/RUNBOOK.md) also records the journald recovery steps.
 
 ## Architecture at a glance
@@ -81,6 +87,7 @@ flowchart TB
         mon["Prometheus + Grafana<br/>curated Homelab Overview dashboard"]
         cron["CronJob<br/>nightly pg_dump"]
     end
+    media["Streaming server<br/>Jellyfin and Seerr, Docker Compose on the host"]
     r2[("Cloudflare R2<br/>backups, 14-day rotation")]
     ghcr[("GHCR<br/>container images")]
     users(("browsers"))
@@ -103,6 +110,7 @@ flowchart TB
     traefik --> router
     traefik --> argo
     traefik --> mon
+    traefik --> media
     ghcr -.->|image pulls| chess
     ghcr -.->|image pulls| pixel
     ghcr -.->|image pulls| mix
