@@ -1,0 +1,1 @@
+What changes.yml is doing with each request of Core. Read by the agent of the server.
