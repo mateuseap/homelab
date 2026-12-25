@@ -341,13 +341,16 @@ def restore(job):
 K3S, COPIES = Path("/var/lib/rancher/k3s"), Path("/var/backups/homelab")
 SMALL = {"sso_access": "Who may open what", "ops_ops": "Routines and their history", "9router_9router-data": "9Router", "mixtape_mixtape-data": "Mixtape"}
 
-def copy_whole(source, to):
+# What the streaming apps make again by themselves.
+AGAIN = {"cache", "log", "logs", "Backups", "MediaCover"}
+
+def copy_whole(source, to, skip=()):
     """Copies a file or a folder. A SQLite database is copied by SQLite, so it comes out right even while it is in use."""
     if source.is_dir():
         to.mkdir(parents=True, exist_ok=True)
         for child in source.iterdir():
-            if (child.is_dir() or child.is_file()) and not child.name.endswith(("-wal", "-shm")):
-                copy_whole(child, to / child.name)
+            if (child.is_dir() or child.is_file()) and child.name not in skip and not child.name.endswith(("-wal", "-shm")):
+                copy_whole(child, to / child.name, skip)
         return
     with source.open("rb") as f:
         database = f.read(16) == b"SQLite format 3\0"
@@ -359,7 +362,7 @@ def copy_whole(source, to):
         if copy.execute("pragma quick_check").fetchone()[0] != "ok":
             raise Failed(f"The copy of {source.name} came out broken.")
 
-@task("cluster", "Copy the cluster itself", "What Kubernetes knows, its key, and the small volumes: who may open what, the history of the routines, 9Router and Mixtape. It is the way back from a bad update of k3s.",
+@task("cluster", "Copy the cluster itself", "What Kubernetes knows, its key, and the small volumes: who may open what, the history of the routines, 9Router, Mixtape and the settings of the streaming apps. It is the way back from a bad update of k3s.",
       fields=[number("keep", "Copies to keep", 7, 2, 30)], group="Protect", schedule={"every": "day", "at": "01:15"}, preview=False,
       touches="One new file in /var/backups/homelab, that only root reads", spares="What is copied stays in use the whole time. The databases of the apps have backups of their own")
 def cluster_copy(job):
@@ -368,6 +371,7 @@ def cluster_copy(job):
         cut.unlink()
     parts = {"cluster": ("Kubernetes", [K3S / "server/db/state.db", K3S / "server/token"])}
     parts |= {name: (label, [p]) for name, label in SMALL.items() for p in (K3S / "storage").glob(f"pvc-*_{name}")}
+    parts |= {"streaming": ("Streaming apps", [STATE / "config"])} if (STATE / "config").is_dir() else {}
     items, file = [], COPIES / f"{time.strftime('%Y-%m-%d-%H%M%S')}.tar.gz"
     with tempfile.TemporaryDirectory(dir=COPIES, prefix=".making-") as making:
         for n, (name, (label, sources)) in enumerate(parts.items()):
@@ -375,7 +379,7 @@ def cluster_copy(job):
             folder = Path(making, name)
             folder.mkdir()
             for source in sources:
-                copy_whole(source, folder if source.is_dir() else folder / source.name)
+                copy_whole(source, folder if source.is_dir() else folder / source.name, AGAIN if name == "streaming" else ())
             weight = sum(f.stat().st_size for f in folder.rglob("*") if f.is_file())
             items.append({"name": label, "size": weight})
             job.say(f"{label}: {size(weight)}")
