@@ -367,6 +367,16 @@ with tempfile.TemporaryDirectory() as folder:
     assert perform("fix", {"what": "mixtape"})["state"] == "failed"
 
 # The repaired images: only what was chosen, one app at a time, and back to the original when one does not work.
+# What runs goes by the name that the lists have, even when Docker only knows its digest, and a repaired one by the name of the original.
+one, two = "sha256:" + "1" * 64, "sha256:" + "2" * 64
+boxes = [{"Image": "a", "Name": "/media-films", "Config": {"Image": f"x.io/films@{one}"}}, {"Image": "b", "Name": "/media-guard", "Config": {"Image": "local/guard:1"}},
+         {"Image": "c", "Name": "/media-series", "Config": {"Image": f"ghcr.io/mateuseap/safe:series-1@{two}", "Labels": {tasks.REPAIRED: "x.io/series:4@sha256:3"}}}]
+before = tasks.sh, repairs.kubectl
+tasks.sh = lambda *a, **k: json.dumps({"containers": []}) if a[0] == "k3s" else "a b c" if a[1] == "ps" else json.dumps(boxes)
+repairs.kubectl = lambda *a: {"data": {"FILMS": f"x.io/films:12.4@{one}", "SERIES": "x.io/series:4@sha256:3"}}
+assert {i["image"]: i["repaired"] for i in tasks.running_images().values()} == {f"x.io/films:12.4@{one}": False, "local/guard:1": False, "x.io/series:4@sha256:3": True}
+tasks.sh, repairs.kubectl = before
+
 # The daily round, told while it happens, with one question for each look.
 job = lambda name, status="completed", conclusion="success": {"name": name, "status": status, "conclusion": conclusion}
 turn = {"id": 7, "event": "schedule", "status": "in_progress", "html_url": "u", "run_started_at": "2026-12-25T09:17:00Z"}
