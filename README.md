@@ -50,6 +50,12 @@ Twenty-four applications are self-hosted on the 2 vCPU / 8 GB VPS. Eighteen run 
 Removed over time: Forja-Mundo was deleted, Faz Aí was renamed Bichos, and the Featherweight Java presentation (`fj.lab.mateuseap.com`) moved into the Compilers showcase. The host-level WireGuard hub went away on 2026-12-23, unused ([ADR-007](docs/adr/007-host-wireguard-hub.md)).
 
 <!-- made-by-core -->
+### Created from Core
+
+| App | Purpose |
+|-----|---------|
+| **Trial notes** | A throwaway project that proves Core can create one ([trial-notes.lab.mateuseap.com](https://trial-notes.lab.mateuseap.com)) |
+
 <!-- /made-by-core -->
 
 ### Streaming server
