@@ -7,6 +7,7 @@ Then each app starts again, one at a time, and goes back to the image of its pro
 """
 import json
 import re
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -26,7 +27,8 @@ REFUSED = Path("/var/lib/homelab-agent/refused.json")
 LAST = {"argocd": 1, "kube-system": 2, "9router": 3}  # what the others need goes at the end
 PATIENCE = 6 * 60
 NOTES = {"jellyfin": "Jellyfin only starts again when nobody is watching.", "argocd": "New deploys wait a minute while ArgoCD starts again. The apps keep running.",
-         "9router": "Whoever uses 9Router loses the answer in progress, and can ask again a minute later.", "k3s": "The addresses of everything may fail for some seconds while the entrance of the server starts again."}
+         "9router": "Whoever uses 9Router loses the answer in progress, and can ask again a minute later.", "k3s": "The addresses of everything may fail for some seconds while the entrance of the server starts again.",
+         "media-guard": "Media Guard is built again on the server, with the packages of today, and that takes some minutes. Downloads that end in the meantime wait for it."}
 
 # Which repaired image is given for which.
 
@@ -197,6 +199,18 @@ def stream(job, new):
     out = left()
     return [{"name": a.capitalize(), "detail": "runs the repaired image" if a not in out else "went back to the image of its project" if safe in no else "waits until nobody is watching, and then goes in by itself", "state": "warn" if a in out else "ok"} for a, safe in sorted(apps.items())]
 
+def guards():
+    """What is known about Media Guard and its scan worker, which are built on the server and live nowhere else."""
+    return [i for i in tasks.known() if i["image"].startswith("local/media-guard") and i["critical"] + i["high"]]
+
+def renew_guard(job):
+    """Its script builds, tries, and goes back by itself. Gives the reason when it did not work."""
+    job.say("Media Guard: building it again with the packages of today. It takes some minutes")
+    try:
+        sh(str(tasks.MEDIA / "scripts/12-renew-guard.sh"), timeout=1800)
+    except (Failed, subprocess.TimeoutExpired) as e:
+        return str(e)[-200:]
+
 # The numbers of before and after.
 
 def count(critical, high):
@@ -226,23 +240,29 @@ def proof(job, label):
 def repairs(job):
     chosen, book, report = set(job.params["what"].split(",")), images.last_book(), images.check.last_report()
     new, title = waiting(chosen, book), lambda id: report.get(id, {}).get("name", id)
+    guard = guards() if "media-guard" in chosen else []
+    chosen -= {"media-guard"} if guard else set()
     of = {id: [i for i in new if book[i]["id"] == id] for id in sorted(chosen)}
     if lost := [title(id) for id, mine in of.items() if not mine]:
         raise Failed(f"There is no repaired image waiting for {', '.join(lost)}. Look at the page again.")
     if job.preview:
         total = lambda mine, when: count(*(sum(book[i][when][n] for i in mine) for n in (0, 1)))
-        again = [w["title"] for w in asking(new)] + sorted(a.capitalize() for a, i in streaming_asks().items() if i in new)
-        items = [{"name": title(id), "detail": f"{total(mine, 'before')} now, {total(mine, 'after')} after"} for id, mine in of.items()]
+        again = [w["title"] for w in asking(new)] + sorted(a.capitalize() for a, i in streaming_asks().items() if i in new) + ["Media Guard"] * bool(guard)
+        items = [{"name": title(id), "detail": f"{total(mine, 'before')} now, {total(mine, 'after')} after"} for id, mine in of.items()] + [{"name": "Media Guard", "detail": f"{count(*sums(guard))} now, built again with the packages of today"}] * bool(guard)
         notes = [f"Starts again, one at a time: {', '.join(again)}."] if again else ["Nothing starts again now. It goes in the next time it runs."]
-        return {"summary": f"{many(len(items), 'app')} to repair", "result": tasks.plan(items, notes + [NOTES[id] for id in of if id in NOTES])}
+        return {"summary": f"{many(len(items), 'app')} to repair", "result": tasks.plan(items, notes + [NOTES[id] for id in [*of, *["media-guard"] * bool(guard)] if id in NOTES])}
     moved = move(job, new)
-    if not new and not any(r["state"] == "ok" for r in moved):
+    if of and not new and not any(r["state"] == "ok" for r in moved) and not guard:
         raise Failed("None of the repaired images arrived, so nothing was changed. Try again later.")
     job.progress(.85)
     moved += stream(job, new)
+    if guard and (why := renew_guard(job)):
+        if not of:
+            raise Failed(f"Media Guard stays as it was. {why}")
+        moved.append({"name": "Media Guard", "detail": f"stays as it was: {why}", "state": "warn"})
     names = {images.short(i): title(book[i]["id"]) for i in new}
     try:
-        rows, then, now = proof(job, lambda image: names.get(images.short(image)))
+        rows, then, now = proof(job, lambda image: "Media Guard" if guard and image.startswith("local/media-guard") else names.get(images.short(image)))
     except Failed as e:
         job.say(f"They are in place, but could not be read again now: {str(e)[-200:]}. The round of the night reads them", "warn")
         return {"summary": "In place. The numbers come with the round of the night", "result": tasks.plan(moved)}

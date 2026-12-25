@@ -25,6 +25,8 @@ While it happens, Core shows one cell for each image. The agent asks GitHub abou
 
 Nothing of this reaches the server by itself. Core offers each one in Protect, and [your click puts it to work](operations.md#putting-a-repaired-image-to-work). A version that waits to be installed is the exception: nobody runs it yet, so its repaired image is prepared, and an update that you accept is born without the hole.
 
+Media Guard, of the streaming server, is ours and is built on the server itself, so no robot repairs it. It appears in the same place in Protect, and the same button builds it again there with the packages of the day. It is tried before it stays, and the one from before comes back if it fails.
+
 | To change | Where |
 |---|---|
 | How a program is built again, what an image never uses, how it is tried | `PROGRAMS`, `UNUSED` and `TRY` in `updates/safe.py` |
