@@ -25,8 +25,9 @@ from tasks import many, size, unready
 ROOT = HOME.parent
 sys.path.append(str(ROOT / "changes"))
 import plan as planner  # noqa: E402
+import domains  # noqa: E402
 from domains import LAB  # noqa: E402
-from tree import No  # noqa: E402
+from tree import No, Tree, chart_app  # noqa: E402
 
 REPO = "mateuseap/homelab"
 KEPT = Path("/var/lib/homelab-agent/requests")
@@ -355,6 +356,24 @@ def restart(a):
     sh("k3s", "kubectl", "-n", a["namespace"], "rollout", "restart", f"deployment/{a['name']}")
 
 facts.EVERY.append((300, follow_images))
+
+def belongs(host):
+    """The app of an address, as the changes call it, and why it cannot be changed from here when that is so."""
+    tree = Tree(ROOT)
+    app = domains.owner(tree, host)
+    try:
+        domains.editable(tree, app or "")
+    except No as e:
+        return {"app": app, "fixed": str(e)}
+    return {"app": app, "fixed": None}
+
+def tell_projects():
+    """The projects created from Core, as they are declared."""
+    tree = Tree(ROOT)
+    mine = [chart_app(tree, path.split("/")[1]) for path in tree.files("apps/*/app.yaml")]
+    learn("projects", {"projects": [{"running": True, "database": False, "landing": False, **{k: p[k] for k in ("name", "title", "about", "stack", "size", "running", "database", "landing", "hosts") if k in p}} for p in mine]})
+
+facts.EVERY.append((300, tell_projects))
 
 @task("rollout", "Put the newest image to work", "The apps in this homelab that are ours follow the image called latest. This starts the newest one and waits until it answers.",
       fields=[text("app", "App", NAME, "This is not the name of an app.")], group="Update", touches="The app, which starts again with the new image", spares="Its data and settings. The old copy keeps answering until the new one is ready")

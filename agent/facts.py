@@ -133,9 +133,10 @@ def probe(host):
     return out
 
 def addresses():
+    from gitops import belongs
     listed = hosts_of(kubectl("get", "ingresses", "-A")["items"], kubectl("get", "ingressroutes.traefik.io", "-A")["items"])
     with concurrent.futures.ThreadPoolExecutor(6) as pool:
-        return {"hosts": sorted(({**h, "gate": "sso-google" in h["ways"] or any(w.endswith("-google") for w in h["ways"]), **p} for h, p in zip(listed, pool.map(probe, (h["host"] for h in listed)))), key=lambda h: h["host"])}
+        return {"hosts": sorted(({**h, "gate": "sso-google" in h["ways"] or any(w.endswith("-google") for w in h["ways"]), **p, **belongs(h["host"])} for h, p in zip(listed, pool.map(probe, (h["host"] for h in listed)))), key=lambda h: h["host"])}
 
 def tell_addresses():
     learn("addresses", addresses())
