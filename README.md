@@ -3,7 +3,7 @@
 # 🏗 HomeLab
 
 **One VPS, declared in git. Everything else is a `git push`.**  
-GitOps · k3s · ArgoCD · Reproducible in ~30 minutes
+GitOps · k3s · ArgoCD · Run from one page · Reproducible in ~30 minutes
 
 [![license](https://badgen.net/github/license/mateuseap/homelab?color=5ba3b0)](LICENSE)
 [![stars](https://badgen.net/github/stars/mateuseap/homelab)](https://github.com/mateuseap/homelab/stargazers)
@@ -20,7 +20,51 @@ Hand-configured servers rot: undocumented tweaks pile up, migrations become arch
 - **Declarative.** Every workload, cert, secret, and backup job lives here as YAML.
 - **Reproducible.** Fresh VPS to full platform in one script plus one DNS record.
 - **Self-healing.** Drift gets reverted automatically; deleted resources come back.
+- **Run from one page.** Cleaning, backups, updates, addresses, new projects and security fixes start from [Core](#core-where-it-is-run-from), and still end as commits here.
 - **Public-safe.** Secrets are sealed with the cluster key, so the repo can stay open.
+
+## Core, where it is run from
+
+[Core](https://core.lab.mateuseap.com) says in one sentence what needs attention, and lets me act on it from the same page, on a computer or on the phone. It cannot break anything by itself: its own pod only reads. Work goes to a closed list on the server, and a change to the infrastructure is still a commit in this repository.
+
+<div align="center">
+<img src="docs/assets/core.webp" width="760" alt="Core's first page, with invented problems: two services need a look, every service as a green, amber or red cell, and what to do about each problem" />
+</div>
+
+| From Core | What happens |
+|-----------|--------------|
+| 🧹 **Clean and protect** | 9 routines with a schedule, a switch and a preview: old images, logs, leftovers, backups, a restore that proves them, and a look at the whole server. The exact things to be removed are shown first |
+| 🛡 **Fix vulnerabilities** | Every running image is read once a week. What has a fix is repaired with one click: our apps renew their packages, pass their tests and are built again, the others move to the version with the fix, and all of them are [read again](docs/operations/operations.md#known-vulnerabilities) |
+| ⬆️ **Update** | 22 components, each with what runs, what exists and whether my settings fit it. An update is tested, released, watched for 12 minutes, and undone if something breaks ([updates](docs/operations/updates.md)) |
+| 🌐 **Addresses** | Add, move or close one: DNS, certificate, who may enter, and whether search engines may list it |
+| ✨ **New project** | From a name to an address that opens, with repository, image, database, certificate, metrics and backups |
+| 🎬 **Library** | The films and series of the streaming server by the space they take, removed with their files, torrent and request |
+| 👥 **Access** | Which Google accounts open which apps |
+
+```mermaid
+flowchart LR
+    you(["me"]) --> core["<b>Core</b><br/>only reads"]
+    core -->|"clean, back up, check"| ops["<b>ops</b><br/>schedule and history"]
+    agent["<b>homelab-agent</b><br/>closed list"] -->|asks for work| ops
+    agent --> server["server and cluster"]
+    core -->|"add, move, fix, update"| issue["request on GitHub<br/>I press Create"]
+    issue --> actions["GitHub Actions<br/>test, release, watch, undo"]
+    actions --> main[("main")] -->|ArgoCD| server
+```
+
+No key of GitHub lives on the server, so whoever got into it could not change this repository. The whole model, with its limits, is in [operations](docs/operations/operations.md).
+
+### A new project, from its name to its address
+
+A form in Core creates the repository from one of three templates and adds one file here, `apps/<name>/app.yaml`. The chart [`charts/app`](charts/app/) turns that file into everything the project needs, and ArgoCD, Core and Grafana find it by themselves.
+
+| Template | What is born | Made with |
+|----------|--------------|-----------|
+| 🪧 **[template-site](https://github.com/mateuseap/template-site)** | A site, with no server to look after | React, Halora, nginx |
+| 🧩 **[template-app](https://github.com/mateuseap/template-app)** | A page, an API and a database, as one container | React, Halora, Hono, PostgreSQL |
+| 🔌 **[template-api](https://github.com/mateuseap/template-api)** | An API that documents, measures and migrates itself | FastAPI, Halora, PostgreSQL |
+
+The three come on [Halora](https://designsystem.lab.mateuseap.com), so a project looks finished on its first day. One number, the hue, gives each one a colour of its own, and a test reads all 360 against the contrast of WCAG AA. They arrive with tests, a README, metrics, a container without root, and the workflow that lets Core repair their vulnerabilities.
 
 ## What runs on it
 
@@ -34,12 +78,12 @@ Twenty-four applications are self-hosted on the 2 vCPU / 8 GB VPS. Eighteen run 
 | ✅ **[Gabarito](https://github.com/mateuseap/gabarito)** | Practice exams in the real test format, starting with the ETE-PE 2027 selection ([gabarito.lab.mateuseap.com](https://gabarito.lab.mateuseap.com)) |
 | 🎙 **Sotto** | Bilingual English/Portuguese live transcription with AI-generated summaries through 9Router ([sotto.lab.mateuseap.com](https://sotto.lab.mateuseap.com)) |
 | 🎓 **TCC** | Private site for my undergraduate thesis behind an app-level login ([tcc.lab.mateuseap.com](https://tcc.lab.mateuseap.com)) |
-| 🧩 **Core** | The first page of this homelab: what is running and what needs attention, load, disks and backups, plus every service with its links, commands and runbooks, the version of each app and its [update](docs/operations/updates.md), and who may open what, behind Google sign-in ([core.lab.mateuseap.com](https://core.lab.mateuseap.com)) |
+| 🧩 **Core** | The first page and the control plane of this homelab, behind Google sign-in: what needs attention, and the button that takes care of it. [More below](#core-where-it-is-run-from) ([core.lab.mateuseap.com](https://core.lab.mateuseap.com)) |
 | 🧭 **9Router** | Self-hosted AI gateway providing authenticated rate-limit fallback for Claude Code ([9router.lab.mateuseap.com](https://9router.lab.mateuseap.com)) |
 | 🎪 **Capo Aberto** | Production web app and API at [capoaberto.com.br](https://capoaberto.com.br) |
 | 🎪 **Capo Aberto staging** | Separate staging environment at [staging.capoaberto.com.br](https://staging.capoaberto.com.br) |
 | 🏢 **Origin Labs Landing** | Company landing page ([originlabs.lab.mateuseap.com](https://originlabs.lab.mateuseap.com)) |
-| 🎨 **[Halora](https://github.com/originlabsbr/halora)** | The Origin Labs design system: documentation and versioned CDN at [designsystem.lab.mateuseap.com](https://designsystem.lab.mateuseap.com). The portfolio, the blog, Gabarito, the Compilers showcase, and the Origin Labs and HomeLab landings are built on it |
+| 🎨 **[Halora](https://github.com/originlabsbr/halora)** | The Origin Labs design system: documentation and versioned CDN at [designsystem.lab.mateuseap.com](https://designsystem.lab.mateuseap.com). The portfolio, the blog, Gabarito, the Compilers showcase, the Origin Labs and HomeLab landings, and every project born from the [templates](#a-new-project-from-its-name-to-its-address) are built on it |
 | 🐞 **Bichos** | Interactive presentation with a battle screen and a 6-minute tournament ([bichos.lab.mateuseap.com](https://bichos.lab.mateuseap.com)) |
 | ✏️ **Rabisco** | Drawing game for friends or the classroom, with phone-only rooms, round results and sounds, judged by a doodle classifier that runs on each phone ([rabisco.lab.mateuseap.com](https://rabisco.lab.mateuseap.com)) |
 | 💍 **Bem-casado** | Private photo and video wall per wedding, sold as one-time Pix plans: guests join only through revocable QR invites (optional venue lock), post photos and videos with captions and likes; couples customize the site (photos, theme, typography), print QR cards and download everything; an operator console provisions weddings and tracks payments. Media stays encrypted at rest, with off-site backups. Hosts: [usebemcasado.com.br](https://usebemcasado.com.br) (lab host `bemcasado.lab.mateuseap.com`); code in the private [bemcasado](https://github.com/mateuseap/bemcasado) repo |
@@ -69,7 +113,7 @@ Code and guide live in the private [media-stack](https://github.com/mateuseap/me
 
 ### Platform
 
-The platform layer is seven more ArgoCD Applications, and the routes of the streaming server are one more, for 26 in total:
+The platform layer is ten more ArgoCD Applications, and the routes of the streaming server are one more, for 29 in total:
 
 | Service | Purpose |
 |---------|---------|
@@ -78,9 +122,10 @@ The platform layer is seven more ArgoCD Applications, and the routes of the stre
 | 📜 **Loki + Alloy** | Container logs from the Capo Aberto, monitoring, logging and ArgoCD namespaces, 72 hours of retention |
 | 🔐 **cert-manager** | Automatic Let's Encrypt TLS for every cluster host |
 | 🔑 **Google sign-in** | oauth2-proxy in front of my personal tools: ArgoCD, Grafana, 9Router, Core and the streaming server open with a Google account and no password ([ADR-008](docs/adr/008-google-sign-in.md)). I choose in Core which apps each person may open ([ADR-009](docs/adr/009-access-per-person.md)) |
+| 🎛 **Operations** | `ops` keeps the schedule and the history, and `homelab-agent`, a service of the system, does the work from a closed list ([operations](docs/operations/operations.md)) |
 | ⬆️ **Updates** | Every third-party app is pinned to an exact version. New ones arrive as one-line pull requests, tested against my settings, and undo themselves if they break something ([ADR-010](docs/adr/010-updates-by-pull-request.md)) |
 | 🗝 **sealed-secrets** | Encrypted secrets, safe in public git |
-| 💾 **Nightly backups** | `pg_dump` at 03:00 UTC to Cloudflare R2 for the chesskernel, capoaberto and capoaberto_staging databases, 14-day rotation |
+| 💾 **Nightly backups** | `pg_dump` at 03:00 UTC to Cloudflare R2 for the chesskernel, capoaberto and capoaberto_staging databases, 14-day rotation. A copy of the cluster and of the small volumes goes along every day, and once a week the newest backups are restored into a temporary database and counted |
 
 The host is hardened by `bootstrap/install.sh`: 2 GB swap, fail2ban, key-only SSH, a firewalled node-exporter port, and raised inotify limits. The [runbook](docs/RUNBOOK.md) also records the journald recovery steps.
 
@@ -183,7 +228,7 @@ sudo bash bootstrap/install.sh
 
 Point `*.lab.yourdomain.com` at the machine, seal your secrets, restore the latest backup. Full steps in the [runbook](docs/RUNBOOK.md).
 
-> Adding a project: one folder in `apps/`, one Application manifest in `argocd/`, push. No SSH, no DNS changes.
+> Adding a project: a form in Core, or by hand one folder in `apps/`, one Application manifest in `argocd/` and a push. No SSH, no DNS changes.
 
 ## Stack
 
@@ -206,7 +251,12 @@ Point `*.lab.yourdomain.com` at the machine, seal your secrets, restore the late
 | [`bootstrap/`](bootstrap/) | `install.sh`: fresh VPS to full platform, idempotent and upgrade-safe |
 | [`argocd/`](argocd/) | One Application manifest per deployed unit (app-of-apps) |
 | [`platform/`](platform/) | Cluster plumbing: TLS issuer, namespaces, Google sign-in, dashboards, monitoring and logging values, ArgoCD ingress |
-| [`apps/`](apps/) | Per-project manifests |
+| [`apps/`](apps/) | Per-project manifests. The ones created from Core are a single `app.yaml` |
+| [`charts/app`](charts/app/) | The chart behind each `app.yaml`: deployment, routes, certificate, network rules, metrics and database |
+| [`agent/`](agent/) | `homelab-agent`: what the server does when Core asks, one task per function |
+| [`changes/`](changes/) | What turns a request from Core into commits: addresses, projects, updates and repairs |
+| [`updates/`](updates/) | The robot that looks for new versions, and the one that releases and watches them |
+| [`tests/`](tests/) | Every manifest drawn and checked, the agent, the requests, access and the firewall |
 | [`docs/RUNBOOK.md`](docs/RUNBOOK.md) | Operate, migrate, restore, add projects |
 | [`docs/specs/`](docs/specs/) | Design decisions and their rationale |
 
@@ -220,12 +270,15 @@ Point `*.lab.yourdomain.com` at the machine, seal your secrets, restore the late
 | [Security](docs/security/security.md) | Sealed-secrets model, TLS, host hardening, single-node tradeoffs |
 | [Adding an App](docs/operations/adding-an-app.md) | Manifests, Application, sealed secret, ingress, ServiceMonitor, upgrades |
 | [Runbook](docs/RUNBOOK.md) | Bootstrap, migrate, restore, deploy, troubleshoot |
+| [Operations](docs/operations/operations.md) | How Core acts: the routines, the requests, repairs, templates and limits |
+| [Dashboards](docs/operations/dashboards.md) | What each Grafana page answers, and how to change one |
+| [Control plane](docs/sdd/control-plane/) | Requirements, architecture and decisions of what became Core's operations |
 | [Updates](docs/operations/updates.md) | How new versions arrive, what keeps them safe, how to refuse or undo one |
 | [VPS cleanup, December 2026](docs/operations/vps-cleanup-2026-12.md) | What was removed from the server and what was checked first |
 | [Design Spec](docs/specs/) | Original platform design note and rationale |
 | [References](docs/references.md) | Curated study links for every technology in the stack |
 
-Grafana has seven dashboards about the homelab (Homelab, Server, Cluster, Traffic, Storage, Delivery, Logs) and one page per app, all drawn by one Python file ([dashboards](docs/operations/dashboards.md)). Requests, failures and speed come from Traefik, so every app has them without a line of code.
+Grafana has seven dashboards about the homelab (Homelab, Server, Cluster, Traffic, Storage, Delivery, Logs) and 23 pages of apps, one for each, all drawn by one Python file ([dashboards](docs/operations/dashboards.md)). Requests, failures and speed come from Traefik, so every app has them without a line of code.
 
 ## Contributing
 

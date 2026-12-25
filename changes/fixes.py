@@ -16,7 +16,7 @@ PARTS = re.compile(r"-(server|client|api|web|site)$")
 PRIVATE = {"core"}  # they have fix.yml too, and only the public ones can be looked at from here
 # Images that arrive inside a chart, or with the cluster itself.
 INSIDE = {"grafana/loki": "loki", "grafana/alloy": "alloy", "grafana/grafana": "monitoring", "prometheus/": "monitoring", "prometheus-operator/": "monitoring", "kiwigrid/": "monitoring", "kube-state-metrics/": "monitoring",
-          "jetstack/": "cert-manager", "sealed-secrets": "sealed-secrets", "rancher/": "k3s", "argoproj/": "argocd", "decolua/9router": "9router"}
+          "jetstack/": "cert-manager", "sealed-secrets": "sealed-secrets", "rancher/": "k3s", "argoproj/": "argocd", "public.ecr.aws/docker/library/redis": "argocd", "decolua/9router": "9router"}
 
 def bare(image):
     """docker.io/library/redis:7@sha256:... is redis."""
@@ -44,7 +44,7 @@ def way(found, report, images, projects=(), able=able):
         if found.get("left") and found["left"] == found["fixable"]:
             return {"how": "code", "id": app}  # it was repaired, and this is what stayed
         return {"how": "build" if able(app) else "setup", "id": app}
-    key = next((k for k, i in images.items() if bare(i[2]) == name), None) or next((k for part, k in INSIDE.items() if part in name), None)
+    key = next((k for part, k in INSIDE.items() if part in image), None) or next((k for k, i in images.items() if bare(i[2]) == name), None)
     item = report.get(key)
     if not item:
         return {"how": "wait"}
