@@ -140,6 +140,7 @@ def perform(request, issue=None, watch=watch):
         elif request["kind"] in KINDS:
             tree, said = plan(ROOT, request)
             tree.save()
+            run("python3", "-B", "platform/dashboards/build.py")  # a project gets its page in Grafana, and loses it
         else:
             raise No("I do not know how to do this.")
         status.step("test")

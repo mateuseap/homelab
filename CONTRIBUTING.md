@@ -56,7 +56,7 @@ Only the `SealedSecret` output is committed. See the [security doc](docs/securit
 | Add a project | `apps/<name>/` + `argocd/app-<name>.yaml` (see [adding an app](docs/operations/adding-an-app.md)) |
 | Change cluster plumbing (issuer, ingress, namespaces) | `platform/config/` |
 | Tune monitoring | `platform/monitoring/values.yaml` |
-| Edit the dashboard | `platform/config/grafana-dashboard-homelab.yaml` |
+| Edit a dashboard | `platform/dashboards/build.py`, then run it ([how](docs/operations/dashboards.md)) |
 | Upgrade a Helm component | bump `targetRevision` in `argocd/platform-*.yaml` |
 | Change bootstrap | `bootstrap/install.sh` (re-runnable and idempotent) |
 

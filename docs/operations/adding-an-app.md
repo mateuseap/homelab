@@ -119,7 +119,7 @@ spec:
 
 Two things are load-bearing: the `release: monitoring` label (the operator only selects ServiceMonitors carrying it) and a **named** port on the Service (the endpoint references the port by name). `/metrics` is served on the cluster-internal Service port only; it is never added to the public ingress. LiveKit is a variant of the same pattern that scrapes its native metrics port (6789) by name.
 
-Metrics become panels in the curated **Homelab Overview** dashboard (`platform/config/grafana-dashboard-homelab.yaml`), a ConfigMap labeled `grafana_dashboard: '1'` that Grafana's sidecar loads. To add panels, edit that dashboard JSON; do not enable the chart's default dashboards (they are noise on a single node).
+Requests, failures, speed, memory, CPU and logs need none of this: Traefik and the cluster already give them. Add the app to `APPS` in `platform/dashboards/build.py`, run it, and the app has its page in Grafana. A section with the app's own metrics is one function in `OWN`. A namespace with a hyphen also goes in the rule for Traefik in `platform/monitoring/values.yaml`. See [dashboards](dashboards.md).
 
 ## 6. Push
 

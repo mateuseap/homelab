@@ -1,0 +1,39 @@
+# Written by build.py
+namespace: monitoring
+configMapGenerator:
+  - name: dashboards-homelab
+    options: { disableNameSuffixHash: true, labels: { grafana_dashboard: "1" }, annotations: { grafana_folder: Homelab } }
+    files:
+      - Homelab/homelab-overview.json
+      - Homelab/server.json
+      - Homelab/cluster.json
+      - Homelab/traffic.json
+      - Homelab/storage.json
+      - Homelab/delivery.json
+      - Homelab/logs.json
+  - name: dashboards-apps
+    options: { disableNameSuffixHash: true, labels: { grafana_dashboard: "1" }, annotations: { grafana_folder: Apps } }
+    files:
+      - Apps/capoaberto-product.json
+      - Apps/app-capoaberto.json
+      - Apps/app-capoaberto-staging.json
+      - Apps/app-bemcasado.json
+      - Apps/app-chesskernel.json
+      - Apps/app-pixelhub.json
+      - Apps/app-sotto.json
+      - Apps/app-9router.json
+      - Apps/app-core.json
+      - Apps/app-media.json
+      - Apps/app-gabarito.json
+      - Apps/app-mixtape.json
+      - Apps/app-halora.json
+      - Apps/app-landing.json
+      - Apps/app-originlabs-landing.json
+      - Apps/app-tcc.json
+      - Apps/app-compilers-showcase.json
+      - Apps/app-bichos.json
+      - Apps/app-rabisco.json
+      - Apps/app-testemunha.json
+      - Apps/app-monitoring.json
+      - Apps/app-argocd.json
+      - Apps/app-trial-notes.json
