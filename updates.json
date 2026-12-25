@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-24T22:19:55+00:00",
+ "checkedAt": "2026-12-25T03:06:56+00:00",
  "repo": "mateuseap/homelab",
  "items": [
   {
@@ -109,8 +109,20 @@
     "testemunha"
    ],
    "pinned": "1.30.6",
-   "newest": "1.30.6",
+   "newest": "1.31.7",
    "notes": "https://nginx.org/en/CHANGES",
+   "state": "resting",
+   "seen": "2026-12-25T03:06:49+00:00",
+   "released": "2026-12-25T03:06:49+00:00",
+   "until": "2026-12-28T03:06:49+00:00"
+  },
+  {
+   "id": "trivy",
+   "name": "Trivy",
+   "services": [],
+   "pinned": "0.77.0",
+   "newest": "0.77.0",
+   "notes": "https://github.com/aquasecurity/trivy/releases/tag/v0.77.0",
    "state": "current"
   },
   {
