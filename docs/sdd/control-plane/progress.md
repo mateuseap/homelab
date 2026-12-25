@@ -1,25 +1,26 @@
 # Control plane: progress
 
-Updated: 2026-12-24
+Updated: 2026-12-25
 
 | Front | State |
 |-------|-------|
-| CP-1, CP-2 Core | new interface built and checked in the browser; branch `feature/one-cell` in `core` |
-| CP-3 Sign-in pages | Core done; Grafana and the streaming apps next |
-| CP-4 Library | page in Core, removal in `agent/library.py` |
-| CP-5 Maintenance | live: `ops`, agent, 12 routines. Schedules off until Core is released |
-| CP-6 Domains | `changes/domains.py` released; first real request pending |
-| CP-7 New project | `changes/apps.py` and `charts/app` released; template repositories pending |
-| CP-8 Grafana | research running |
-| CP-9 Sotto | research done, design in progress |
-| CP-10 Documentation | `docs/operations/operations.md`; READMEs pending |
+| CP-1, CP-2 Core | live. The first new look was rejected and replaced: top bar, visible colours, phone first. One logo everywhere, operations that explain themselves |
+| CP-3 Sign-in pages | live in Core and in the streaming apps |
+| CP-4 Library | live |
+| CP-5 Maintenance | live: `ops`, the agent, 9 routines on a schedule, `packages` when asked |
+| CP-6 Domains | live. An address was added, moved and removed for real |
+| CP-7 New project | live. Three templates on Halora. A project was created, turned off and removed for real |
+| CP-8 Grafana | live: 7 pages of the homelab and 23 of apps. A second look at the pages in the light theme and on a phone is open |
+| CP-9 Sotto | design decided, code started, nothing published |
+| CP-10 Documentation | Core, homelab, the streaming server and the landing are up to date. Sotto's comes with its new version |
+| Vulnerabilities | live: read once a week, sorted by who can act, repaired from Core. The repair of our own apps waits for the key `REBUILD_TOKEN` and for one pull request in each repository |
 
 ## Done on the server
 
-- 367 container images that nothing used were removed: 77 GB to 36 GB used. Every pod stayed ready.
-- Jellyfin pauses a conversion 3 minutes ahead of the viewer and keeps only the last 12 minutes. 7.5 GB of leftovers removed. Tested with a real film: pause, jump forward, jump back.
-- `ops` and the agent run. Logs, Docker, packages, backup, restore, checkup and vulnerabilities ran for real.
+- Container images that nothing used were removed: 419 to 52, 31.2 GB back. Every pod stayed ready.
+- Jellyfin pauses a conversion 3 minutes ahead of the viewer and keeps only the last 12 minutes.
+- Every routine ran for real, and the backups were restored and read.
 
 ## Next
 
-Release Core, then send one real request for an address and one for a project, and remove both.
+Sotto, then the second look at Grafana, then rules that protect `main` and `develop` of this repository.

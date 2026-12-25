@@ -318,7 +318,7 @@ report = {"nginx": {"state": "ready", "name": "nginx", "newest": "1.31.7"}, "red
           "argocd": {"state": "hand", "name": "ArgoCD", "newest": "3.7.0", "pinned": "3.6.7"}, "monitoring": {"state": "resting", "name": "Grafana and Prometheus", "newest": "90.1"}}
 how = lambda i: (lambda w: (w["how"], w.get("id")))(fixes.way(i, report, check.IMAGES, {"notes-api"}, lambda app: app != "gabarito"))
 for image, good in (("ghcr.io/mateuseap/pixelhub-server:latest", ("build", "pixelhub")), ("ghcr.io/mateuseap/notes-api:latest", ("build", "notes-api")), ("ghcr.io/mateuseap/gabarito:latest", ("setup", "gabarito")), ("ghcr.io/mateuseap/bemcasado:551e99", ("release", "bemcasado")),
-                    ("nginxinc/nginx-unprivileged:1.30.6-alpine", ("update", "nginx")), ("redis:7.4.12-alpine", ("again", "redis")), ("postgres:16-alpine", ("wait", "postgres")), ("quay.io/argoproj/argocd:v3.6.7", ("hand", "argocd")),
+                    ("nginxinc/nginx-unprivileged:1.30.6-alpine", ("update", "nginx")), ("redis:7.4.12-alpine", ("again", "redis")), ("postgres:16-alpine", ("wait", "postgres")), ("quay.io/argoproj/argocd:v3.6.7", ("hand", "argocd")), ("public.ecr.aws/docker/library/redis:8.10.1-alpine", ("hand", "argocd")),
                     ("docker.io/grafana/grafana:13.4.1-distroless", ("update", "monitoring")), ("example.com/unknown:1", ("wait", None))):
     assert how(img(image)) == good, (image, how(img(image)))
 assert how(img("ghcr.io/mateuseap/mixtape:latest", 7, 0, left=7)) == ("code", "mixtape") and how(img("ghcr.io/mateuseap/mixtape:latest", 8, 0, left=7)) == ("build", "mixtape")

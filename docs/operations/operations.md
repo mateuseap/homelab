@@ -83,7 +83,7 @@ It also needs **Settings, Actions, Allow GitHub Actions to create pull requests*
 
 ## A project created from Core
 
-Its repository comes from a template (`template-site`, `template-app` or `template-api`), and here it is one file:
+Its repository comes from a template, and here it is one file:
 
 ```yaml
 # apps/reading-list/app.yaml
@@ -97,6 +97,21 @@ hosts:
 ```
 
 `charts/app` turns it into the deployment, service, routes, certificate, network rules, metrics and database, and `argocd/apps.yaml` finds every `apps/*/app.yaml` by itself. New images of these projects go live alone, a few minutes after the build.
+
+### The templates
+
+| Template | Stack in `app.yaml` | What is inside |
+|----------|---------------------|----------------|
+| [template-site](https://github.com/mateuseap/template-site) | `site` | React 19 and Halora, built to files and served by nginx |
+| [template-app](https://github.com/mateuseap/template-app) | `app` | React 19 and Halora, with an API in Hono and PostgreSQL in the same container image |
+| [template-api](https://github.com/mateuseap/template-api) | `api` | FastAPI and PostgreSQL, with a first page on Halora that lists the routes read from the code |
+
+- **The look is [Halora](https://designsystem.lab.mateuseap.com).** Light and dark, components as plain classes, and nothing to design before the first useful page. `site` and `app` carry it in their own build, `api` takes a fixed version from the CDN with a checksum.
+- **The colour is one number**, `hue` in `project.json`. It is born from the name, the first page has a slider to choose another, and a test tries the 360 of them against WCAG AA.
+- **The first push finishes the job.** `template/setup.mjs` writes the name, the colour and the README of the project, and the folder `template/` disappears. GitHub Actions tests the image, publishes it, and the server takes it.
+- **They stay repairable.** `fix.yml` is there from the first day, so Core can take known vulnerabilities out of them.
+
+To change what a new project starts with, change the template. The ones that exist are not touched.
 
 ## By hand, on the server
 

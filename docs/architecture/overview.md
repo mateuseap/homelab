@@ -104,7 +104,7 @@ graph LR
 - **Wave 1**: platform-config (the `letsencrypt-prod` ClusterIssuer and the ArgoCD UI ingress) and monitoring. Both need wave-0 CRDs.
 - **Wave 2**: the applications, once the platform is healthy.
 
-Adding a project is one folder in `apps/` and one Application in `argocd/`, then a push. See [operations/adding-an-app](../operations/adding-an-app.md).
+Adding a project is a form in [Core](../operations/operations.md#a-project-created-from-core), which writes one `apps/<name>/app.yaml` that the ApplicationSet `apps` finds, or by hand one folder in `apps/` and one Application in `argocd/`, then a push. See [operations/adding-an-app](../operations/adding-an-app.md).
 
 ## Traffic path
 
@@ -171,7 +171,7 @@ flowchart LR
     Cron -- "prune keys older than 14 days" --> R2
 ```
 
-Credentials come from the sealed `r2-backup-credentials`. Restore is a manual `gunzip | kubectl exec ... psql` documented in the runbook, with a mandated quarterly restore drill. See [ADR-006](../adr/006-nightly-backups-to-cloudflare-r2.md).
+Credentials come from the sealed `r2-backup-credentials`. Restore is a manual `gunzip | kubectl exec ... psql` documented in the runbook, and the routine `restore` proves the newest backups every week: it restores them into a temporary database and counts what came back. See [ADR-006](../adr/006-nightly-backups-to-cloudflare-r2.md).
 
 ## Namespaces
 
@@ -186,7 +186,9 @@ Credentials come from the sealed `r2-backup-credentials`. Restore is a manual `g
 | `mixtape` | Single node/express service, PVC-backed storage, multiple 3D sound-equipment UIs |
 | `gabarito` | Static Vite site behind nginx, no backend; student progress lives in the browser |
 | `sotto` | Client (nginx) + Node server; bilingual English/Portuguese live Deepgram transcription and AI summaries through 9Router; no PVC |
-| `core` | Core, the private portal to the homelab: one small Node server that reads availability, load and history from Prometheus, and tells it whether the streaming server answers; no Kubernetes token, no PVC |
+| `core` | Core, the private portal to the homelab: one small Node server that reads availability, load and history from Prometheus, and tells it whether the streaming server answers; no Kubernetes token, no PVC. Its page is also where the homelab is run from, through `ops` |
+| `ops` | Schedule, history and live progress of the routines and requests, for Core and for `homelab-agent` on the host: see [operations](../operations/operations.md). SQLite on a small PVC, reads the cluster without permission for secrets, no way out to the internet |
+| `sso` | oauth2-proxy and the service that knows who may open which app |
 | `9router` | Authenticated self-hosted AI gateway (Deployment + PVC); holds subscription OAuth tokens and issued API keys on its PVC |
 
 Each application and platform namespace carries a `homelab.mateuseap.com/description` annotation and `argocd.argoproj.io/sync-options: Prune=false`, so removing a namespace declaration never deletes a running namespace and its data (`platform/config/namespaces.yaml`).
