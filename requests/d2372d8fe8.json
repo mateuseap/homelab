@@ -1,7 +1,7 @@
 {
  "id": "d2372d8fe8",
  "kind": "domain-add",
- "state": "working",
+ "state": "done",
  "steps": [
   {
    "id": "check",
@@ -33,7 +33,7 @@
   "https://github.com/mateuseap/homelab/pull/535",
   "https://github.com/mateuseap/homelab/pull/536"
  ],
- "summary": null,
+ "summary": "Done: open landing at test.lab.mateuseap.com",
  "issue": 534,
  "log": "https://github.com/mateuseap/homelab/actions/runs/51700397087",
  "released": "6958fa948588e039ff63a24863817b02db118e7b"
