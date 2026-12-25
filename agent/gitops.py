@@ -340,7 +340,7 @@ def follow(job):
     request, said, start, told, nudged = kept["request"], kept["said"], time.monotonic(), 0, False
     built = {}
     app = request.get("app") or request.get("name")
-    result = {"title": said["title"], "about": meaning(request, said), "request": request["id"], "host": said.get("host")}
+    result = {"title": said["title"], "about": meaning(request, said), "request": request["id"], "host": said.get("host"), "versions": request.get("versions") or {}}
     if request["kind"] == "fix":  # its steps are not the ones of the others
         result |= {"repairs": bool(request["build"]), "releases": bool(request["versions"])}
     job.flush(True, result=result)  # so the page says which change this is from the start

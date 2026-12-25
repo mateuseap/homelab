@@ -92,7 +92,8 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { path: repaired }
       - name: Write in the book what was read and repaired
-        run: mv repaired/read/read.json . && python3 -B updates/images.py keep
+        # With nothing to repair there is one file only, and it comes without a folder of its own.
+        run: mv "$(find repaired -name read.json)" . && python3 -B updates/images.py keep
       - name: Look for new versions, and offer the ones that are safe
         env:
           NOW: ${{ inputs.now }}
