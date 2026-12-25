@@ -96,6 +96,10 @@ refuses(root, "I do not know", "shell", command="id")
 new = dict(name="notes", title="Notes", about="A place for short notes.", stack="app", database=True, host="notes.lab.mateuseap.com", access="public", index=True, size="small", private=False, landing=True, sealed={"DATABASE_PASSWORD": SEALED})
 said = do(root, "app-create", **new)
 made = render(root, "notes")
+def route(name): return next((d["spec"]["routes"][0] for d in made if d["kind"] == "IngressRoute" and d["metadata"]["name"] == name), None)
+assert ("/metrics" in route("no-metrics")["match"] and route("no-metrics")["services"][0]["name"] == "noop@internal") if any(d["kind"] == "ServiceMonitor" for d in made) else not route("no-metrics")
+for w in ways([d for d in made if d["kind"] == "Ingress"]):
+    assert ("sso-google" in w) != ("notes-nobody" in w), w  # only the sign-in may say who is asking
 assert isinstance(made, list), made
 kinds = [d["kind"] for d in made]
 assert kinds.count("Deployment") == 1 and "StatefulSet" in kinds and "SealedSecret" in kinds and "ServiceMonitor" in kinds
@@ -180,10 +184,10 @@ last = lambda: json.loads(base64.b64decode([json.loads(line) for line in (box / 
 on_main = lambda: git("show", "main:apps/bichos/domains.yaml", at=box / "origin")
 asked = {"id": "abcd1234", "kind": "domain-add", "app": "bichos", "host": "zoo.example.com", "access": "public", "index": True}
 assert runner.read("Text\r\n```json\r\n" + json.dumps(asked) + "\r\n```\r\n") == asked and runner.read("nothing") is None and runner.read(None) is None
-said = runner.perform(asked, 9, watch=lambda up, others: ([], None))
+said = runner.perform(asked, 9, watch=lambda up, others: ({}, None))
 assert said["state"] == "done" and len(said["pulls"]) == 2 and "zoo.example.com" in on_main() and last()["state"] == "done", said
 assert runner.perform(asked, 10)["state"] == "refused"
-said = runner.perform({**asked, "id": "abcd1235", "host": "park.example.com"}, 11, watch=lambda up, others: (["park.example.com"], None))
+said = runner.perform({**asked, "id": "abcd1235", "host": "park.example.com"}, 11, watch=lambda up, others: ({"park.example.com": "it answers 404"}, None))
 assert said["state"] == "undone" and "park.example.com" not in on_main() and "zoo.example.com" in on_main(), said
 git("fetch", "-q", "origin")
 git("checkout", "-qf", "--detach", "origin/develop")
@@ -202,9 +206,9 @@ class Clock:
     def sleep(self, s): self.now += s
 def seen(new, old, up=("n",)):
     c = Clock()
-    return runner.watch(list(up), ["o"], c, c.sleep, lambda a: new(c.now), lambda a: old(c.now)), c.now
-assert seen(lambda t: t > 60, lambda t: True) == (([], None), 200)
+    return runner.watch(list(up), ["o"], c, c.sleep, lambda a: None if new(c.now) else "why", lambda a: old(c.now)), c.now
+assert seen(lambda t: t > 60, lambda t: True) == (({}, None), 200)
 assert seen(lambda t: True, lambda t: True, ())[1] >= 360  # nothing new to wait for: ArgoCD still needs its time
-assert seen(lambda t: False, lambda t: True)[0] == (["n"], None)
+assert seen(lambda t: False, lambda t: True)[0] == ({"n": "why"}, None)
 assert seen(lambda t: True, lambda t: t < 100)[0][1] == "o"
 print("ok, with GitHub")
