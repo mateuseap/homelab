@@ -402,6 +402,7 @@ REPAIRED = "com.mateuseap.repaired-from"  # what a repaired image says about whe
 def running_images():
     """One running container of each image, with the folder where its files are. Docker does not show that folder, so its images are read from a copy.
     A repaired image goes by the name of the one it replaces."""
+    from repairs import streaming_asks
     out = {}
     def meet(id, image, labels, root):
         came = labels().get(REPAIRED) if image.startswith("ghcr.io/mateuseap/safe") else None
@@ -410,8 +411,9 @@ def running_images():
         says = lambda: json.loads(sh("k3s", "crictl", "inspecti", "-o", "json", b["imageRef"]))["info"]["imageSpec"]["config"].get("Labels") or {}
         meet(b["imageRef"], b["image"].get("userSpecifiedImage") or b["image"]["image"], says, str(BOXES / b["id"] / "rootfs")).add(b["labels"]["io.kubernetes.pod.namespace"])
     up = sh("docker", "ps", "-q").split()
+    asks = {i.split("@")[-1]: i for i in streaming_asks().values()} if up else {}  # Docker may know an image only by its digest, and the list has its version
     for b in json.loads(sh("docker", "inspect", *up)) if up else []:
-        meet(b["Image"], b["Config"]["Image"], lambda: b["Config"].get("Labels") or {}, None).add(b["Name"].strip("/").removeprefix("media-"))
+        meet(b["Image"], asks.get(b["Config"]["Image"].split("@")[-1], b["Config"]["Image"]), lambda: b["Config"].get("Labels") or {}, None).add(b["Name"].strip("/").removeprefix("media-"))
     return out
 
 def read_report(report):
