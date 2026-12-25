@@ -170,8 +170,9 @@ class Store:
     # Runs.
 
     def brief(self, r):
+        title = r["task"] == "request" and json.loads(r["result"] or "{}").get("title")  # "Turn off notes" says more than the name of the task
         return {**{k: r[k] for k in ("id", "task", "by", "state", "created", "started", "ended", "progress", "freed", "summary")}, "preview": bool(r["preview"]),
-                "params": json.loads(r["params"]), "name": self.tasks.get(r["task"], {}).get("name", r["task"])}
+                "params": json.loads(r["params"]), "name": title[0].upper() + title[1:] if title else self.tasks.get(r["task"], {}).get("name", r["task"])}
 
     def run(self, number, after=0):
         row = next(iter(self.rows("select * from runs where id=?", number)), None)
