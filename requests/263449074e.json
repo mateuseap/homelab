@@ -12,6 +12,11 @@
    "id": "test",
    "name": "Testing the whole repository with it",
    "at": 1798163391
+  },
+  {
+   "id": "merge",
+   "name": "Joining it to the rest",
+   "at": 1798163399
   }
  ],
  "pulls": [],
