@@ -75,9 +75,10 @@ ACCEPTED = {
     "CVE-2026-37236": "Goes around a proxy that decides by the method of the request. The one in front of ArgoCD asks who you are instead, and ArgoCD checks every permission again.",
 }
 
-# Repaired ones that did not work here in a way that the trial does not see. They are made again.
+# Repaired ones that are not good enough, in a way that the trial does not see. They are made again.
 FAILED = {
     "sha256:fb2b1744f4be1d214dcf0ef854a178057d1c556909f9ec99d0281282ccd82cf9": "metrics-server built with Go 1.27, which spoiled the description of the Kubernetes API.",
+    "sha256:856ababd20acc34fd1413c94231dee3b10cf362e6037d5157f7629ed3e05103d": "ArgoCD whose git-lfs kept six vulnerabilities that have a fix.",
 }
 
 # How each one shows that it works: what it is started with, and where it answers.
@@ -239,7 +240,7 @@ def go_programs(image, found, folder):
         modules[name] = max(to, modules.get(name, to), key=check.order)
     for path, modules in wanted.items():
         p = program(image, path, folder)
-        news = tuple(sorted(f"{name}@v{to.removeprefix('v')}" for name, to in modules.items() if name != "stdlib" and not name.startswith(p["module"])))
+        news = tuple(sorted(f"{name}@v{to.removeprefix('v')}" for name, to in modules.items() if name != "stdlib" and not (p["module"] and name.startswith(p["module"]))))  # git-lfs does not say its own name
         made.setdefault((p["repo"], p["ref"], p["dir"]), []).append((path, p, news))
     for n, ((repo, ref, place), programs) in enumerate(made.items()):
         _, p, _ = programs[0]
