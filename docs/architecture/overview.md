@@ -193,17 +193,8 @@ Each application and platform namespace carries a `homelab.mateuseap.com/descrip
 
 ## Monitoring model
 
-kube-prometheus-stack (chart 96.9.5) is trimmed for the node: 5-day / 2 GB retention, Alertmanager disabled (Grafana shows state), and the chart's default dashboards disabled in favor of a single curated one. ChessKernel and PixelHub expose `/metrics` on their cluster-internal server Service ports, never through public ingress, and `ServiceMonitor`s scrape them every 60 seconds. LiveKit exposes its native Prometheus endpoint on port 6789, also cluster-internal, through its own `ServiceMonitor`. Sotto and 9Router resource and health panels use Kubernetes metrics from kube-state-metrics and the kubelet rather than app-specific endpoints.
+kube-prometheus-stack (chart 96.9.5) is trimmed for the node: 5-day / 2 GB retention, Alertmanager disabled (Core shows what fires), the chart's dashboards and rules replaced by our own, and nothing collected twice. Traefik gives requests, failures and speed for every app, cert-manager the certificates, ArgoCD what is away from Git. ChessKernel, PixelHub and Capô Aberto expose `/metrics` on their cluster-internal Service ports, never through public ingress, and `ServiceMonitor`s scrape them every 60 seconds. LiveKit exposes its native endpoint on port 6789, also cluster-internal. Loki keeps the logs of every app for three days.
 
-The one curated dashboard, **Homelab Overview**, has six sections:
-
-| Section | Panels |
-|---------|--------|
-| VPS | CPU busy, memory used, root disk used, load, uptime, pods running, CPU usage by type, memory breakdown, network traffic |
-| Kubernetes | CPU by namespace, memory by namespace, pod restarts (24h), top pods by memory |
-| ChessKernel | games active, players connected, usage over time, Stockfish load |
-| PixelHub | players online, in voice now, activity per hour, players over time, voice participants over time |
-| Sotto | CPU, memory, pods running, restarts (24h), CPU over time, memory over time |
-| 9Router | CPU, memory, pods running, restarts (24h), CPU over time, memory over time |
+Grafana has seven dashboards about the homelab and one page per app, all drawn by `platform/dashboards/build.py`: see [dashboards](../operations/dashboards.md).
 
 See [operations/adding-an-app](../operations/adding-an-app.md) for the ServiceMonitor pattern and the monitoring/upgrade notes.

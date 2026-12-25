@@ -6,9 +6,11 @@ cd "$(dirname "$0")/.."
 out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
 manifests() { git ls-files '*kustomization.yaml' | xargs -P4 -I{} sh -c 'kustomize build "$(dirname "{}")" >/dev/null || { echo "{}"; exit 255; }'; }
 projects() { for a in apps/*/app.yaml; do [ ! -f "$a" ] || { n=$(basename "$(dirname "$a")"); helm template "$n" charts/app -n "$n" -f "$a" >/dev/null || return 1; }; done; }
-parts="manifests projects"
+dashboards() { python3 -B platform/dashboards/build.py "$out/d" && diff -r "$out/d" platform/dashboards/out && python3 -B platform/dashboards/check.py; }
+parts="manifests projects dashboards"
 manifests &> "$out/manifests" & pids=$!
 projects &> "$out/projects" & pids="$pids $!"
+dashboards &> "$out/dashboards" & pids="$pids $!"
 for t in charts updates-test access-test media-login-test ops-test changes-test; do
   parts="$parts $t"; python3 "tests/$t.py" &> "$out/$t" & pids="$pids $!"
 done

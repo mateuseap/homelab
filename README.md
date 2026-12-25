@@ -80,7 +80,7 @@ The platform layer is seven more ArgoCD Applications, and the routes of the stre
 | Service | Purpose |
 |---------|---------|
 | 🛰 **ArgoCD** | GitOps engine and live app dashboard ([argo.lab.mateuseap.com](https://argo.lab.mateuseap.com)) |
-| 📈 **Grafana + Prometheus** | kube-prometheus-stack with three dashboards: Homelab Overview and two for Capo Aberto ([grafana.lab.mateuseap.com](https://grafana.lab.mateuseap.com)) |
+| 📈 **Grafana + Prometheus** | kube-prometheus-stack, seven dashboards about the homelab and one page per app ([grafana.lab.mateuseap.com](https://grafana.lab.mateuseap.com)) |
 | 📜 **Loki + Alloy** | Container logs from the Capo Aberto, monitoring, logging and ArgoCD namespaces, 72 hours of retention |
 | 🔐 **cert-manager** | Automatic Let's Encrypt TLS for every cluster host |
 | 🔑 **Google sign-in** | oauth2-proxy in front of my personal tools: ArgoCD, Grafana, 9Router, Core and the streaming server open with a Google account and no password ([ADR-008](docs/adr/008-google-sign-in.md)). I choose in Core which apps each person may open ([ADR-009](docs/adr/009-access-per-person.md)) |
@@ -231,7 +231,7 @@ Point `*.lab.yourdomain.com` at the machine, seal your secrets, restore the late
 | [Design Spec](docs/specs/) | Original platform design note and rationale |
 | [References](docs/references.md) | Curated study links for every technology in the stack |
 
-Monitoring ships three dashboards. The curated **Homelab Overview** has six sections (VPS, Kubernetes, ChessKernel, PixelHub, Sotto, 9Router). ChessKernel and PixelHub expose cluster-internal application `/metrics` through ServiceMonitors, LiveKit exposes its cluster-internal native metrics endpoint, and Kubernetes metrics provide resource and health panels for Sotto and 9Router. Core exposes `/metrics` with the availability of the streaming server, which Kubernetes cannot see. Its first page draws the last five days from the same Prometheus.
+Grafana has seven dashboards about the homelab (Homelab, Server, Cluster, Traffic, Storage, Delivery, Logs) and one page per app, all drawn by one Python file ([dashboards](docs/operations/dashboards.md)). Requests, failures and speed come from Traefik, so every app has them without a line of code.
 
 ## Contributing
 
