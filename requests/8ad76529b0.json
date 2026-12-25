@@ -1,0 +1,16 @@
+{
+ "id": "8ad76529b0",
+ "kind": "app-remove",
+ "state": "working",
+ "steps": [
+  {
+   "id": "check",
+   "name": "Checking the request",
+   "at": 1798163840
+  }
+ ],
+ "pulls": [],
+ "summary": null,
+ "issue": 561,
+ "log": "https://github.com/mateuseap/homelab/actions/runs/51705498840"
+}
