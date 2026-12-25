@@ -76,7 +76,7 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ .Values.name }}
+  name: web # Traefik calls it <project>-web-80, which is how its traffic is told apart from the others
   namespace: {{ .Values.name }}
   labels: { app: {{ .Values.name }} }
 spec:
