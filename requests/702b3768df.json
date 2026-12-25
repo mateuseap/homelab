@@ -1,7 +1,7 @@
 {
  "id": "702b3768df",
  "kind": "app-create",
- "state": "working",
+ "state": "refused",
  "steps": [
   {
    "id": "check",
@@ -15,7 +15,7 @@
   }
  ],
  "pulls": [],
- "summary": null,
+ "summary": "The tests refused it: changes-test failed:\nTraceback (most recent call last):\n  File \"/home/runner/work/homelab/homelab/tests/changes-test.py\", line 120, in <module>\n    assert \"notes\" not in (root / \"README.md\").read_text().split(\"<!-- made-by-core -->\")[1].split(\"<!--\")[0]\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError",
  "issue": 548,
  "log": "https://github.com/mateuseap/homelab/actions/runs/51702799676"
 }
