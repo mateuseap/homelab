@@ -18,13 +18,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "changes"), str(ROOT / "updates")]
 import check  # noqa: E402
+import fixes  # noqa: E402
 import release  # noqa: E402
 from check import REPO, run  # noqa: E402
 from plan import KINDS, plan  # noqa: E402
 from tree import No  # noqa: E402
 
 STATUS = "requests-status"
-STEPS = {"check": "Checking the request", "test": "Testing the whole repository with it", "merge": "Joining it to the rest", "release": "Releasing it", "watch": "Watching the addresses from outside"}
+STEPS = {"check": "Checking the request", "build": "Repairing each app in its own repository, with its own tests", "test": "Testing the whole repository with it", "merge": "Joining it to the rest", "release": "Releasing it", "watch": "Watching the addresses from outside"}
 WAIT = 12 * 60  # a certificate takes a minute or two, and ArgoCD looks every three
 
 class Status:
@@ -60,8 +61,13 @@ def read(body):
 
 def update(request):
     """New versions, all in one change. Only the ones that were on the page: a newer one was not agreed to."""
-    apps, before = request["versions"], check.last_report()
+    apps, before = request.get("versions", {}), check.last_report()
     names = []
+    for key in request.get("again", []):
+        change = key in check.IMAGES and check.built_again(key)
+        if change:
+            change()
+            names.append(f"{check.IMAGES[key][0]}, built again")
     for key, version in sorted(apps.items()):
         if key not in check.IMAGES and key not in check.CHARTS:
             raise No(f"{key} is not updated from here.")
@@ -133,9 +139,18 @@ def perform(request, issue=None, watch=watch):
         run("git", "fetch", "-q", "origin", "main", "develop")
         if release.merged(run("git", "log", "--first-parent", "--format=%h %s", "origin/main..origin/develop").stdout) is None:
             raise No("There is other work waiting in develop. Release it first, then ask again.")
+        if request["kind"] == "fix" and request.get("build"):
+            status.step("build")
+            built = fixes.build(sorted(request["build"]), run, lambda done: status.tell(built=dict(done)))
+            status.tell(built=built)
+            if not any(built.values()):
+                raise No("None of the repairs worked, so nothing changed here. The logs are in each repository.")
+        if request["kind"] == "fix" and not (request.get("versions") or request.get("again")):
+            status.tell(state="done", summary="Repaired: " + ", ".join(sorted(a for a, good in built.items() if good)))
+            return status.said
         branch = f"change/{request['id']}"
         run("git", "switch", "-qC", branch, "origin/develop")
-        if request["kind"] == "update":
+        if request["kind"] in ("update", "fix"):
             said = update(request)
         elif request["kind"] in KINDS:
             tree, said = plan(ROOT, request)
@@ -170,14 +185,14 @@ def perform(request, issue=None, watch=watch):
             status.tell(state="late", summary=f"It is released, but {slow}. It may still open.")
         else:
             status.tell(state="done", summary="Done: " + said["title"])
-        if request["kind"] == "update" and not lost:  # their own pull requests have nothing left to do
+        if request.get("versions") and not lost:  # their own pull requests have nothing left to do
             for key in request["versions"]:
                 run("gh", "pr", "close", f"update/{key}", "--comment", f"Applied in {first}", "--delete-branch", ok=False)
             run("git", "fetch", "-q", "origin", "develop")
             run("git", "switch", "-q", "--detach", "origin/develop")
             run("python3", "-B", "updates/check.py", "--propose", ok=False)  # what is offered from now on
         run("git", "push", "-q", "origin", "--delete", branch, ok=False)
-    except No as e:
+    except (No, fixes.NoKey) as e:
         status.tell(state="refused", summary=str(e))
     except Exception as e:
         status.tell(state="failed", summary=f"Stopped by an error: {str(e)[-300:]}")
