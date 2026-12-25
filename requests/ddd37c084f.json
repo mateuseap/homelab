@@ -1,7 +1,7 @@
 {
  "id": "ddd37c084f",
  "kind": "app-create",
- "state": "working",
+ "state": "done",
  "steps": [
   {
    "id": "check",
@@ -33,7 +33,7 @@
   "https://github.com/mateuseap/homelab/pull/552",
   "https://github.com/mateuseap/homelab/pull/553"
  ],
- "summary": null,
+ "summary": "Done: create trial-notes",
  "issue": 551,
  "log": "https://github.com/mateuseap/homelab/actions/runs/51703120986",
  "released": "647bf823e6b30cad961b4705178c3cad02db0ae4"
