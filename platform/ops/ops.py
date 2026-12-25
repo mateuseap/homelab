@@ -199,7 +199,7 @@ class Store:
             raise Bad("This task has no preview.")
         params = clean(t["fields"], params)
         with self.work:
-            if any(r["task"] == task and r["preview"] == preview for r in self.active()):
+            if any(r["task"] == task and r["preview"] == preview and r["params"].get("app") == params.get("app") for r in self.active()):  # another app waits in line
                 raise Bad("This is already waiting or running.")
             number = self.db.execute("insert into runs (task, params, preview, by, state, created) values (?,?,?,?,'queued',?)", (task, json.dumps(params), preview, by, self.clock())).lastrowid
             self.work.notify_all()
