@@ -211,6 +211,21 @@ def nudge(*apps):
         sh("k3s", "kubectl", "-n", "argocd", "annotate", "application", app, "argocd.argoproj.io/refresh=normal", "--overwrite", ok=(0, 1))
     sh("k3s", "kubectl", "-n", "argocd", "annotate", "applicationset", "apps", "argocd.argoproj.io/application-set-refresh=true", "--overwrite", ok=(0, 1))
 
+def meaning(r, said):
+    """One or two sentences for whoever looks at the page and did not follow the conversation."""
+    kind, at, stopped = r["kind"], said.get("host"), bool(said.get("down")) and not said.get("up")
+    return {
+        "domain-add": lambda: f"{r['app']} starts to open at {at} too, with a certificate of its own. {'Only who you let in can open it.' if r['access'] == 'google' else 'Anyone can open it.'}",
+        "domain-rename": lambda: f"{r['app']} leaves {r['host']} and opens at {r['to']}. {'The old address sends people to the new one.' if r['redirect'] else 'The old address stops answering.'}",
+        "domain-settings": lambda: f"Changes who may open {r['host']} and whether search engines may list it. {r['app']} itself does not change.",
+        "domain-remove": lambda: f"{r['host']} stops opening {r['app']}. The app keeps running, and nothing it holds is deleted.",
+        "app-create": lambda: f"A new project, {r['title']}: its server side, its certificate and its page in Grafana. It opens at {at}.",
+        "app-settings": lambda: f"{r['name']} stops answering{f' at {at}' if at else ''}. Everything it holds stays on the server, and it can be turned on again." if stopped else f"{r['name']} gets new settings{f', and keeps opening at {at}' if at else ''}. What it holds does not change.",
+        "app-remove": lambda: f"{r['name']} leaves the server for good, with its settings and its data. A last copy of its database is kept for 90 days, and its code stays on GitHub.",
+        "update": lambda: "Newer versions of what runs here. Each one was tested against the settings of this homelab first.",
+        "update-policy": lambda: "Changes which new versions may be installed without asking you.",
+    }.get(kind, lambda: said["title"][0].upper() + said["title"][1:] + ".")()
+
 DONE = {"check": .1, "test": .2, "merge": .45, "release": .55, "watch": .65}
 
 @task("request", "A change you asked for", "Follows a change from your click on GitHub until it is live.", fields=[text("id", "Request", r"[a-f0-9]{10}", "This is not a request.")], preview=False, lane="change", group="Ask")
@@ -221,7 +236,7 @@ def follow(job):
     kept = json.loads(file.read_text())
     request, said, start, told, nudged = kept["request"], kept["said"], time.monotonic(), 0, False
     app = request.get("app") or request.get("name")
-    result = {"title": said["title"], "request": request["id"], "host": said.get("host")}
+    result = {"title": said["title"], "about": meaning(request, said), "request": request["id"], "host": said.get("host")}
     job.flush(True, result=result)  # so the page says which change this is from the start
     job.say("Waiting for you to send it on GitHub")
     while True:

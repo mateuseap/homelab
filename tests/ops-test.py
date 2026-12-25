@@ -296,8 +296,12 @@ steps, told = iter([None, {"state": "working", "steps": [{"id": "check", "name":
 gitops.status_of, gitops.nudge, gitops.learn, facts.addresses, gitops.time.sleep = lambda id: next(steps), lambda *a: told.append(a), lambda *a: None, lambda: {}, lambda s: None
 facts.probe = lambda host: {"secure": True, "status": 401, "why": None}
 got = perform("request", {"id": request["id"]}, preview=False)
-assert got["state"] == "done" and got["result"]["title"].startswith("open bichos") and told == [("bichos",)] and got["result"]["items"][0]["state"] == "ok", got
+assert got["state"] == "done" and got["result"]["title"].startswith("open bichos") and "Only who you let in" in got["result"]["about"] and told == [("bichos",)] and got["result"]["items"][0]["state"] == "ok", got
 assert perform("request", {"id": "0123456789"}, preview=False)["state"] == "failed"
+everything = {"app": "zoo", "name": "zoo", "title": "Zoo", "host": "a.example.com", "to": "b.example.com", "access": "public", "redirect": True}
+for kind in ("domain-add", "domain-rename", "domain-settings", "domain-remove", "app-create", "app-settings", "app-remove", "update", "update-policy", "look"):
+    assert gitops.meaning({"kind": kind, **everything}, {"title": "look around", "host": "a.example.com", "up": ["a.example.com"]}).endswith(".")
+assert "stops answering at a.example.com" in gitops.meaning({"kind": "app-settings", **everything}, {"title": "turn off zoo", "host": "a.example.com", "up": [], "down": ["a.example.com"]})
 for status, seen in ((404, "ok"), (503, "ok"), (None, "ok"), (200, "warn")):  # an app that is off answers 503: nothing to wait for
     facts.probe, job, clock = lambda host: {"secure": True, "status": status, "why": None}, agent.Job({"id": 1, "params": {}, "preview": False}, lambda s: {}), iter(range(0, 9999, 100))
     gitops.time.monotonic, real = lambda: next(clock), gitops.time.monotonic
