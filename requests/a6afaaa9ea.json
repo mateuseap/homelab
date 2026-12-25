@@ -25,9 +25,11 @@
   }
  ],
  "pulls": [
-  "https://github.com/mateuseap/homelab/pull/615"
+  "https://github.com/mateuseap/homelab/pull/615",
+  "https://github.com/mateuseap/homelab/pull/616"
  ],
  "summary": null,
  "issue": 614,
- "log": "https://github.com/mateuseap/homelab/actions/runs/51843285662"
+ "log": "https://github.com/mateuseap/homelab/actions/runs/51843285662",
+ "released": "69a18bd51dee95b0a32a4f6b7ee39bd317c72f8d"
 }
