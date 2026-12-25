@@ -1,7 +1,7 @@
 {
  "id": "247fa57769",
  "kind": "domain-rename",
- "state": "working",
+ "state": "done",
  "steps": [
   {
    "id": "check",
@@ -33,7 +33,7 @@
   "https://github.com/mateuseap/homelab/pull/540",
   "https://github.com/mateuseap/homelab/pull/541"
  ],
- "summary": null,
+ "summary": "Done: move landing from test.lab.mateuseap.com to trial.lab.mateuseap.com",
  "issue": 539,
  "log": "https://github.com/mateuseap/homelab/actions/runs/51701349561",
  "released": "8795a85409e790d92179e16e7cabc1f0519d79b5"
