@@ -185,7 +185,7 @@ assert set(tasks.named({"initContainers": [{"image": "a"}], "x": {"containers": 
 found = tasks.read_report({"Results": [{"Vulnerabilities": [{"VulnerabilityID": "CVE-2", "PkgName": "p", "Severity": "HIGH", "FixedVersion": "2"}, {"VulnerabilityID": "CVE-1", "PkgName": "q", "Severity": "CRITICAL"}, {"VulnerabilityID": "CVE-2", "PkgName": "p", "Severity": "HIGH", "FixedVersion": "2"}, {"VulnerabilityID": "CVE-3", "PkgName": "p", "Severity": "LOW"}]}, {}]})
 assert (found["critical"], found["high"], found["fixable"], found["worst"][0]["id"]) == (1, 1, 1, "CVE-1") and tasks.read_report({})["high"] == 0
 listed = facts.hosts_of([{"metadata": {"namespace": "a", "annotations": {"traefik.ingress.kubernetes.io/router.middlewares": "a-noindex@kubernetescrd,sso-google@kubernetescrd"}}, "spec": {"rules": [{"host": "a.example", "http": {"paths": [{"backend": {"service": {"name": "web"}}}]}}]}}],
-                        [{"metadata": {"namespace": "m"}, "spec": {"routes": [{"match": "(Host(`a.example`) || Host(`b.example`)) && Path(`/x`)", "services": [{"name": "gate"}, {"name": "noop@internal", "kind": "TraefikService"}], "middlewares": [{"name": "google"}]}]}}])
+                        [{"metadata": {"namespace": "m"}, "spec": {"routes": [{"match": "Host(`nothing.invalid`)"}, {"match": "(Host(`a.example`) || Host(`b.example`)) && Path(`/x`)", "services": [{"name": "gate"}, {"name": "noop@internal", "kind": "TraefikService"}], "middlewares": [{"name": "google"}]}]}}])
 assert listed == [{"host": "a.example", "namespace": "a", "services": ["gate", "web"], "ways": ["a-noindex", "m-google", "sso-google"]}, {"host": "b.example", "namespace": "m", "services": ["gate"], "ways": ["m-google"]}]
 
 # The cluster, from what Kubernetes answers.

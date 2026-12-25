@@ -104,7 +104,7 @@ def hosts_of(ingresses, routes):
                 h = out.setdefault(host, {"host": host, "namespace": i["metadata"]["namespace"], "services": [], "ways": []})
                 h["services"] += [s["name"] for s in r.get("services", []) if s.get("kind") != "TraefikService"]
                 h["ways"] += [f"{m.get('namespace', i['metadata']['namespace'])}-{m['name']}" for m in r.get("middlewares", [])]
-    return [{**h, "services": sorted(set(h["services"])), "ways": sorted(set(h["ways"]))} for h in out.values()]
+    return [{**h, "services": sorted(set(h["services"])), "ways": sorted(set(h["ways"]))} for h in out.values() if not h["host"].endswith(".invalid")]  # a rule that waits for its first host
 
 def probe(host):
     """What a stranger meets at this address: where it points, its certificate, its first answer, and what it asks of search engines."""
