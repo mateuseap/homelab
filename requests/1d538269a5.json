@@ -1,7 +1,7 @@
 {
  "id": "1d538269a5",
  "kind": "fix",
- "state": "working",
+ "state": "done",
  "steps": [
   {
    "id": "check",
@@ -33,7 +33,7 @@
   "https://github.com/mateuseap/homelab/pull/576",
   "https://github.com/mateuseap/homelab/pull/577"
  ],
- "summary": null,
+ "summary": "Done: update nginx 1.31.7",
  "issue": 575,
  "log": "https://github.com/mateuseap/homelab/actions/runs/51716283276",
  "released": "dd6c05c0de0b1339647c8af30710e2c9d8d26f3d"
