@@ -10,6 +10,7 @@ permissions:
   contents: write
   pull-requests: write
   issues: write
+  actions: write # starts updates.yml, when what was asked is to look at everything
 
 # One at a time, with the updates. The others wait in line.
 concurrency:

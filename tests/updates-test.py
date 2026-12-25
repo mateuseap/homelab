@@ -5,6 +5,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent.parent / "updates"))
 import check  # noqa: E402
+import images  # noqa: E402
 import release  # noqa: E402
 
 D = "@sha256:" + "a" * 64
@@ -37,4 +38,37 @@ c = Clock()
 assert release.broken(["a", "b"], c, c.sleep, lambda a: a == "a" or not 200 < c.now < 380) is None
 c = Clock()
 assert release.broken(["a", "b"], c, c.sleep, lambda a: a == "a" or c.now < 200) == "b" and c.now < 480
+# What a manifest asks for, also through an argument, and never what only looks like an image
+text = """
+      - image: "quay.io/a/b:v1.2"
+        image: redis:7@sha256:00
+        imagePullPolicy: Always
+        args: [x]
+        - --prometheus-config-reloader=quay.io/p/r:v0.96.0
+        - --prometheus-default-base-image=quay.io/p/p
+"""
+assert images.named(text) == ["quay.io/a/b:v1.2", "redis:7@sha256:00", "quay.io/p/r:v0.96.0"]
+assert images.key("quay.io/a/b:v1@sha256:00") == "quay.io_a_b_v1_sha256_00" and images.short("docker.io/library/redis:7@sha256:00") == "redis:7"
+
+# An update goes in only when it is not worse than what runs, repaired
+seen = lambda critical, high, **more: {"after": [critical, high], "left": [{"id": f"CVE-{high}"}], "id": "nginx", "runs": True, "given": None, **more}
+images.asked, real = lambda id, version=None: ["now"], images.asked
+item = {"id": "nginx", "state": "ready"}
+for now, then, state in (((0, 2), (0, 2), "ready"), ((1, 0), (0, 9), "ready"), ((0, 2), (0, 3), "held"), ((0, 9), (1, 0), "held")):
+    assert images.gate(item, ["new"], {"now": seen(*now), "new": seen(*then)})["state"] == state, (now, then)
+assert images.gate(item, ["new"], {"now": seen(0, 0)})["state"] == "reading" and images.gate({**item, "state": "hand"}, ["new"], {"now": seen(0, 0), "new": seen(1, 0)}) == {"id": "nginx", "state": "hand", "worse": True, "left": ["CVE-0"], "safety": {"now": [0, 0], "then": [1, 0]}}
+images.asked = real
+
+# The version with the fix: the smallest that fixes all, in the same major version when there is one
+import safe  # noqa: E402
+v = lambda has, fixed, **more: {"id": fixed, "level": "high", "name": "x", "has": has, "fixed": fixed, "kind": "gobinary", "path": "app", **more}
+assert safe.upto([v("1.2.0", "1.2.5, 2.0.1"), v("1.2.0", "1.3.1")]) == "1.3.1" and safe.upto([v("1.2.0", "2.0.1")]) == "2.0.1" and safe.upto([v("1.2.0", "")]) is None and safe.upto([v("1.2.0", "1.84.0-dev.0, 1.83.2")]) == "1.83.2"
+assert safe.upto([v("1.82.0", "1.83.1"), v("1.82.0", "1.82.2, 1.83.2, 1.85.0-dev.0.1")]) == "1.83.2"
+assert safe.count([v("1", "2"), v("1", "2", path="other"), v("1", "3", level="critical")]) == [1, 1]
+for path in ("", "/", "*", "usr"):
+    try:
+        safe.rm(path)
+        sys.exit(f"it would delete {path!r}")
+    except AssertionError:
+        pass
 print("updates: all checks passed")
