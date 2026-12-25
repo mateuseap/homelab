@@ -10,6 +10,7 @@ import http.client
 import json
 import os
 import re
+import ssl
 import sys
 import time
 from pathlib import Path
@@ -75,20 +76,25 @@ def update(request):
         raise No("Nothing was chosen.")
     return {"title": "update " + ", ".join(names), "notes": [], "up": [], "down": []}
 
-def replies(host, probe=None):
-    """Whether an address opens something, with a good certificate. A page that asks to sign in counts."""
+def closed(host):
+    """Why an address does not open yet, or None when it opens something, with a good certificate. A page that asks to sign in counts."""
     try:
         conn = http.client.HTTPSConnection(host, timeout=10)
         conn.request("GET", "/", headers={"User-Agent": "homelab-updates"})
-        return conn.getresponse().status not in (404, 500, 502, 503, 504)
-    except OSError:
-        return False
+        code = conn.getresponse().status
+        return f"it answers {code}" if code in (404, 500, 502, 503, 504) else None
+    except ssl.SSLCertVerificationError as e:
+        return f"certificate: {e.verify_message}"
+    except (OSError, http.client.HTTPException) as e:
+        return str(e) or type(e).__name__
 
-def watch(up, others, clock=time.monotonic, sleep=time.sleep, new=replies, old=release.answers):
-    """(which new address never opened, which old one went down). Ends as soon as all is well for two minutes."""
-    start, down, well, missing = clock(), {}, None, list(up)
+def watch(up, others, clock=time.monotonic, sleep=time.sleep, new=closed, old=release.answers):
+    """(which new addresses never opened, and why, which old one went down). Ends as soon as all is well for two minutes."""
+    start, down, well, missing = clock(), {}, None, {}
     while clock() - start < WAIT:
-        missing = [h for h in up if not new(h)]
+        was, missing = missing, {h: why for h in up if (why := new(h))}
+        if missing != was:
+            print(int(clock() - start), "s", missing or "all open", flush=True)
         for address in others:
             if old(address):
                 down.pop(address, None)
@@ -100,7 +106,7 @@ def watch(up, others, clock=time.monotonic, sleep=time.sleep, new=replies, old=r
             well = well if well is not None else clock()
             # Without a new address to wait for, ArgoCD has to have had the time to apply it.
             if clock() - well >= 120 and (up or clock() - start >= 6 * 60):
-                return [], None
+                return {}, None
         sleep(release.EVERY)
     return missing, None
 
@@ -147,12 +153,13 @@ def perform(request, issue=None, watch=watch):
         status.tell(pulls=[first, second], released=run("gh", "pr", "view", second, "--json", "mergeCommit", "--jq", ".mergeCommit.oid").stdout.strip())
         status.step("watch")
         missing, lost = watch(said["up"], others)
+        slow = ", ".join(f"{h} did not open ({why})" for h, why in missing.items())
         if lost or missing and request["kind"] != "app-create":
-            why = f"{lost} stopped answering" if lost else f"{', '.join(missing)} did not open"
+            why = f"{lost} stopped answering" if lost else slow
             urls = undo(request["id"], said["title"], why)
             status.tell(state="undone", summary=f"Undone: {why}.", pulls=[first, second, *urls])
         elif missing:
-            status.tell(state="late", summary=f"It is released, but {', '.join(missing)} has not opened yet.")
+            status.tell(state="late", summary=f"It is released, but {slow}. It may still open.")
         else:
             status.tell(state="done", summary="Done: " + said["title"])
         if request["kind"] == "update" and not lost:  # their own pull requests have nothing left to do
