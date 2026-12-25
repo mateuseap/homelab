@@ -17,5 +17,8 @@
  "pulls": [],
  "summary": null,
  "issue": 586,
- "log": "https://github.com/mateuseap/homelab/actions/runs/51719988444"
+ "log": "https://github.com/mateuseap/homelab/actions/runs/51719988444",
+ "built": {
+  "gabarito": true
+ }
 }
