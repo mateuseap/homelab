@@ -1,7 +1,7 @@
 {
  "id": "a6afaaa9ea",
  "kind": "update",
- "state": "working",
+ "state": "done",
  "steps": [
   {
    "id": "check",
@@ -33,7 +33,7 @@
   "https://github.com/mateuseap/homelab/pull/615",
   "https://github.com/mateuseap/homelab/pull/616"
  ],
- "summary": null,
+ "summary": "Done: update ClamAV 1.5.5, Radarr 7.1.2.11103, restic 0.20.0",
  "issue": 614,
  "log": "https://github.com/mateuseap/homelab/actions/runs/51843285662",
  "released": "69a18bd51dee95b0a32a4f6b7ee39bd317c72f8d"
