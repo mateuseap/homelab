@@ -211,4 +211,26 @@ assert seen(lambda t: t > 60, lambda t: True) == (({}, None), 200)
 assert seen(lambda t: True, lambda t: True, ())[1] >= 360  # nothing new to wait for: ArgoCD still needs its time
 assert seen(lambda t: False, lambda t: True)[0] == ({"n": "why"}, None)
 assert seen(lambda t: True, lambda t: t < 100)[0][1] == "o"
+
+# Somebody else is releasing at the same moment
+from types import SimpleNamespace as Said
+def github(*answers):
+    said, asked = list(answers), []
+    def run(*args, ok=True):
+        asked.append(args[2])
+        code, out = said.pop(0)
+        if ok and code:
+            raise RuntimeError(out)
+        return Said(returncode=code, stdout=out, stderr=out)
+    runner.run, runner.time = run, Said(sleep=lambda s: None)
+    return asked
+asked = github((1, "a pull request already exists: https://x/pull/7"), (0, "https://x/pull/7\n"), (1, "Base branch was modified"), (0, ""))
+assert runner.pull("develop", "t", "b", "main") == "https://x/pull/7" and asked == ["create", "list", "merge", "merge"], asked
+for answers in ([(1, "no permission")], [(0, "https://x/pull/8"), *[(1, "not mergeable")] * 3]):
+    github(*answers)
+    try:
+        runner.pull("develop", "t", "b", "main")
+        sys.exit("it must stop here")
+    except RuntimeError:
+        pass
 print("ok, with GitHub")
