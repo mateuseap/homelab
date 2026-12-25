@@ -195,13 +195,76 @@ state_of = lambda **k: cluster.workload(deployment(**k), [])["state"]
 assert [state_of(), state_of(want=0, updated=0, ready=0, total=0), state_of(ready=0), state_of(total=2), state_of(updated=0), state_of(seen=0)] == ["ok", "off", "down", "rolling", "rolling", "rolling"]
 assert cluster.workload(deployment(), [])["image"] == "me/web:1"
 
-# Changes of git, shown and followed. No network: the registry, the DNS and GitHub are pretended.
+# The copy of the cluster: a database in use comes out whole, and only the newest copies stay.
+import sqlite3  # noqa: E402
+import tarfile  # noqa: E402
 import tempfile  # noqa: E402
+
+with tempfile.TemporaryDirectory() as folder:
+    tasks.K3S, tasks.COPIES = Path(folder, "k3s"), Path(folder, "copies")
+    for place in ("server/db", "storage/pvc-1_sso_access"):
+        (tasks.K3S / place).mkdir(parents=True)
+    (tasks.K3S / "server/token").write_text("key")
+    (tasks.K3S / "storage/pvc-1_sso_access/access.json").write_text("{}")
+    live = sqlite3.connect(tasks.K3S / "server/db/state.db")
+    live.executescript("pragma journal_mode=wal; create table kine (x); insert into kine values (1), (2);")
+    tasks.COPIES.mkdir()
+    [(tasks.COPIES / f"2020-01-0{n}-000000.tar.gz").write_text("") for n in (1, 2, 3)]
+    said = agent.TASKS["cluster"]["run"](agent.Job({"id": 1, "params": {"keep": 2}, "preview": False}, lambda s: {}))
+    kept = sorted(tasks.COPIES.iterdir())
+    assert len(kept) == 2 and kept[0].name.startswith("2020-01-03") and kept[1].stat().st_mode & 0o777 == 0o600 and said["summary"].startswith("2 parts"), (kept, said)
+    with tarfile.open(kept[1]) as tar:
+        tar.extractall(folder, filter="data")
+    assert sqlite3.connect(Path(folder, "cluster/state.db")).execute("select count(*) from kine").fetchone() == (2,) and Path(folder, "sso_access/access.json").exists() and Path(folder, "cluster/token").exists()
+
+# The library: only the chosen title goes, and never while somebody watches it.
+import library  # noqa: E402
+
+film = {"id": 4, "title": "Winter", "path": "/media/library/movies/Winter (2024)", "tmdbId": 9}
+asked, playing = [], []
+def web(method, url, form=None, **headers):
+    asked.append((method, url.split("/api/")[1], form and form.get("hashes")))
+    answers = {"v3/movie/4": film, "v3/queue/details?movieId=4": [{"id": 77}], "v3/history/movie?movieId=4": [{"downloadId": "AA"}, {"downloadId": "BB"}, {}],
+               "v3/history?pageSize=200&downloadId=AA": {"records": [{"movieId": 4}]}, "v3/history?pageSize=200&downloadId=BB": {"records": [{"movieId": 4}, {"movieId": 5}]},
+               "v2/torrents/info?hashes=aa": [{"hash": "aa"}], "v1/movie/9": {"mediaInfo": {"id": 31}}}
+    return answers.get(asked[-1][1]), {"Set-Cookie": "SID=1; path=/"}
+library.web, library.media_env, library.seerr_key, library.jellyfin = web, lambda: {"RADARR_API_KEY": "r", "SONARR_API_KEY": "s", "QBIT_USER": "u", "QBIT_PASSWORD": "p"}, lambda: {}, lambda path: [{"NowPlayingItem": {"Path": p}} for p in playing] + [{}]
+library.sh, library.POOL, facts.library = lambda *a, **k: "", "/", lambda: None
+with tempfile.TemporaryDirectory() as folder:
+    files = [Path(folder, n) for n in ("Winter.mkv", "Winter.pt.srt")]
+    [f.write_bytes(b"x" * 10) for f in files]
+    facts.files_of = lambda _, path: [f for f in files if f.exists()]
+    class Said:
+        params, preview, check, progress = {"titles": "film-4,film-4"}, True, lambda s: None, lambda s, n: None
+        def say(self, *a): asked.append(a)
+    shown = library.remove(Said())
+    assert shown["result"]["items"] == [{"name": "Winter", "detail": "1 file, 1 subtitle, the download in progress, the copy being shared, its request in Seerr", "size": 20}] and not [a for a in asked if a[0] == "DELETE"], shown
+    playing[:] = ["/media/library/movies/Winter (2024)/Winter.mkv"]
+    Said.preview = False
+    try:
+        library.remove(Said())
+        raise SystemExit("it removed what somebody is watching")
+    except agent.Failed as e:
+        assert "watching Winter" in str(e) and not [a for a in asked if a[0] == "DELETE"]
+    playing[:], asked[:] = ["/media/library/movies/Winter/Other.mkv"], []
+    remove_files = web
+    def web_and_files(method, url, form=None, **headers):
+        if method == "DELETE" and "/movie/4" in url:
+            [f.unlink() for f in files]
+        return remove_files(method, url, form, **headers)
+    library.web = web_and_files
+    assert library.remove(Said())["summary"] == "Removed Winter"
+    assert [a[1:] for a in asked if a[0] == "DELETE" or a[1:] and str(a[1]).endswith("torrents/delete")] == [("v3/queue/77?removeFromClient=true&blocklist=false", None), ("v2/torrents/delete", "aa"), ("v3/movie/4?deleteFiles=true&addImportExclusion=false", None), ("v1/media/31", None)], asked
+
+# Changes of git, shown and followed. No network: the registry, the DNS and GitHub are pretended.
 import urllib.parse  # noqa: E402
 from datetime import datetime, timezone  # noqa: E402
 
 import gitops  # noqa: E402
 import r2  # noqa: E402
+
+assert {h: gitops.belongs(h)["app"] for h in ("gabarito.lab.mateuseap.com", "jellyfin.lab.mateuseap.com", "nobody.example")} == {"gabarito.lab.mateuseap.com": "gabarito", "jellyfin.lab.mateuseap.com": "media", "nobody.example": None}
+assert gitops.belongs("gabarito.lab.mateuseap.com")["fixed"] is None and "Core itself" in gitops.belongs("core.lab.mateuseap.com")["fixed"] and gitops.belongs("nobody.example")["fixed"]
 
 here = facts.SERVER
 world = lambda **k: lambda host, kind: k.get(kind, [] if kind != "A" else [here])

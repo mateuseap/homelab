@@ -5,18 +5,18 @@ Every third-party app runs an exact version written in this repository, images w
 ```mermaid
 flowchart LR
   check["updates/check.py<br/>every day"] -->|one per app| pr[Pull request]
-  pr -->|you merge it| release["updates/release.py"]
+  pr -->|you choose it in Core| release["updates/release.py"]
   release -->|develop to main| argo[ArgoCD]
   argo --> cluster[Cluster]
   argo -->|ConfigMap media/images| media["Streaming server<br/>11-update-apps.py"]
-  check -->|updates.json| core[Core, page Updates]
+  check -->|updates.json| core["Core, Operations"]
 ```
 
 ## What keeps it safe
 
 - **Three days of rest.** A version is offered three days after its release. Bad ones are usually pulled before that. To skip it, run the workflow [Updates](https://github.com/mateuseap/homelab/actions/workflows/updates.yml) with the app's id.
 - **Our changes are not touched.** They are in other lines and other files. Before the pull request opens, `tests/all.sh` builds every manifest and draws every chart with our values. If they do not fit the new version, there is no pull request and Core says why.
-- **Nothing is merged alone.** You merge, on GitHub, with your own session. Core only leads there: neither Core nor the server holds a key to this repository.
+- **Nothing goes in without you, unless you said so.** In Core you choose which ones, and confirm on GitHub with your own session. Merging the pull request by hand does the same. `updates/policy.json` says what may go in alone: nothing, fixes, or also small new versions. Neither Core nor the server holds a key to this repository.
 - **It undoes itself.**
   - In the cluster, a new pod only takes over when it is ready, except for the apps that need the old one stopped first. After the release the workflow watches the public addresses for 12 minutes, and if one stays down for 4 it reverts the update through the same two pull requests.
   - On the streaming server, the app is stopped, its settings are copied, and the new version is tested, with its sign-in page. If the test fails, version and settings go back.
