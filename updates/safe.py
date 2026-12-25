@@ -75,6 +75,11 @@ ACCEPTED = {
     "CVE-2026-37236": "Goes around a proxy that decides by the method of the request. The one in front of ArgoCD asks who you are instead, and ArgoCD checks every permission again.",
 }
 
+# Repaired ones that did not work here in a way that the trial does not see. They are made again.
+FAILED = {
+    "sha256:fb2b1744f4be1d214dcf0ef854a178057d1c556909f9ec99d0281282ccd82cf9": "metrics-server built with Go 1.27, which spoiled the description of the Kubernetes API.",
+}
+
 # How each one shows that it works: what it is started with, and where it answers.
 TRY = {
     "redis": dict(run=["redis-server", "--save", ""], exec=["redis-cli", "ping"]),

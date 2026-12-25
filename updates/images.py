@@ -125,6 +125,8 @@ def read():
     def one(image):
         old, (id, runs) = book.get(image) or {}, whose[image]
         given = old.get("given")
+        if given and given.split("@")[1] in safe.FAILED:
+            given = None
         try:
             found = safe.scan(given or image)
         except safe.CannotRepair as e:
