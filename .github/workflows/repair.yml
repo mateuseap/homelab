@@ -89,9 +89,9 @@ jobs:
                 say "Packages: from $was known vulnerabilities to $is ($names). The image has them."
                 exit
               else
-                [ "$(gh api "repos/$GH_REPO/actions/permissions/workflow" --jq .can_approve_pull_request_reviews 2> /dev/null || echo true)" = true ] || { say "The tests passed, and GitHub Actions may not open pull requests in this repository. Turn it on in Settings, Actions, General, and ask again."; exit 1; }
                 one=$(gh pr create --base develop --head fix/known-vulnerabilities --assignee "$GITHUB_REPOSITORY_OWNER" --title "fix: update the packages with known vulnerabilities" \
-                  --body $'#### Changes made\n\n'"- Update $names inside the accepted versions: from $was known vulnerabilities to $is. Asked for in Core, and the tests passed.")
+                  --body $'#### Changes made\n\n'"- Update $names inside the accepted versions: from $was known vulnerabilities to $is. Asked for in Core, and the tests passed.") ||
+                  { say "The pull request could not be opened. In this repository, turn on Settings, Actions, General, Allow GitHub Actions to create pull requests, and ask again."; exit 1; }
                 gh pr merge "$one" --merge --delete-branch
                 two=$(gh pr create --base main --head develop --assignee "$GITHUB_REPOSITORY_OWNER" --title "release: packages without known vulnerabilities" \
                   --body $'#### Changes made\n\n'"- Packages: update the ones with known vulnerabilities ($one)")
