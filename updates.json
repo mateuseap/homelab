@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-25T03:06:56+00:00",
+ "checkedAt": "2026-12-25T03:26:44+00:00",
  "repo": "mateuseap/homelab",
  "items": [
   {
@@ -108,13 +108,10 @@
     "rabisco",
     "testemunha"
    ],
-   "pinned": "1.30.6",
+   "pinned": "1.31.7",
    "newest": "1.31.7",
    "notes": "https://nginx.org/en/CHANGES",
-   "state": "resting",
-   "seen": "2026-12-25T03:06:49+00:00",
-   "released": "2026-12-25T03:06:49+00:00",
-   "until": "2026-12-28T03:06:49+00:00"
+   "state": "current"
   },
   {
    "id": "trivy",
