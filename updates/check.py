@@ -37,7 +37,7 @@ IMAGES = {
     "oauth2-proxy": ("oauth2-proxy", ["sso"], "quay.io/oauth2-proxy/oauth2-proxy", "v" + DOTS, "https://github.com/oauth2-proxy/oauth2-proxy/releases/tag/v{v}"),
     "livekit": ("LiveKit", ["pixelhub"], "docker.io/livekit/livekit-server", r"v\d+\.\d+\.\d+", "https://github.com/livekit/livekit/releases/tag/v{v}"),
     # Not only the even ones, the stable line: the fixes arrive in the other one first.
-    "nginx": ("nginx", ["compilers", "bichos", "rabisco", "testemunha"], "docker.io/nginxinc/nginx-unprivileged", r"1\.\d+\.\d+-alpine", "https://nginx.org/en/CHANGES"),
+    "nginx": ("nginx", ["compilers", "bichos", "rabisco", "testemunha"], "docker.io/nginxinc/nginx-unprivileged", r"1\.\d+\.\d+-alpine-slim", "https://nginx.org/en/CHANGES"),
     "trivy": ("Trivy", [], "ghcr.io/aquasecurity/trivy", r"\d+\.\d+\.\d+", "https://github.com/aquasecurity/trivy/releases/tag/v{v}"),
     "curl": ("curl", ["compilers", "bichos", "rabisco", "testemunha"], "docker.io/curlimages/curl", DOTS, "https://curl.se/changes.html"),
     "python": ("Python", ["sso"], "docker.io/library/python", r"3\.13\.\d+-alpine", "https://docs.python.org/3.13/whatsnew/changelog.html"),
