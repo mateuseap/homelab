@@ -56,12 +56,21 @@ def workload(d, pods):
     return {"name": d["metadata"]["name"], "want": want, "ready": ready, "image": short(spec["template"]["spec"]["containers"][0]["image"]),
             "state": "off" if not want else "rolling" if rolling else "ok" if ready >= want else "down", "pods": sorted(mine, key=lambda p: p["since"] or 0)}
 
-def application(a, workloads):
+def application(a):
     s, op = a.get("status", {}), a.get("status", {}).get("operationState", {})
     return {"id": a["metadata"]["name"], "namespace": a["spec"]["destination"]["namespace"], "path": a["spec"].get("source", {}).get("path"),
             "sync": s.get("sync", {}).get("status"), "health": s.get("health", {}).get("status"), "revision": s.get("sync", {}).get("revision", "")[:7],
-            "syncing": op.get("phase") == "Running", "synced": when(op.get("finishedAt")), "message": None if op.get("phase") == "Succeeded" else op.get("message", "")[:300] or None,
-            "workloads": workloads.get(a["spec"]["destination"]["namespace"], [])}
+            "syncing": op.get("phase") == "Running", "synced": when(op.get("finishedAt")), "message": None if op.get("phase") == "Succeeded" else op.get("message", "")[:300] or None, "workloads": []}
+
+def shared_out(items, found):
+    """Each part goes to one app only: the one whose files have it, or have what created it. A namespace may hold several apps, and parts that no file has (ArgoCD, k3s)."""
+    apps = {a["metadata"]["name"]: application(a) for a in items}
+    of = {(r["kind"], r.get("namespace"), r["name"]): a["metadata"]["name"] for a in items for r in a.get("status", {}).get("resources", [])}
+    for kind, meta, w in found:
+        ns = meta["namespace"]
+        home = next((of[k] for k in [(kind, ns, meta["name"])] + [(o["kind"], ns, o["name"]) for o in meta.get("ownerReferences", [])] if k in of), ns)
+        apps.setdefault(home, application({"metadata": {"name": home}, "spec": {"destination": {"namespace": ns}}}))["workloads"].append(w)
+    return sorted(apps.values(), key=lambda a: a["id"])
 
 def deploys(replicasets, limit=60):
     """Each ReplicaSet is one deploy of a workload. Kubernetes keeps the last ten."""
@@ -92,18 +101,17 @@ class View:
     def look(self):
         self.api = self.api or Api()
         get = self.api.list
-        pods, by = {}, {}
+        pods, found = {}, []
         for p in get("/api/v1/pods"):
             pods.setdefault(p["metadata"]["namespace"], []).append(p)
-        for kind in ("deployments", "statefulsets", "daemonsets"):
-            for d in get(f"/apis/apps/v1/{kind}"):
-                if kind == "daemonsets":  # the same questions, under other names
+        for kind in ("Deployment", "StatefulSet", "DaemonSet"):
+            for d in get(f"/apis/apps/v1/{kind.lower()}s"):
+                if kind == "DaemonSet":  # the same questions, under other names
                     s = d.get("status", {})
                     d["spec"]["replicas"] = s.get("desiredNumberScheduled", 0)
                     s |= {"readyReplicas": s.get("numberReady", 0), "updatedReplicas": s.get("updatedNumberScheduled", 0), "replicas": s.get("currentNumberScheduled", 0)}
-                ns = d["metadata"]["namespace"]
-                by.setdefault(ns, []).append(workload(d, pods.get(ns, [])))
-        apps = sorted((application(a, by) for a in get("/apis/argoproj.io/v1alpha1/applications")), key=lambda a: a["id"])
+                found.append((kind, d["metadata"], workload(d, pods.get(d["metadata"]["namespace"], []))))
+        apps = shared_out(get("/apis/argoproj.io/v1alpha1/applications"), found)
         moving = any(w["state"] == "rolling" for a in apps for w in a["workloads"])
         if moving or time.monotonic() - self.slow_at > SLOW_EVERY or not self.slow:
             hour_ago = time.time() - 3600
