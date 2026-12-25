@@ -263,6 +263,8 @@ from datetime import datetime, timezone  # noqa: E402
 import gitops  # noqa: E402
 import r2  # noqa: E402
 
+from still import copy  # noqa: E402  the folder of this file is on the path
+gitops.ROOT = copy()
 assert {h: gitops.belongs(h)["app"] for h in ("gabarito.lab.mateuseap.com", "jellyfin.lab.mateuseap.com", "nobody.example")} == {"gabarito.lab.mateuseap.com": "gabarito", "jellyfin.lab.mateuseap.com": "media", "nobody.example": None}
 assert gitops.belongs("gabarito.lab.mateuseap.com")["fixed"] is None and "Core itself" in gitops.belongs("core.lab.mateuseap.com")["fixed"] and gitops.belongs("nobody.example")["fixed"]
 
