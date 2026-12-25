@@ -7,6 +7,11 @@
    "id": "check",
    "name": "Checking the request",
    "at": 1798170685
+  },
+  {
+   "id": "build",
+   "name": "Repairing each app in its own repository, with its own tests",
+   "at": 1798170687
   }
  ],
  "pulls": [],
