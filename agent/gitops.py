@@ -219,7 +219,36 @@ def tell_ways():
     if found := ways():
         learn("vulnerabilities", {"images": found})
 
-facts.EVERY.append((3600, tell_ways))
+facts.EVERY.append((900, tell_ways))
+
+# The daily round of the robot (updates.yml), told while it happens: which images are ready, and which are being repaired.
+ROUND = {}  # the last one that was told
+
+def told_round(run, jobs):
+    """A round as Core shows it, from what GitHub says about its jobs."""
+    state = lambda j: "queued" if j["status"] in ("queued", "waiting", "pending") else "running" if j["status"] != "completed" else "done" if j["conclusion"] == "success" else "failed"
+    made = [{"image": images.short(j["name"].removeprefix("repair (").removesuffix(")")), "state": state(j)} for j in jobs if j["name"].startswith("repair (")]
+    last = next((j for j in jobs if j["name"] == "check"), None)  # it comes after all the others, and is skipped when one before it fails
+    stage = "wait" if not any(j["status"] != "queued" for j in jobs if j["name"] == "read") else "read" if not made else "repair" if any(i["state"] in ("queued", "running") for i in made) else "check"
+    return {"id": run["id"], "url": run["html_url"], "started": facts.when(run["run_started_at"]), "running": not (last and last["status"] == "completed") and run["status"] != "completed", "stage": stage, "images": made}
+
+def tell_round():
+    """GitHub answers anybody sixty times an hour. While a round runs only its jobs are asked for, and between two rounds only whether there is a new one."""
+    path, was = f"repos/{REPO}/actions", ROUND.get("told")
+    if was and was["running"]:
+        run = {**ROUND["run"], "status": "in_progress"}  # it ends when its last job does
+    else:
+        run = next((r for r in check.github(f"{path}/workflows/updates.yml/runs?per_page=10")["workflow_runs"] if r["event"] != "pull_request"), None)
+        if not run or was and was["id"] == run["id"]:
+            return
+    now = told_round(run, check.github(f"{path}/runs/{run['id']}/jobs?per_page=100")["jobs"])
+    ROUND.update(run=run, told=now)
+    learn("round", now)
+    if was and was["running"] and not now["running"]:  # what came out appears right away
+        repairs.prepare()
+        tell_ways()
+
+facts.EVERY.append((120, tell_round))
 
 # The first repair needs a key that only the owner can make. When one works, this file says so.
 PRESSED = Path("/var/lib/homelab-agent/repairs")

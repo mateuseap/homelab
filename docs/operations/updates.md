@@ -21,6 +21,8 @@ Waiting for a project to publish a fix leaves the hole open. So every morning, b
 3. It is read again and tried: it has to start and answer. If it does not, or if nothing improved, there is no new image and the book says why.
 4. It goes to `ghcr.io/mateuseap/safe`, and what came out goes to `safe.json`, in the branch `updates-status`.
 
+While it happens, Core shows one cell for each image. The agent asks GitHub about the round every two minutes, without a key (`tell_round` in `agent/gitops.py`). When it ends, the list of what can be installed is read again right away.
+
 Nothing of this reaches the server by itself. Core offers each one in Protect, and [your click puts it to work](operations.md#putting-a-repaired-image-to-work). A version that waits to be installed is the exception: nobody runs it yet, so its repaired image is prepared, and an update that you accept is born without the hole.
 
 | To change | Where |
