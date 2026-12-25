@@ -194,6 +194,11 @@ def deployment(want=1, updated=1, ready=1, total=1, seen=1):
 state_of = lambda **k: cluster.workload(deployment(**k), [])["state"]
 assert [state_of(), state_of(want=0, updated=0, ready=0, total=0), state_of(ready=0), state_of(total=2), state_of(updated=0), state_of(seen=0)] == ["ok", "off", "down", "rolling", "rolling", "rolling"]
 assert cluster.workload(deployment(), [])["image"] == "me/web:1"
+has = lambda name, *resources: {"metadata": {"name": name}, "spec": {"destination": {"namespace": "monitoring"}}, "status": {"resources": [{"kind": k, "namespace": "monitoring", "name": n} for k, n in resources]}}
+part = lambda kind, ns, name, *owners: (kind, {"namespace": ns, "name": name, "ownerReferences": [{"kind": k, "name": n} for k, n in owners]}, name)
+assert {a["id"]: a["workloads"] for a in cluster.shared_out([has("panels", ("ConfigMap", "panels")), has("monitoring", ("Deployment", "grafana"), ("Prometheus", "main"))],
+    [part("Deployment", "monitoring", "grafana"), part("StatefulSet", "monitoring", "prometheus-main", ("Prometheus", "main")), part("Deployment", "argocd", "server"), part("Deployment", "monitoring", "by-hand")])} == \
+    {"argocd": ["server"], "monitoring": ["grafana", "prometheus-main", "by-hand"], "panels": []}, "two apps in one namespace do not show the same parts twice"
 
 # The copy of the cluster: a database in use comes out whole, and only the newest copies stay.
 import sqlite3  # noqa: E402
