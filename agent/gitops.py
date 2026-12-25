@@ -431,14 +431,20 @@ def save_projects(job):
 
 # New images of our own apps.
 
+def names_of(digests, images):
+    """Every digest that means the same content on this server. The registry can give one image two of them, and Kubernetes tells only the first."""
+    return digests | {d for i in images for all in [{n.rsplit("@", 1)[-1] for n in i.get("repoDigests") or []}] if all & digests for d in all}
+
 def releases():
     """Our own images, what runs and what the registry has. The ones that ask for it are restarted alone."""
+    here = json.loads(sh("k3s", "crictl", "images", "-o", "json"))["images"]
     pods = kubectl("get", "pods", "-A")["items"]
     ours = [(d, c) for d in kubectl("get", "deployments", "-A")["items"] for c in d["spec"]["template"]["spec"]["containers"] if re.fullmatch(r"ghcr\.io/(mateuseap|originlabsbr)/[a-z0-9-]+:latest", c["image"]) and d["spec"]["replicas"]]
     def one(found):
         d, c = found
         image, ns, name = c["image"].removesuffix(":latest"), d["metadata"]["namespace"], d["metadata"]["name"]
         running = {s["imageID"].rsplit("@", 1)[-1] for p in pods if p["metadata"]["namespace"] == ns and p["metadata"]["name"].startswith(name + "-") for s in p["status"].get("containerStatuses", []) if s["name"] == c["name"] and s["ready"]}
+        running = names_of(running, here)
         try:
             there = newest(image) or newest(image, private=True)
         except OSError:
@@ -494,5 +500,7 @@ def rollout(job):
         sh("k3s", "kubectl", "-n", a["namespace"], "rollout", "status", f"deployment/{a['name']}", "--timeout=240s", timeout=260)
     if lost := unready() - before:
         raise Failed(f"{', '.join(sorted(lost))} did not come back.")
-    learn("releases", {"apps": releases()})
+    learn("releases", {"apps": (after := releases())})
+    if still := [a["name"] for a in after if a["namespace"] == job.params["app"] and a["waiting"]]:
+        raise Failed(f"{' and '.join(still)} started, and still not with the newest image.")
     return {"summary": f"{job.params['app']} runs the newest image"}

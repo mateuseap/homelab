@@ -314,6 +314,10 @@ for status, seen in ((404, "ok"), (503, "ok"), (None, "ok"), (200, "warn")):  # 
     gitops.time.monotonic = real
     assert job.seen[0]["state"] == seen, (status, job.seen)
 
+# One content with two digests in the registry is one image, not a newer one.
+pulled = [{"repoDigests": ["ghcr.io/me/web@sha256:aa", "ghcr.io/me/web@sha256:bb"]}, {"repoDigests": ["ghcr.io/me/web@sha256:cc"]}, {"repoDigests": None}]
+assert gitops.names_of({"sha256:aa"}, pulled) == {"sha256:aa", "sha256:bb"} and gitops.names_of({"sha256:zz"}, pulled) == {"sha256:zz"}
+
 # Known vulnerabilities: what can be done about each image, the request, and the numbers of after.
 import check  # noqa: E402
 import fixes  # noqa: E402
