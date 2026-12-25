@@ -121,9 +121,13 @@ prometheus:
       limits: { cpu: 300m, memory: 768Mi }
 
 grafana:
-  # Only curated dashboards (sidecar ConfigMaps): the chart's ~30 default
-  # dashboards are noise for a single-node homelab.
+  # Only the dashboards of platform/dashboards, one folder for the homelab and one for the apps.
   defaultDashboardsEnabled: false
+  sidecar:
+    dashboards:
+      folderAnnotation: grafana_folder
+      provider:
+        foldersFromFilesStructure: true
   additionalDataSources:
     # Logs live beside metrics so a spike on a panel can be explained without
     # leaving Grafana or opening a shell on the node.
@@ -143,6 +147,10 @@ grafana:
     GF_AUTH_GOOGLE_CLIENT_ID: { secretKeyRef: { name: grafana-sso, key: client-id } }
     GF_AUTH_GOOGLE_CLIENT_SECRET: { secretKeyRef: { name: grafana-sso, key: client-secret } }
   grafana.ini:
+    dashboards:
+      default_home_dashboard_path: /tmp/dashboards/Homelab/homelab-overview.json
+    users:
+      default_theme: system
     server:
       root_url: https://grafana.lab.mateuseap.com
     auth:

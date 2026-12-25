@@ -37,7 +37,7 @@ singleBinary:
     size: 3Gi
   resources:
     requests: { cpu: 30m, memory: 128Mi }
-    limits: { memory: 256Mi }
+    limits: { memory: 320Mi }
 
 # Everything below is the chart's distributed topology; single binary needs none.
 backend: { replicas: 0 }
