@@ -321,39 +321,136 @@ assert gitops.names_of({"sha256:aa"}, pulled) == {"sha256:aa", "sha256:bb"} and 
 # Known vulnerabilities: what can be done about each image, the request, and the numbers of after.
 import check  # noqa: E402
 import fixes  # noqa: E402
+import images  # noqa: E402
+import repairs  # noqa: E402
 
 img = lambda image, high=9, critical=1, **more: {"image": image, "apps": [], "critical": critical, "high": high, "fixable": critical + high, "worst": [], **more}
-report = {"nginx": {"state": "ready", "name": "nginx", "newest": "1.31.7"}, "redis": {"state": "current", "name": "Redis", "newest": "7.4.12", "rebuilt": True}, "postgres": {"state": "current", "name": "PostgreSQL", "newest": "16.16"},
-          "argocd": {"state": "hand", "name": "ArgoCD", "newest": "3.7.0", "pinned": "3.6.7"}, "monitoring": {"state": "resting", "name": "Grafana and Prometheus", "newest": "90.1"}}
-how = lambda i: (lambda w: (w["how"], w.get("id")))(fixes.way(i, report, check.IMAGES, {"notes-api"}, lambda app: app != "gabarito"))
+knows = lambda id, given=None, after=(0, 0), **more: {"id": id, "runs": True, "given": given, "before": [1, 9], "after": list(after), "left": [], **more}
+book = {"nginx:1.30.6@sha256:00": knows("nginx", after=(1, 9)), "docker.io/grafana/grafana:13.4.1": knows("monitoring", "safe:g@sha256:01"), "quay.io/argoproj/argocd:v3.6.7": knows("argocd", "safe:a@sha256:02"),
+        "redis:7.4.12": knows("redis", "safe:r@sha256:03"), "postgres:16.16": knows("postgres", "safe:p@sha256:04"), "k/lb:1": knows("k3s", after=(1, 9), why="It did not start.")}
+listed = {"redis_7.4.12": "safe:r@sha256:03", "postgres_16.16": "safe:p@sha256:04"}
+report = {"nginx": {"state": "ready", "name": "nginx", "newest": "1.31.7", "safety": {"now": [1, 9], "then": [0, 0]}}, "monitoring": {"state": "ready", "name": "Grafana and Prometheus", "newest": "90.1", "safety": {"now": [0, 0], "then": [0, 0]}}}
+how = lambda i: (lambda w: (w["how"], w.get("id")))(fixes.way(i, report, book, listed, {"notes-api"}, lambda app: app != "gabarito", {"sha256:04": "it did not start"}))
 for image, good in (("ghcr.io/mateuseap/pixelhub-server:latest", ("build", "pixelhub")), ("ghcr.io/mateuseap/notes-api:latest", ("build", "notes-api")), ("ghcr.io/mateuseap/gabarito:latest", ("setup", "gabarito")), ("ghcr.io/mateuseap/bemcasado:551e99", ("release", "bemcasado")),
-                    ("nginxinc/nginx-unprivileged:1.30.6-alpine", ("update", "nginx")), ("redis:7.4.12-alpine", ("again", "redis")), ("postgres:16-alpine", ("wait", "postgres")), ("quay.io/argoproj/argocd:v3.6.7", ("hand", "argocd")), ("public.ecr.aws/docker/library/redis:8.10.1-alpine", ("hand", "argocd")),
-                    ("docker.io/grafana/grafana:13.4.1-distroless", ("update", "monitoring")), ("example.com/unknown:1", ("wait", None))):
+                    ("nginx:1.30.6", ("update", "nginx")), ("docker.io/grafana/grafana:13.4.1", ("patch", "monitoring")), ("quay.io/argoproj/argocd:v3.6.7", ("patch", "argocd")), ("redis:7.4.12", ("soon", "redis")),
+                    ("postgres:16.16", ("none", "postgres")), ("k/lb:1", ("none", "k3s")), ("example.com/unknown:1", ("wait", None))):
     assert how(img(image)) == good, (image, how(img(image)))
 assert how(img("ghcr.io/mateuseap/mixtape:latest", 7, 0, left=7)) == ("code", "mixtape") and how(img("ghcr.io/mateuseap/mixtape:latest", 8, 0, left=7)) == ("build", "mixtape")
 
 with tempfile.TemporaryDirectory() as folder:
     tasks.KNOWN, gitops.PRESSED, able, waiting = Path(folder, "known.json"), Path(folder, "pressed"), fixes.able, [True]
-    fixes.way.__defaults__ = ((), lambda app: True)
+    fixes.way.__defaults__ = ((), lambda app: True, {})
+    images.last_book, repairs.listing = lambda: book, lambda: listed
     check.last_report, told = lambda: report, {}
     gitops.learn = lambda name, value: told.update({name: value})
-    tasks.tell_known([img("ghcr.io/mateuseap/mixtape:latest", 97, 10), img("nginxinc/nginx-unprivileged:1.30.6-alpine"), img("postgres:16-alpine")])
-    assert [i["way"]["how"] for i in told["vulnerabilities"]["images"]] == ["build", "update", "wait"]
+    tasks.tell_known([img("ghcr.io/mateuseap/mixtape:latest", 97, 10), img("nginx:1.30.6"), img("docker.io/grafana/grafana:13.4.1"), img("redis:7.4.12", 2, 0, repaired=True)])
+    assert [(i["image"], i["way"]["how"]) for i in told["vulnerabilities"]["images"]] == [("ghcr.io/mateuseap/mixtape:latest", "build"), ("nginx:1.30.6", "update"), ("docker.io/grafana/grafana:13.4.1", "patch"), ("redis:7.4.12", "none"), ("quay.io/argoproj/argocd:v3.6.7", "patch"), ("k/lb:1", "none")], "what only runs now and then comes from the book"
     got = perform("fix", {"what": "mixtape,nginx"})
     shown, request = got["result"], runner.read(dict(urllib.parse.parse_qsl(urllib.parse.urlparse(got["result"]["issue"]).query))["body"])
-    assert request["build"] == ["mixtape"] and request["versions"] == {"nginx": "1.31.7"} and request["again"] == [] and shown["items"][0] == {"name": "mixtape", "detail": "10 critical and 97 high now, repaired and built again"}, got
+    assert request["build"] == ["mixtape"] and request["versions"] == {"nginx": "1.31.7"} and "patch" not in request and shown["items"][0] == {"name": "mixtape", "detail": "10 critical and 97 high now, repaired and built again"}, got
     assert len(shown["steps"]) == 2 and "actions=write" in shown["steps"][0]["url"] and "contents" not in shown["steps"][0]["url"]
-    assert "nothing to fix in postgres" in perform("fix", {"what": "postgres"})["summary"] and perform("fix", {"what": "mixtape"}, preview=False)["state"] == "failed"
+    assert "nothing to fix in monitoring" in perform("fix", {"what": "monitoring"})["summary"] and perform("fix", {"what": "mixtape"}, preview=False)["state"] == "failed"
     steps = iter([{"state": "working", "steps": [{"id": "build", "name": "Repairing"}], "built": {"mixtape": True}, "pulls": [], "log": "l"}, {"state": "done", "steps": [{"id": "build", "name": "Repairing"}], "built": {"mixtape": True}, "pulls": [], "log": "l", "summary": "ok"}])
     restarted = []
     gitops.releases, gitops.restart, gitops.sh, gitops.unready = lambda: [{"namespace": "mixtape", "name": "app", "image": "ghcr.io/mateuseap/mixtape", "waiting": True}, {"namespace": "x", "name": "x", "image": "ghcr.io/mateuseap/x", "waiting": True}], lambda a: restarted.append(a["name"]), lambda *a, **k: "", set
-    tasks.scan = lambda job, only: [img("ghcr.io/mateuseap/mixtape:latest", 8, 0), img("nginxinc/nginx-unprivileged:1.31.7-alpine", 0, 0)]
+    tasks.scan = lambda job, only: [i for i in (img("ghcr.io/mateuseap/mixtape:latest", 8, 0), img("nginx:1.31.7", 0, 0), img("docker.io/grafana/grafana:13.4.1", 0, 0)) if only(i["image"])]
     got = perform("request", {"id": request["id"]}, preview=False)
     assert got["state"] == "done" and got["summary"] == "117 known vulnerabilities before, 8 now" and restarted == ["app"] and gitops.PRESSED.exists(), got
-    assert got["result"]["items"][0] == {"name": "mixtape", "detail": "10 critical and 97 high before, 8 high now", "state": "ok"} and "takes out" in got["result"]["about"].lower() and got["result"]["repairs"] and got["result"]["releases"]
+    assert got["result"]["items"][0] == {"name": "mixtape", "detail": "10 critical and 97 high before, 8 high now", "state": "ok"} and "takes out" in got["result"]["about"].lower() and got["result"]["repairs"] and got["result"]["releases"], got["result"]
     left = {i["image"]: i["way"]["how"] for i in told["vulnerabilities"]["images"]}
-    assert left["ghcr.io/mateuseap/mixtape:latest"] == "code" and left["postgres:16-alpine"] == "wait" and len(left) == 3
+    assert left["ghcr.io/mateuseap/mixtape:latest"] == "code" and left["redis:7.4.12"] == "none" and left["docker.io/grafana/grafana:13.4.1"] == "patch" and len(left) == 6
     assert perform("fix", {"what": "mixtape"})["state"] == "failed"
+
+# The repaired images: only what was chosen, one app at a time, and back to the original when one does not work.
+class World:
+    """A small cluster, with a streaming server at its side: what a new pod runs is decided as the policy does it."""
+    def __init__(self, bad=(), lost=()):
+        self.listed, self.bad, self.lost, self.marks, self.log, self.env = {}, bad, lost, {}, [], {"IMG_FILMS": "films:1", "IMG_BACKUP": "backup:1"}
+        self.apps = {(ns, name): {"kind": kind, "ask": ask, "runs": ask, "on": 1} for ns, name, kind, ask in (("kube-system", "dns", "Deployment", "dns:1"), ("shop", "db", "StatefulSet", "pg:16"), ("shop", "web", "Deployment", "own:latest"), ("off", "off", "Deployment", "pg:16"))}
+        self.apps["off", "off"]["on"] = 0
+    def begin(self, ns, name):
+        app = self.apps[ns, name]
+        safe = self.listed.get(images.key(app["ask"]))
+        app["runs"] = safe if safe and safe.split("@")[1] not in self.marks.get(ns, "") else app["ask"]
+    def kubectl(self, *args):
+        ns = args[args.index("-n") + 1] if "-n" in args else None
+        if args[:2] == ("get", "namespaces"):
+            return {"items": [{"metadata": {"name": n, "annotations": {repairs.MARK: self.marks.get(n, "")}}} for n in ("shop", "kube-system", "off")]}
+        if args[:2] == ("get", "namespace"):
+            return {"metadata": {"annotations": {repairs.MARK: self.marks.get(args[2], "")}}}
+        if "cronjobs" in args:
+            return {"items": [{"spec": {"jobTemplate": {"spec": {"template": {"spec": {"containers": [{"name": "c", "image": "copy:2"}]}}}}}}]}
+        if "configmap" in args:
+            return {"data": {"FILMS": "films:1", "BACKUP": "backup:1"}}
+        if "pods" in args:
+            return {"items": [{"metadata": {"namespace": n, "name": name + "-0", "labels": {"app": name}}, "spec": {"containers": [{"name": "c", "image": a["runs"]}]},
+                               "status": {"phase": "Running", "containerStatuses": [{"ready": a["runs"] not in self.bad, "state": {"waiting": {"reason": "CrashLoopBackOff"}} if a["runs"] in self.bad else {}}]}} for (n, name), a in self.apps.items() if ns in (None, n) and a["on"]]}
+        return {"items": [{"kind": a["kind"], "metadata": {"namespace": n, "name": name}, "spec": {"replicas": a["on"], "selector": {"matchLabels": {"app": name}}, "template": {"spec": {"containers": [{"name": "c", "image": a["ask"]}]}}}} for (n, name), a in self.apps.items()]}
+    def sh(self, *args, input=None, **more):
+        if "pull" in args and args[-1] in self.lost:
+            raise agent.Failed("no answer")
+        if "apply" in args:
+            self.listed = json.loads(input)["data"]
+        elif "configmap" in args:
+            return json.dumps({"data": self.listed})
+        elif "restart" in args:
+            self.begin(args[3], args[-1].split("/")[1])
+        elif "delete" in args:
+            self.begin(args[3], args[6].removesuffix("-0"))
+        elif "annotate" in args:
+            self.marks[args[4]] = args[5].split("=", 1)[1]
+        elif args[:2] == ("systemctl", "start"):
+            self.env = {f"IMG_{n}": self.listed.get(images.key(i), i) for n, i in (("FILMS", "films:1"), ("BACKUP", "backup:1"))} | ({"IMG_FILMS": "films:1"} if "watching" in self.bad else {})
+        self.log.append(args)
+        return ""
+
+with tempfile.TemporaryDirectory() as folder:
+    safe = {n: f"{repairs.SAFE}{n}-1@sha256:{c * 64}" for n, c in (("dns", "d"), ("pg", "e"), ("films", "f"), ("backup", "b"), ("copy", "c"), ("next", "a"))}
+    row = lambda id, n, runs=True: {"id": id, "runs": runs, "given": safe[n], "before": [1, 9], "after": [0, 0], "left": []}
+    kept = {"dns:1": row("k3s", "dns"), "pg:16": row("postgres", "pg"), "films:1": row("films", "films"), "backup:1": row("restic", "backup"), "copy:2": row("copy", "copy"), "pg:17": row("postgres", "next", False), "bad:1": {**row("bad", "pg"), "given": "evil.io/safe:1@sha256:" + "e" * 64}}
+    repairs.REFUSED, tasks.KNOWN, clock = Path(folder, "refused.json"), Path(folder, "known.json"), [0]
+    repairs.time = type("T", (), {"monotonic": staticmethod(lambda: clock[0]), "sleep": staticmethod(lambda s: clock.__setitem__(0, clock[0] + s))})
+    images.last_book, repairs.answering, check.last_report = lambda: kept, lambda: {"a.example.com"}, lambda: {"postgres": {"name": "PostgreSQL"}}
+    def world(**more):
+        w = World(**more)
+        repairs.REFUSED.unlink(missing_ok=True)
+        repairs.kubectl, repairs.sh, tasks.media_env, repairs.listing = w.kubectl, w.sh, lambda: w.env, listing
+        tasks.KNOWN.write_text(json.dumps([img("pg:16"), img("dns:1"), img("films:1")]))
+        runs = lambda: [a["runs"] for a in w.apps.values()] + list(w.env.values())
+        tasks.scan = lambda job, only: [img(k, *((0, 0) if e["given"] in runs() else (9, 1))) for k, e in kept.items() if k in ("pg:16", "dns:1", "films:1") and only(k)]
+        return w
+    listing = lambda: json.loads(repairs.sh("k3s", "kubectl", "-n", "kube-system", "get", "configmap", "safe-images"))["data"]
+    quiet = lambda w: [a for a in w.log if "configmap" not in a]
+    w = world()
+    repairs.prepare()
+    assert w.listed == {images.key("pg:17"): safe["next"]} and [a["runs"] for a in w.apps.values()] == ["dns:1", "pg:16", "own:latest", "pg:16"], "what runs waits for its click, and only a version that nobody runs is prepared"
+    w.log.clear()
+    repairs.prepare()
+    got = perform("repairs", {"what": "k3s,postgres,films"})
+    assert got["summary"] == "3 apps to repair" and got["result"]["items"][0] == {"name": "films", "detail": "1 critical and 9 high now, none after"} and "db (shop), dns (kube-system), Films" in got["result"]["notes"][0] and not quiet(w), got
+    got = perform("repairs", {"what": "postgres,k3s"}, preview=False)
+    assert got["state"] == "done" and got["summary"] == "20 known vulnerabilities before, 0 now" and got["result"]["items"] == [{"name": "PostgreSQL", "detail": "1 critical and 9 high before, none now", "state": "ok"}, {"name": "k3s", "detail": "1 critical and 9 high before, none now", "state": "ok"}], got
+    assert [a["runs"] for a in w.apps.values()] == [safe["dns"], safe["pg"], "own:latest", "pg:16"] and w.env["IMG_FILMS"] == "films:1" and images.key("films:1") not in w.listed, "nothing goes in that was not chosen"
+    assert [a[1:] for a in quiet(w) if a[1] == "crictl"] == [("crictl", "pull", safe["pg"]), ("crictl", "pull", safe["dns"])], "what the others need goes last"
+    for what, words in (("postgres", "no repaired image waiting for PostgreSQL"), ("bad", "waiting for bad"), ("films,nothing", "waiting for nothing"), ("a b", "Choose")):
+        assert words in perform("repairs", {"what": what}, preview=False)["summary"], what
+    got = perform("repairs", {"what": "films,restic,copy"}, preview=False)
+    assert got["state"] == "done" and w.env == {"IMG_FILMS": safe["films"], "IMG_BACKUP": safe["backup"]} and got["summary"] == "10 known vulnerabilities before, 0 now" and [r["name"] for r in got["result"]["items"]] == ["films", "copy", "restic"], got
+    w = world(bad=("watching",))
+    assert perform("repairs", {"what": "films"}, preview=False)["result"]["items"][0]["detail"].startswith("waits until nobody") and w.listed
+    w = world(lost=(safe["pg"],))
+    got = perform("repairs", {"what": "postgres"}, preview=False)
+    assert got["state"] == "failed" and "nothing was changed" in got["summary"] and not w.listed and w.apps["shop", "db"]["runs"] == "pg:16", got
+    w = world(bad=(safe["pg"],))
+    got = perform("repairs", {"what": "postgres,k3s"}, preview=False)
+    assert got["state"] == "done" and got["summary"] == "20 known vulnerabilities before, 10 now" and got["result"]["items"][0]["detail"].startswith("went back") and w.apps["shop", "db"]["runs"] == "pg:16" and w.marks == {"shop": "sha256:" + "e" * 64}, (got, w.marks)
+    assert repairs.refused() == {"sha256:" + "e" * 64: "CrashLoopBackOff"} and perform("repairs", {"what": "postgres"})["state"] == "failed", "one that did not work is not offered again"
+    w = world(bad=(safe["pg"],))
+    w.apps["off", "off"]["on"] = 1
+    got = perform("repairs", {"what": "postgres"}, preview=False)
+    assert [r["detail"].split(" ")[0] for r in got["result"]["items"][:2]] == ["went", "stays"] and "shop" not in w.marks and [a["runs"] for a in w.apps.values()][1::2] == ["pg:16", "pg:16"], "the other parts of an app do not try what failed in the first"
+    w = world(bad=(safe["dns"], "dns:1"))
+    assert "did not come back either" in perform("repairs", {"what": "k3s"}, preview=False)["summary"]
 
 # The signature of S3, against the example that Amazon publishes for listing.
 req = r2.signed("GET", "https://examplebucket.s3.amazonaws.com", "b", "AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", "a/b c.gz", {"prefix": "J", "max-keys": 2}, now=datetime(2013, 5, 24, tzinfo=timezone.utc))

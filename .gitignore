@@ -10,3 +10,6 @@ __pycache__/
 
 # Written by updates/check.py
 /updates.json
+/safe.json
+/read.json
+/todo.json

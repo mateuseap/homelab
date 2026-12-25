@@ -1,0 +1,2 @@
+# Repaired images in the place of the ones that their projects published. See docs/operations/updates.md.
+resources: [policy.yaml]

@@ -29,7 +29,8 @@ flowchart LR
 | `packages` | When asked | k3s and Docker |
 | `backup`, `projects`, `cluster` | When asked, daily, daily | The databases are only read |
 | `restore` | Weekly | Restores into a temporary database |
-| `vulnerabilities`, `checkup` | Weekly, daily | Everything. They only look |
+| `vulnerabilities`, `checkup` | Daily, daily | Everything. They only look |
+| `repairs` | When asked | Only the apps that were chosen start again, one at a time, with the same version |
 | `rollout` | When asked | Restarts one app of ours with its newest image |
 | `library-remove` | When asked | Every other title, and what somebody is watching |
 
@@ -44,14 +45,14 @@ flowchart LR
 
 ## Known vulnerabilities
 
-Once a week the agent reads the packages inside every running image with Trivy and tells Core how many are known, which ones have a fix, and what takes them out. You choose, Core shows what would happen, and your click on **Create** does it.
+Every night the agent reads the packages inside every running image with Trivy and tells Core how many are known, which ones have a fix, and what takes them out. You choose, and Core shows what would happen before it happens.
 
-| The image is | What happens |
-|---|---|
-| Ours, on `latest` | Its own `fix.yml` runs `repair.yml` of this repository there: the packages move to the versions with the fix, inside the ranges the project accepts, its tests run, it is released, and the image is built from nothing on a base of today |
-| Of another project, with a newer version | It moves to that version, like any update |
-| Of another project, built again with the same version | The pinned digest moves |
-| Of another project, with nothing newer | It waits. The page says so |
+| The image is | What happens | You confirm |
+|---|---|---|
+| Of another project | The robot repairs it without waiting for the project, with the same version, and tries it ([how](updates.md#repaired-images)). The agent puts it to work | In Core |
+| Of another project, with a newer version that has fewer | It moves to that version, like any update | On GitHub |
+| Ours, on `latest` | Its own `fix.yml` runs `repair.yml` of this repository there: the packages move to the versions with the fix, inside the ranges the project accepts, its tests run, it is released, and the image is built from nothing on a base of today | On GitHub |
+| Any of them, with nothing left that has a fix | It stays, and the page says why it can | |
 
 The new images are started, read again, and the run ends with the numbers of before and after. What only a new major version fixes is a change in the code: it stays, and the page stops offering it.
 
@@ -71,6 +72,25 @@ jobs:
 ```
 
 It also needs **Settings, Actions, Allow GitHub Actions to create pull requests**. The projects made from the templates have the file already.
+
+### Putting a repaired image to work
+
+`agent/repairs.py` does it, for the apps that were chosen and no other:
+
+1. It downloads the repaired image. If it does not arrive, nothing changes for that app.
+2. It writes which image is given for which in the ConfigMap `kube-system/safe-images`. The policy in `platform/safe/policy.yaml` gives it to every pod that asks for the original, so no manifest, chart or file of k3s changes.
+3. It starts the app again and waits until it is ready and every public address still answers. ArgoCD, `kube-system` and 9Router go last.
+4. If it does not work in six minutes, it writes the digest in the annotation `homelab.mateuseap.com/refused` of that namespace, the original image comes back, and that repair is not offered again.
+5. It reads the images again. The run ends with the numbers of before and after.
+
+The streaming server runs outside Kubernetes and reads the same ConfigMap. It has its own test and way back, and Jellyfin waits until nobody is watching.
+
+The policy never stops a pod: without the ConfigMap, or with a mistake in it, the original image runs. To take every repaired image out, delete the ConfigMap and start the apps again:
+
+```bash
+kubectl -n kube-system get configmap safe-images -o yaml   # what is given for what
+kubectl -n kube-system delete configmap safe-images
+```
 
 ## Limits
 

@@ -149,6 +149,9 @@ grafana:
   grafana.ini:
     dashboards:
       default_home_dashboard_path: /tmp/dashboards/Homelab/homelab-overview.json
+    plugins:
+      # Built again here with today's Go, so the signature of Grafana no longer fits them (updates/safe.py)
+      allow_loading_unsigned_plugins: loki,prometheus
     users:
       default_theme: system
     server:

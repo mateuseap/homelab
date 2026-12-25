@@ -1,0 +1,19 @@
+# Gives each pod the repaired image, when there is one, of what it asks for.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-safe
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1" # before anything that starts a pod
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/mateuseap/homelab
+    targetRevision: main
+    path: platform/safe
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }

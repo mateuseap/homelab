@@ -397,15 +397,21 @@ BOXES = Path("/run/k3s/containerd/io.containerd.runtime.v2.task/k8s.io")
 SCANNED = Path("/var/lib/homelab-agent/trivy")
 LEVELS = ("CRITICAL", "HIGH")
 
+REPAIRED = "com.mateuseap.repaired-from"  # what a repaired image says about where it came from (updates/safe.py)
+
 def running_images():
-    """One running container of each image, with the folder where its files are. Docker does not show that folder, so its images are read from a copy."""
+    """One running container of each image, with the folder where its files are. Docker does not show that folder, so its images are read from a copy.
+    A repaired image goes by the name of the one it replaces."""
     out = {}
+    def meet(id, image, labels, root):
+        came = labels().get(REPAIRED) if image.startswith("ghcr.io/mateuseap/safe") else None
+        return out.setdefault(id, {"image": came or image, "repaired": bool(came), "root": root, "apps": set()})["apps"]
     for b in json.loads(sh("k3s", "crictl", "ps", "-o", "json"))["containers"]:
-        root, pod = BOXES / b["id"] / "rootfs", b["labels"]
-        entry = out.setdefault(b["imageRef"], {"image": b["image"].get("userSpecifiedImage") or b["image"]["image"], "root": str(root), "apps": set()})
-        entry["apps"].add(pod["io.kubernetes.pod.namespace"])
-    for b in json.loads(sh("docker", "inspect", *sh("docker", "ps", "-q").split())):
-        out.setdefault(b["Image"], {"image": b["Config"]["Image"], "root": None, "apps": set()})["apps"].add(b["Name"].strip("/").removeprefix("media-"))
+        says = lambda: json.loads(sh("k3s", "crictl", "inspecti", "-o", "json", b["imageRef"]))["info"]["imageSpec"]["config"].get("Labels") or {}
+        meet(b["imageRef"], b["image"].get("userSpecifiedImage") or b["image"]["image"], says, str(BOXES / b["id"] / "rootfs")).add(b["labels"]["io.kubernetes.pod.namespace"])
+    up = sh("docker", "ps", "-q").split()
+    for b in json.loads(sh("docker", "inspect", *up)) if up else []:
+        meet(b["Image"], b["Config"]["Image"], lambda: b["Config"].get("Labels") or {}, None).add(b["Name"].strip("/").removeprefix("media-"))
     return out
 
 def read_report(report):
@@ -424,17 +430,18 @@ def known():
     return json.loads(KNOWN.read_text()) if KNOWN.exists() else []
 
 def scan(job, only=None):
-    """Reads the images that run, or the ones named in `only`, one at a time and with little processor. What was found before about the others stays."""
-    from fixes import bare
-    image = re.search(r"(?m)^TRIVY=(.+)$", (HOME / "images.env").read_text())[1]
-    SCANNED.mkdir(parents=True, exist_ok=True)
+    """Reads the images that run, or the ones that `only` says yes to, one at a time and with little processor. What was found before about the others stays."""
+    from repairs import given
+    image = given(re.search(r"(?m)^TRIVY=(.+)$", (HOME / "images.env").read_text())[1])
+    work = SCANNED / "work"
+    work.mkdir(parents=True, exist_ok=True)  # where Trivy unpacks what it downloads
     trivy = ("docker", "run", "--rm", "--cpus", "0.6", "--memory", "900m", "--security-opt", "no-new-privileges", "--cap-drop", "ALL", "--cap-add", "DAC_READ_SEARCH", "--read-only", "--tmpfs", "/tmp", "-e", "TMPDIR=/cache/work", "-v", f"{SCANNED.resolve()}:/cache")
     look = ("--scanners", "vuln", "--severity", ",".join(LEVELS), "--skip-db-update", "--offline-scan", "-q", "-f", "json")
     job.say("Downloading today's list of vulnerabilities")
     sh(*trivy, image, "--cache-dir", "/cache", "image", "--download-db-only", "-q", timeout=900)
     running, before = running_images(), {i["image"]: i for i in known()}
-    chosen = sorted(((id, i) for id, i in running.items() if only is None or bare(i["image"]) in only), key=lambda x: x[1]["image"])
-    out, work = [], SCANNED / "work"
+    chosen = sorted(((id, i) for id, i in running.items() if only is None or only(i["image"])), key=lambda x: x[1]["image"])
+    out = []
     for n, (id, i) in enumerate(chosen):
         job.check()
         name = i["image"].split("@")[0]
@@ -451,7 +458,7 @@ def scan(job, only=None):
             continue
         finally:
             shutil.rmtree(work, ignore_errors=True)
-        found = {"image": name, "apps": sorted(i["apps"]), **read_report(report)}
+        found = {"image": name, "apps": sorted(i["apps"]), "repaired": i["repaired"], **read_report(report)}
         if (left := before.get(name, {}).get("left")) == found["fixable"]:
             found["left"] = left
         out.append(found)
@@ -467,7 +474,7 @@ def tell_known(found):
     gitops.tell_ways()
 
 @task("vulnerabilities", "Look for known vulnerabilities", "Reads the packages inside each running app and compares them with the public lists of vulnerabilities. Slow on purpose: one app at a time, with little processor.",
-      group="Protect", schedule={"every": "week", "at": "03:00", "on": 0}, preview=False, touches="Nothing. It only reads", spares="")
+      group="Protect", schedule={"every": "day", "at": "03:00"}, preview=False, touches="Nothing. It only reads", spares="")
 def vulnerabilities(job):
     out = scan(job)
     tell_known(out)

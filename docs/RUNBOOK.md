@@ -130,6 +130,8 @@ curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION=v1.X.Y+k3s1 sh -
 kubectl get nodes && kubectl -n argocd get applications
 ```
 
+Then write the new version in `K3S`, in `updates/images.py`: the images that k3s brings are read and repaired from that list.
+
 The way back:
 
 ```bash

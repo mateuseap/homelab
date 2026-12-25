@@ -233,7 +233,7 @@ for answers in ([(1, "no permission")], [(0, "https://x/pull/8"), *[(1, "not mer
 # Repairs: the key only presses the button, one repository that cannot start does not stop the others, and no key says how to make it.
 import fixes  # noqa: E402
 fixes.os.environ.pop("REBUILD_TOKEN", None)
-want = {"id": "abcd1239", "kind": "fix", "build": ["mixtape"], "versions": {}, "again": []}
+want = {"id": "abcd1239", "kind": "fix", "build": ["mixtape"], "versions": {}}
 git("checkout", "-qf", "--detach", "origin/develop")
 runner.run, runner.time = check_run, __import__("time")
 said = runner.perform(want, 14)
@@ -256,4 +256,21 @@ real, fixes.build = fixes.build, lambda apps, run, tell: {a: a == "mixtape" for 
 said = runner.perform({**want, "id": "abcd1240", "build": ["core", "mixtape"]}, 15)
 assert said["state"] == "done" and said["summary"] == "Repaired: mixtape" and said["built"] == {"core": False, "mixtape": True} and not said["pulls"], said
 assert runner.perform({**want, "id": "abcd1241", "build": ["core"]}, 16)["state"] == "refused"
+
+# An update that brings more known vulnerabilities than what runs is refused, also when it was asked for.
+import images  # noqa: E402
+images.asked = lambda id, version=None: [f"nginx:{version or '1.0.0'}"]
+images.last_book = lambda: {"nginx:1.0.0": {"id": "nginx", "runs": True, "given": "ghcr.io/mateuseap/safe:nginx@sha256:aa", "after": [0, 1], "left": []}, "nginx:2.0.0": {"id": "nginx", "given": None, "after": [1, 0], "left": [{"id": "CVE-1"}]}, "nginx:2.0.1": {"id": "nginx", "given": None, "after": [0, 1], "left": []}}
+runner.check.last_report, changed = lambda: {"nginx": {"name": "nginx"}}, []
+newest = lambda version: setattr(runner.check, "look", lambda key, before, hurry: ({"id": key, "name": "nginx", "newest": version, "state": "ready", "asks": [f"nginx:{version}"]}, lambda: changed.append(version)))
+newest("2.0.0")
+for request, words in (({}, "Nothing was chosen"), ({"versions": {"../x": "1"}}, "not updated from here"), ({"versions": {"nginx": "2.0.0"}}, "more known vulnerabilities")):
+    try:
+        runner.update(request)
+    except Exception as e:  # its own No, from the copy
+        assert type(e).__name__ == "No" and words in str(e), e
+    else:
+        sys.exit(f"{request} was accepted")
+newest("2.0.1")
+assert runner.update({"versions": {"nginx": "2.0.1"}})["title"] == "update nginx 2.0.1" and changed == ["2.0.1"]
 print("ok, with GitHub")
