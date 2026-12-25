@@ -367,6 +367,25 @@ with tempfile.TemporaryDirectory() as folder:
     assert perform("fix", {"what": "mixtape"})["state"] == "failed"
 
 # The repaired images: only what was chosen, one app at a time, and back to the original when one does not work.
+# The daily round, told while it happens, with one question for each look.
+job = lambda name, status="completed", conclusion="success": {"name": name, "status": status, "conclusion": conclusion}
+turn = {"id": 7, "event": "schedule", "status": "in_progress", "html_url": "u", "run_started_at": "2026-12-25T09:17:00Z"}
+asked, saw, again, jobs = [], [], [], [job("read", "in_progress", None)]
+check.github = lambda path: asked.append(path) or ({"jobs": jobs} if "/jobs" in path else {"workflow_runs": [{"id": 8, "event": "pull_request"}, turn]})
+gitops.learn, repairs.prepare, gitops.tell_ways, before = lambda name, value: saw.append((value["stage"], value["running"], [i["state"] for i in value["images"]])), lambda: again.append(1), lambda: again.append(2), (gitops.learn, repairs.prepare, gitops.tell_ways)
+gitops.tell_round()
+jobs[:] = [job("read"), job("repair (docker.io/clamav/clamav:1.5.5@sha256:46...)"), job("repair (redis:7)", "completed", "failure"), job("repair (quay.io/argoproj/argocd:v3)", "in_progress", None), job("repair (x:1)", "queued", None)]
+gitops.tell_round()
+assert [i["image"] for i in gitops.ROUND["told"]["images"]] == ["clamav/clamav:1.5.5", "redis:7", "quay.io/argoproj/argocd:v3", "x:1"]
+jobs[1:] = [job("repair (x:1)"), job("check", "in_progress", None)]
+gitops.tell_round()
+assert not again
+jobs[2] = job("check")
+gitops.tell_round()
+gitops.tell_round()
+assert saw == [("read", True, []), ("repair", True, ["done", "failed", "running", "queued"]), ("check", True, ["done"]), ("check", False, ["done"])] and again == [1, 2] and len([p for p in asked if "/jobs" not in p]) == 2 and len(asked) == 6, (saw, asked)
+gitops.learn, repairs.prepare, gitops.tell_ways = before
+
 class World:
     """A small cluster, with a streaming server at its side: what a new pod runs is decided as the policy does it."""
     def __init__(self, bad=(), lost=()):
