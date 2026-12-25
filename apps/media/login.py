@@ -206,7 +206,7 @@ SUBTITLES = STAGE % ("""
   -webkit-mask: var(--words); mask: var(--words); --words: repeating-linear-gradient(90deg, #000 0 44px, transparent 0 53px, #000 0 77px, transparent 0 86px, #000 0 150px, transparent 0 159px, #000 0 189px, transparent 0 198px);
   animation: say 9s cubic-bezier(.4, 0, .3, 1) var(--at) infinite both; }
 @keyframes say { 0% { clip-path: inset(0 100% 0 0); opacity: 1; } 26%, 74% { clip-path: inset(0); opacity: 1; transform: none; } 86%, to { clip-path: inset(0); opacity: 0; transform: translateY(-14px); } }
-@media (max-width: 700px) { .stage i:nth-child(n + 5):nth-child(-n + 8) { display: none; } }""",
+@media (max-width: 700px) { .stage i:nth-child(n + 3):nth-child(-n + 8) { display: none; } }""",
   "".join(f'<i style="--x:{x}%;--y:{y}%;--w:{w}px;--at:{at}s"></i>' for x, y, w, at in ((6, 14, 330, -8), (6, 18, 210, -7.2), (66, 11, 260, -4.4), (66, 15, 350, -3.6), (3, 58, 240, -2.6), (3, 62, 300, -1.8), (74, 52, 300, -6.6), (74, 56, 190, -5.8), (24, 86, 380, -5.2), (24, 90, 250, -4.4), (58, 82, 250, -1), (58, 86, 330, -.2))))
 AURORA = """#loginPage { isolation: isolate; }
 #loginPage::before, #loginPage::after { content: ""; position: fixed; z-index: -1; width: 130vmax; height: 130vmax; border-radius: 50%; pointer-events: none; }

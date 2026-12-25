@@ -111,9 +111,16 @@ def watch(up, others, clock=time.monotonic, sleep=time.sleep, new=closed, old=re
     return missing, None
 
 def pull(branch, title, body, base="develop"):
-    url = run("gh", "pr", "create", "--base", base, "--head", branch, "--title", title[:120], "--body", "#### Changes made\n\n" + body, "--assignee", REPO.split("/")[0]).stdout.strip()
-    run("gh", "pr", "merge", url, "--merge")
-    return url
+    made = run("gh", "pr", "create", "--base", base, "--head", branch, "--title", title[:120], "--body", "#### Changes made\n\n" + body, "--assignee", REPO.split("/")[0], ok=False)
+    url = made.stdout.strip()
+    if made.returncode:  # somebody is releasing at the same moment: theirs carries this change too
+        if not re.search("already exists|No commits between", made.stderr):
+            raise RuntimeError(f"gh pr create: {made.stderr.strip()}")
+        url = run("gh", "pr", "list", "--state", "all", "--base", base, "--head", branch, "--limit", "1", "--json", "url", "--jq", ".[0].url").stdout.strip()
+    for left in (2, 1, 0):  # GitHub refuses while the other branch is still moving
+        if run("gh", "pr", "merge", url, "--merge", ok=not left).returncode == 0:
+            return url
+        time.sleep(5)
 
 def perform(request, issue=None, watch=watch):
     status = Status(request, issue)
