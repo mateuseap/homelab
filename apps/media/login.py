@@ -276,6 +276,15 @@ main { display: flex; align-items: center; justify-content: center; box-sizing: 
 </style></head><body><main><div class="card"><img src="/images/logo128.png" width="64" height="64" alt="Bazarr logo">
 <h1>Bazarr</h1><p>Sign in to continue</p><hr>""" + BUTTON + "</div></main></body></html>"
 
+# After a sign-out Bazarr goes to /login without loading it, and that would be its own page, which asks for the password.
+BAZARR_LEAVES = b"""<script>for (const how of ["pushState", "replaceState"]) {
+  const go = history[how];
+  history[how] = function (state, title, url) {
+    if (new URL(url ?? "", location).pathname === "/login") return location.replace("/login");
+    return go.apply(this, arguments);
+  };
+}</script>"""
+
 FORM_TAG = r"<form\b.*?</form>"
 
 def login_page(app, port):
@@ -362,7 +371,7 @@ class Handler(BaseHTTPRequestHandler):
             page = call(f"{APPS}:16767", "GET", "/", headers={"Cookie": self.headers.get("Cookie", "")})[2]
             if b'"apiKey"' not in page:
                 return self.reply(302, headers=[("Location", "/google")])
-            return self.reply(200, page, [("Content-Type", "text/html; charset=utf-8")])
+            return self.reply(200, page.replace(b"<head>", b"<head>" + BAZARR_LEAVES, 1), [("Content-Type", "text/html; charset=utf-8")])
         if path != "/google":
             return self.reply(404)
         visitor = self.visitor()

@@ -18,7 +18,7 @@ GUEST, allowed = "ana@x.com", ["ana@x.com"]
 users = [{"Name": "Admin", "Id": "u", "Configuration": {"SubtitleMode": "Smart", "Theme": "y"},
           "Policy": {"IsAdministrator": True, "IsDisabled": False, "IsHidden": True}}]
 CSS = b".a{}"
-BAZARR = b'{"apiKey": "k"}'
+BAZARR = b'<head><script>{"apiKey": "k"}</script></head>'
 FORM = b'<form method="POST"><input type="password"></form>'
 ARR = PAGE = b"<html><body>" + FORM + b"<p>app</p><div hidden>" + FORM + b"</div></body></html>"  # Sonarr has two
 SEERR = (b'<html><body><div><div><div><p>app</p><div class="px-10 py-8"><input type="password"></div>'
@@ -135,7 +135,7 @@ for app in ("radarr", "sonarr", "prowlarr", "seerr", "bazarr"):  # the login pag
     assert b"prefers-reduced-motion" in page or app == "seerr", app
 assert b'<link rel="stylesheet" href="./a.css">' in page
 # Bazarr's page: a live session gets it as is, anything else goes through Google and a new session
-assert ask("bazarr", path="/movies/1", cookie="sso=good; bazarr=ok")[::2] == (200, BAZARR)
+assert ask("bazarr", path="/movies/1", cookie="sso=good; bazarr=ok")[::2] == (200, BAZARR.replace(b"<head>", b"<head>" + login.BAZARR_LEAVES))
 for cookie in (None, "sso=good", "sso=good; bazarr=old"):
     status, headers, page = ask("bazarr", path="/movies/1", cookie=cookie)
     assert (status, headers["Location"], page) == (302, "/google", b""), cookie
