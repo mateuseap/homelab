@@ -1,0 +1,44 @@
+# A pod that asks for an image of somebody else receives the same one repaired by us, when the owner chose it in Core.
+# The agent keeps which one is given for which in the ConfigMap safe-images, and changes it only on that click (agent/repairs.py).
+# Without it nothing changes: the manifests, the charts and k3s keep asking for what their projects publish.
+# If a repaired image does not start, the agent writes its digest in the annotation of the namespace, and the published one comes back.
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: safe-images
+spec:
+  failurePolicy: Ignore # a mistake here must never stop a pod from starting
+  reinvocationPolicy: Never
+  paramKind: { apiVersion: v1, kind: ConfigMap }
+  matchConstraints:
+    resourceRules:
+      - { apiGroups: [""], apiVersions: ["v1"], resources: ["pods"], operations: ["CREATE"] }
+  variables:
+    - name: refused
+      expression: "namespaceObject.metadata.?annotations[?'homelab.mateuseap.com/refused'].orValue('')"
+    - name: apps
+      expression: >-
+        object.spec.containers.filter(c, has(params.data) && c.image.replace('/', '_').replace(':', '_').replace('@', '_') in params.data
+        && !variables.refused.contains(params.data[c.image.replace('/', '_').replace(':', '_').replace('@', '_')].split('@')[1]))
+    - name: first
+      expression: >-
+        object.spec.?initContainers.orValue([]).filter(c, has(params.data) && c.image.replace('/', '_').replace(':', '_').replace('@', '_') in params.data
+        && !variables.refused.contains(params.data[c.image.replace('/', '_').replace(':', '_').replace('@', '_')].split('@')[1]))
+  mutations:
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >-
+          Object{spec: Object.spec{
+            containers: variables.apps.map(c, Object.spec.containers{name: c.name,
+              image: params.data[c.image.replace('/', '_').replace(':', '_').replace('@', '_')]}),
+            initContainers: variables.first.map(c, Object.spec.initContainers{name: c.name,
+              image: params.data[c.image.replace('/', '_').replace(':', '_').replace('@', '_')]})
+          }}
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: safe-images
+spec:
+  policyName: safe-images
+  paramRef: { name: safe-images, namespace: kube-system, parameterNotFoundAction: Allow }

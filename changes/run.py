@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "changes"), str(ROOT / "updates")]
 import check  # noqa: E402
 import fixes  # noqa: E402
+import images  # noqa: E402
 import release  # noqa: E402
 from check import REPO, run  # noqa: E402
 from plan import KINDS, plan  # noqa: E402
@@ -61,13 +62,7 @@ def read(body):
 
 def update(request):
     """New versions, all in one change. Only the ones that were on the page: a newer one was not agreed to."""
-    apps, before = request.get("versions", {}), check.last_report()
-    names = []
-    for key in request.get("again", []):
-        change = key in check.IMAGES and check.built_again(key)
-        if change:
-            change()
-            names.append(f"{check.IMAGES[key][0]}, built again")
+    apps, before, book, names = request.get("versions", {}), check.last_report(), images.last_book(), []
     for key, version in sorted(apps.items()):
         if key not in check.IMAGES and key not in check.CHARTS:
             raise No(f"{key} is not updated from here.")
@@ -76,6 +71,8 @@ def update(request):
             raise No(f"{item['name']} has {item['newest'] or 'no answer'} now, and you asked for {version}. Look for updates again.")
         if not change:
             raise No(f"{item['name']} is already at {version}.")
+        if images.gate(item, item["asks"], book)["state"] != "ready":
+            raise No(f"{item['name']} {version} has more known vulnerabilities than what runs here, or nobody read it yet. It waits for its repair.")
         change()
         names.append(f"{item['name']} {version}")
     if not names:
@@ -133,8 +130,8 @@ def perform(request, issue=None, watch=watch):
     try:
         status.step("check")
         if request["kind"] == "look":
-            run("python3", "-B", "updates/check.py", "--propose")
-            status.tell(state="done", summary="Looked for new versions")
+            run("gh", "workflow", "run", "updates.yml")
+            status.tell(state="done", summary="The whole round started: new versions, and what is known about each of them. The page changes in about 15 minutes")
             return status.said
         run("git", "fetch", "-q", "origin", "main", "develop")
         if release.merged(run("git", "log", "--first-parent", "--format=%h %s", "origin/main..origin/develop").stdout) is None:
@@ -145,7 +142,7 @@ def perform(request, issue=None, watch=watch):
             status.tell(built=built)
             if not any(built.values()):
                 raise No("None of the repairs worked, so nothing changed here. The logs are in each repository.")
-        if request["kind"] == "fix" and not (request.get("versions") or request.get("again")):
+        if request["kind"] == "fix" and not request.get("versions"):
             status.tell(state="done", summary="Repaired: " + ", ".join(sorted(a for a, good in built.items() if good)))
             return status.said
         branch = f"change/{request['id']}"
@@ -218,7 +215,7 @@ def automatic():
     items = json.loads((ROOT / "updates.json").read_text())["items"]
     small = lambda i: re.split(r"[.-]", i["pinned"])[:2] == re.split(r"[.-]", i["newest"])[:2]
     chosen = {i["id"]: i["newest"] for i in items if i["state"] == "ready" and (level == "all" or level == "fixes" and small(i))}
-    if level == "never" or not chosen:
+    if not chosen:
         return print("nothing to apply without asking")
     perform({"id": f"auto{int(time.time())}", "kind": "update", "versions": chosen})
 

@@ -7,7 +7,6 @@
 A pull request changes the version and nothing else. Merging it to develop releases it (release.py).
 Core reads updates.json, from the branch `updates-status`, for its Updates page.
 """
-import base64
 import json
 import os
 import re
@@ -34,6 +33,8 @@ IMAGES = {
     "prowlarr": ("Prowlarr", ["prowlarr"], "ghcr.io/home-operations/prowlarr", DOTS, "https://github.com/Prowlarr/Prowlarr/releases/tag/v{v}"),
     "bazarr": ("Bazarr", ["bazarr"], "ghcr.io/home-operations/bazarr", DOTS, "https://github.com/morpheus65535/bazarr/releases/tag/v{v}"),
     "qbittorrent": ("qBittorrent", [], "lscr.io/linuxserver/qbittorrent", DOTS + r"_v[\d.]+-ls\d+", "https://github.com/linuxserver/docker-qbittorrent/releases/tag/{v}"),
+    "clamav": ("ClamAV", [], "docker.io/clamav/clamav", r"\d+\.\d+\.\d+", "https://github.com/Cisco-Talos/clamav/releases/tag/clamav-{v}"),
+    "restic": ("restic", [], "docker.io/restic/restic", r"\d+\.\d+\.\d+", "https://github.com/restic/restic/releases/tag/v{v}"),
     "oauth2-proxy": ("oauth2-proxy", ["sso"], "quay.io/oauth2-proxy/oauth2-proxy", "v" + DOTS, "https://github.com/oauth2-proxy/oauth2-proxy/releases/tag/v{v}"),
     "livekit": ("LiveKit", ["pixelhub"], "docker.io/livekit/livekit-server", r"v\d+\.\d+\.\d+", "https://github.com/livekit/livekit/releases/tag/v{v}"),
     # Not only the even ones, the stable line: the fixes arrive in the other one first.
@@ -59,6 +60,8 @@ BY_HAND = {
     "k3s": ("k3s", ["k3s", "traefik", "coredns"], "Restarts the whole server, and brings Traefik and CoreDNS along.", "https://github.com/k3s-io/k3s/releases/tag/v{v}"),
 }
 
+
+import images  # noqa: E402  it reads the lists above
 
 def ask(url, headers=None, method="GET"):
     """An HTTP request, with the anonymous token that registries ask for."""
@@ -160,16 +163,6 @@ def look_image(name, services, image, release, notes):
     return now, newest, published(notes, plain(newest) if "{v}" in notes and "linuxserver" not in notes else newest), change
 
 
-def built_again(key):
-    """The change that brings the same version, built again by its project. None if this is still the last build."""
-    image, here = IMAGES[key][2], files("image")
-    pattern = pin_of(image)
-    now = pinned(pattern, here)
-    newest = digest(image, now)
-    if all(newest in m[0] for f in here for m in pattern.finditer(f.read_text())):
-        return None
-    return lambda: replace(pattern, here, rf"\g<1>:{now}@{newest}")
-
 def look_chart(name, services, repo, chart, notes):
     pattern, here = chart_pin(chart), files("chart")
     now = pinned(pattern, here)
@@ -199,17 +192,19 @@ def look(key, before, hurry):
             name, services, why, notes = BY_HAND[key]
             now, newest = look_by_hand(key)
             version = newest.removeprefix("v")
-            return dict(id=key, name=name, services=services, pinned=now and now.removeprefix("v"), newest=version, notes=notes.format(v=version), state="hand", why=why), None
+            asks = images.asked(key, newest) if newest != (now or images.K3S) else []
+            return dict(asks=asks, id=key, name=name, services=services, pinned=now and now.removeprefix("v"), newest=version, notes=notes.format(v=version), state="hand", why=why), None
         name, services, *_, notes = known
         now, newest, released, change = (look_image if key in IMAGES else look_chart)(*known)
-        rebuilt = key in IMAGES and order(newest) <= order(now) and built_again(key) is not None
+        asks = images.asked(key, newest) if order(newest) > order(now) else []
     except Exception as e:  # one registry down must not hide the others
         old = before.get(key, {})
         return {**old, "id": key, "name": (known or BY_HAND[key])[0], "services": (known or BY_HAND[key])[1], "state": "unknown", "why": f"{type(e).__name__}: {e}"[:200]}, None
     version, today = plain(newest) if "-ls" not in newest else newest, datetime.now(timezone.utc)
     item = dict(id=key, name=name, services=services, pinned=plain(now), newest=plain(newest), notes=notes.format(v=version), state="current")
     if order(newest) <= order(now):
-        return {**item, "rebuilt": True} if rebuilt else item, None
+        return item, None
+    item["asks"] = asks
     seen = before.get(key, {}).get("seen") if before.get(key, {}).get("newest") == item["newest"] else None
     item["seen"] = seen or today.isoformat(timespec="seconds")
     item["released"] = datetime.fromisoformat((released or item["seen"]).replace("Z", "+00:00")).astimezone(timezone.utc).isoformat(timespec="seconds")
@@ -269,9 +264,11 @@ def main():
     before = last_report()
     with ThreadPoolExecutor(8) as pool:
         found = list(pool.map(lambda k: look(k, before, hurry), [*IMAGES, *CHARTS, *BY_HAND]))
-    items = []
+    items, book = [], images.last_book()
     for item, change in found:
-        if change and "--propose" in sys.argv:
+        if item.get("asks"):
+            item = images.gate(item, item["asks"], book)
+        if item["state"] == "ready" and "--propose" in sys.argv:
             try:
                 item = propose(item, change)
             except RuntimeError as e:
@@ -280,11 +277,8 @@ def main():
         print(f"{item['id']:15} {item.get('pinned') or '-':14} {item.get('newest') or '-':14} {item['state']:8} {item.get('why', '')}")
     report = {"checkedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"), "repo": REPO, "items": items}
     (ROOT / "updates.json").write_text(json.dumps(report, indent=1) + "\n")
-    if "--propose" in sys.argv:  # where Core reads it
-        file = f"repos/{REPO}/contents/updates.json"
-        sha = run("gh", "api", f"{file}?ref={STATUS}", "--jq", ".sha").stdout.strip()
-        run("gh", "api", "-X", "PUT", file, "-f", "message=chore: update the version report", "-f", f"branch={STATUS}", "-f", f"sha={sha}",
-            "-f", "content=" + base64.b64encode((ROOT / "updates.json").read_bytes()).decode(), "--silent")
+    if "--propose" in sys.argv:
+        images.publish("updates.json", report, "chore: update the version report")
 
 
 if __name__ == "__main__":
