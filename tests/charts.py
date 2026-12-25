@@ -30,7 +30,7 @@ def draw(app):
 
 # Traefik names a service <namespace>-<service>-<port>: a namespace with a hyphen has to be written in the values.
 values = (ROOT / "platform/monitoring/values.yaml").read_text()
-for folder in (ROOT / "apps").iterdir():
+for folder in {f.parent for f in (ROOT / "apps").glob("*/*.yaml")}:  # a removed app may leave an empty folder behind
     if "-" in folder.name and not (folder / "app.yaml").exists() and folder.name + "|" not in values:
         raise SystemExit(f"{folder.name} is missing from the namespaces in platform/monitoring/values.yaml")
 

@@ -296,8 +296,14 @@ steps, told = iter([None, {"state": "working", "steps": [{"id": "check", "name":
 gitops.status_of, gitops.nudge, gitops.learn, facts.addresses, gitops.time.sleep = lambda id: next(steps), lambda *a: told.append(a), lambda *a: None, lambda: {}, lambda s: None
 facts.probe = lambda host: {"secure": True, "status": 401, "why": None}
 got = perform("request", {"id": request["id"]}, preview=False)
-assert got["state"] == "done" and told == [("bichos",)] and got["result"]["items"][0]["state"] == "ok", got
+assert got["state"] == "done" and got["result"]["title"].startswith("open bichos") and told == [("bichos",)] and got["result"]["items"][0]["state"] == "ok", got
 assert perform("request", {"id": "0123456789"}, preview=False)["state"] == "failed"
+for status, seen in ((404, "ok"), (503, "ok"), (None, "ok"), (200, "warn")):  # an app that is off answers 503: nothing to wait for
+    facts.probe, job, clock = lambda host: {"secure": True, "status": status, "why": None}, agent.Job({"id": 1, "params": {}, "preview": False}, lambda s: {}), iter(range(0, 9999, 100))
+    gitops.time.monotonic, real = lambda: next(clock), gitops.time.monotonic
+    gitops.verify(job, {}, {"title": "turn off notes", "down": ["notes.example.com"]})
+    gitops.time.monotonic = real
+    assert job.seen[0]["state"] == seen, (status, job.seen)
 
 # The signature of S3, against the example that Amazon publishes for listing.
 req = r2.signed("GET", "https://examplebucket.s3.amazonaws.com", "b", "AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", "a/b c.gz", {"prefix": "J", "max-keys": 2}, now=datetime(2013, 5, 24, tzinfo=timezone.utc))

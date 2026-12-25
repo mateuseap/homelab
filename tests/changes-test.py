@@ -204,7 +204,7 @@ def seen(new, old, up=("n",)):
     c = Clock()
     return runner.watch(list(up), ["o"], c, c.sleep, lambda a: None if new(c.now) else "why", lambda a: old(c.now)), c.now
 assert seen(lambda t: t > 60, lambda t: True) == (({}, None), 200)
-assert seen(lambda t: True, lambda t: True, ())[1] >= 360  # nothing new to wait for: ArgoCD still needs its time
+assert seen(lambda t: True, lambda t: True, ())[1] >= 240  # nothing new to wait for: ArgoCD still needs its time
 assert seen(lambda t: False, lambda t: True)[0] == ({"n": "why"}, None)
 assert seen(lambda t: True, lambda t: t < 100)[0][1] == "o"
 

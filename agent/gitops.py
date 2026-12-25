@@ -213,7 +213,7 @@ def nudge(*apps):
 
 DONE = {"check": .1, "test": .2, "merge": .45, "release": .55, "watch": .65}
 
-@task("request", "Carry out a request", "Follows a change from your click on GitHub until it is live.", fields=[text("id", "Request", r"[a-f0-9]{10}", "This is not a request.")], preview=False, lane="change", group="Ask")
+@task("request", "A change you asked for", "Follows a change from your click on GitHub until it is live.", fields=[text("id", "Request", r"[a-f0-9]{10}", "This is not a request.")], preview=False, lane="change", group="Ask")
 def follow(job):
     file = KEPT / f"{job.params['id']}.json"
     if not file.exists():
@@ -222,6 +222,7 @@ def follow(job):
     request, said, start, told, nudged = kept["request"], kept["said"], time.monotonic(), 0, False
     app = request.get("app") or request.get("name")
     result = {"title": said["title"], "request": request["id"], "host": said.get("host")}
+    job.flush(True, result=result)  # so the page says which change this is from the start
     job.say("Waiting for you to send it on GitHub")
     while True:
         job.check()
@@ -271,8 +272,9 @@ def verify(job, request, said):
         job.seen.append({"name": host, "detail": "asks to sign in with Google" if gated else "opens, with its certificate", "state": "ok"})
         job.say(f"{host} {job.seen[-1]['detail']}")
     for host in said.get("down", []):
-        found = settle(host, lambda p: p["status"] in (None, 404), 3)
-        good = found["status"] in (None, 404)
+        job.say(f"Looking at {host} from outside")
+        gone = lambda p: p["status"] in (None, 404, 503)  # Traefik answers 503 for an app that is off, and 404 for an address it does not know
+        good = gone(settle(host, gone, 3))
         job.seen.append({"name": host, "detail": "no longer answers" if good else "still answers", "state": "ok" if good else "warn"})
         job.say(f"{host} {job.seen[-1]['detail']}", "info" if good else "warn")
     if said.get("destroys"):
