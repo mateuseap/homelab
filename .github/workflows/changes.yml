@@ -24,11 +24,14 @@ jobs:
     # Anybody can open an issue here. Only the owner is listened to, and run.py asks again.
     if: github.event.issue.user.login == github.repository_owner && contains(github.event.issue.body, 'core-request')
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { ref: develop, fetch-depth: 0 }
       - name: Change, test, release and watch
+        env:
+          # Can start workflows in our repositories and nothing else. Only the requests that build our apps again use it.
+          REBUILD_TOKEN: ${{ secrets.REBUILD_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
