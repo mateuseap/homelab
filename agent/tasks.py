@@ -3,9 +3,14 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
+import tarfile
+import tempfile
 import time
+import urllib.parse
 import urllib.request
+from contextlib import closing
 from pathlib import Path
 
 from agent import HOME, Failed, call, choice, kubectl, learn, number, sh, switch, task
@@ -330,6 +335,57 @@ def restore(job):
     if bad or not items:
         raise Failed(f"Could not restore {', '.join(bad) or 'anything'}.")
     return {"summary": f"{many(len(items), 'backup')} restored and read", "result": plan(items)}
+
+# The cluster itself, and the small volumes that no database backup covers.
+
+K3S, COPIES = Path("/var/lib/rancher/k3s"), Path("/var/backups/homelab")
+SMALL = {"sso_access": "Who may open what", "ops_ops": "Routines and their history", "9router_9router-data": "9Router", "mixtape_mixtape-data": "Mixtape"}
+
+def copy_whole(source, to):
+    """Copies a file or a folder. A SQLite database is copied by SQLite, so it comes out right even while it is in use."""
+    if source.is_dir():
+        to.mkdir(parents=True, exist_ok=True)
+        for child in source.iterdir():
+            if (child.is_dir() or child.is_file()) and not child.name.endswith(("-wal", "-shm")):
+                copy_whole(child, to / child.name)
+        return
+    with source.open("rb") as f:
+        database = f.read(16) == b"SQLite format 3\0"
+    if not database:
+        shutil.copy2(source, to)
+        return
+    with closing(sqlite3.connect(f"file:{urllib.parse.quote(str(source))}?mode=ro", uri=True)) as live, closing(sqlite3.connect(to)) as copy:
+        live.backup(copy)
+        if copy.execute("pragma quick_check").fetchone()[0] != "ok":
+            raise Failed(f"The copy of {source.name} came out broken.")
+
+@task("cluster", "Copy the cluster itself", "What Kubernetes knows, its key, and the small volumes: who may open what, the history of the routines, 9Router and Mixtape. It is the way back from a bad update of k3s.",
+      fields=[number("keep", "Copies to keep", 7, 2, 30)], group="Protect", schedule={"every": "day", "at": "01:15"}, preview=False,
+      touches="One new file in /var/backups/homelab, that only root reads", spares="What is copied stays in use the whole time. The databases of the apps have backups of their own")
+def cluster_copy(job):
+    COPIES.mkdir(mode=0o700, parents=True, exist_ok=True)
+    for cut in COPIES.glob("*.part"):  # of a copy that did not end
+        cut.unlink()
+    parts = {"cluster": ("Kubernetes", [K3S / "server/db/state.db", K3S / "server/token"])}
+    parts |= {name: (label, [p]) for name, label in SMALL.items() for p in (K3S / "storage").glob(f"pvc-*_{name}")}
+    items, file = [], COPIES / f"{time.strftime('%Y-%m-%d-%H%M%S')}.tar.gz"
+    with tempfile.TemporaryDirectory(dir=COPIES, prefix=".making-") as making:
+        for n, (name, (label, sources)) in enumerate(parts.items()):
+            job.check()
+            folder = Path(making, name)
+            folder.mkdir()
+            for source in sources:
+                copy_whole(source, folder if source.is_dir() else folder / source.name)
+            weight = sum(f.stat().st_size for f in folder.rglob("*") if f.is_file())
+            items.append({"name": label, "size": weight})
+            job.say(f"{label}: {size(weight)}")
+            job.progress((n + 1) / (len(parts) + 1))
+        with os.fdopen(os.open(file.with_suffix(".part"), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as raw, tarfile.open(fileobj=raw, mode="w:gz", compresslevel=6) as tar:
+            tar.add(making, arcname=".")
+    file.with_suffix(".part").rename(file)
+    for old in sorted(COPIES.glob("*.tar.gz"))[:-job.params["keep"]]:
+        old.unlink()
+    return {"summary": f"{many(len(items), 'part')} copied, {size(file.stat().st_size)}", "result": plan(items)}
 
 # Vulnerabilities.
 

@@ -1,5 +1,9 @@
 # Adding an App
 
+**The short way:** [New project](https://core.lab.mateuseap.com/new), in Core. Name, stack, address, and a few minutes later it is live with its repository, certificate, metrics and backups. See [operations](operations.md#a-project-created-from-core).
+
+This page is for what does not fit there: several containers, a shape of its own, or software made by others.
+
 Everything the cluster runs is declared in this repo. Adding a project means writing manifests, sealing its secrets, and pushing. ArgoCD picks it up, cert-manager issues its TLS, and the wildcard DNS already resolves its host. No SSH and no DNS change are needed.
 
 This guide uses `<name>` for the new project. Choose an existing app with a matching shape: ChessKernel or PixelHub for split client/server apps, Sotto for a private GHCR client/server app with app-level login, Mixtape for a single PVC-backed service, or 9Router for a third-party PVC-backed service. Copy only the relevant pattern.
@@ -130,11 +134,11 @@ Open a PR (see [CONTRIBUTING](../../CONTRIBUTING.md)). Once merged to `main`, Ar
 
 ## Upgrading components
 
-- **Third-party images and charts** are pinned here, images with their digest. `updates/` looks for new versions every day and opens a pull request for each one, listed on Core's Updates page. Read what changed and merge it. How it works and how it is undone: [updates](updates.md).
-- **First-party images** track `:latest`, pushed by CI on merge. Restart only Deployment names present in that app, for example `kubectl -n <name> rollout restart deploy/<deployment>`.
+- **Third-party images and charts** are pinned here, images with their digest. `updates/` looks for new versions every day and opens a pull request for each one, listed in Core, in Operations. Read what changed and send the ones you want. How it works and how it is undone: [updates](updates.md).
+- **First-party images** track `:latest`, pushed by CI on merge. Core says when a newer one is waiting and starts it. By hand, restart only Deployment names present in that app, for example `kubectl -n <name> rollout restart deploy/<deployment>`.
 - **A new third-party image or chart** goes in `IMAGES` or `CHARTS`, in `updates/check.py`, with an exact version in the manifest. The monitoring app uses `ServerSideApply=true` because the Prometheus CRDs exceed the client-side apply size limit.
 - **ArgoCD itself** is installed by `bootstrap/install.sh`, at the version of `ARGOCD_VERSION`. Raising it and re-running the script upgrades it; the runtime trims (dex and notifications scaled to zero, `server.insecure=true`) are re-applied idempotently.
-- **k3s** upgrades are node-level, done over SSH, outside GitOps.
+- **k3s** upgrades are node-level, done over SSH, outside GitOps: [runbook](../RUNBOOK.md#update-k3s).
 
 Always change one component at a time and confirm the app returns green in ArgoCD and healthy in Grafana before moving on.
 

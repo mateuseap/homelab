@@ -118,7 +118,33 @@ kubectl -n <app> rollout restart deploy/<deployment>
 9Router uses the third-party `decolua/9router` image, pinned by digest: change the digest to update it.
 Automating image rollouts with argocd-image-updater is a later milestone.
 
+## Update k3s
+
+One minor version at a time, with an exact version, and with a way back: k3s cannot return to an older minor version without the database it had. Containers keep running while k3s is stopped, but nothing is routed.
+
+```bash
+to=/var/backups/k3s-$(k3s --version | awk 'NR==1{print $3}'); mkdir -p -m 700 "$to"
+systemctl stop k3s
+cp -a /var/lib/rancher/k3s/server/{db,token} /usr/local/bin/k3s "$to"/
+curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION=v1.X.Y+k3s1 sh -
+kubectl get nodes && kubectl -n argocd get applications
+```
+
+The way back:
+
+```bash
+k3s-killall.sh
+rm -rf /var/lib/rancher/k3s/server/db
+cp -a "$to"/{db,token} /var/lib/rancher/k3s/server/ && install -m 755 "$to"/k3s /usr/local/bin/k3s
+systemctl start k3s
+```
+
+The routine **Copy the cluster itself** keeps the same two things every day, in `/var/backups/homelab`.
+
 ## Add a new project
+
+The short way is [New project](https://core.lab.mateuseap.com/new), in Core. By hand:
+
 
 1. Create `apps/<name>/` with the Deployment, Service, Ingress, storage, and sealed secrets it needs. Choose the closest existing app shape; do not assume every app needs separate client and server Deployments.
 2. Add `argocd/app-<name>.yaml`, using an existing application manifest as the base and changing its name, path, and namespace.
