@@ -67,6 +67,14 @@ assert safe.upto([v("1.82.0", "1.83.1"), v("1.82.0", "1.82.2, 1.83.2, 1.85.0-dev
 assert safe.count([v("1", "2"), v("1", "2", path="other"), v("1", "3", level="critical")]) == [1, 1]
 real, safe.sh = safe.sh, lambda *args, **more: "go1.27.5\n"
 assert [safe.go_for(*a) for a in (("1.26", None), ("1.27", "glibc"), ("1.25", None), ("", None))] == ["golang:1.26-alpine", "golang:1.27-bookworm", "golang:alpine", "golang:alpine"], "a program keeps the Go of its project while that one is repaired"
+# git-lfs does not say the name of its module, and every library looked like a part of it
+real = safe.program, safe.go_for
+for module, name, wanted in (("", "golang.org/x/net", True), ("github.com/a/b", "golang.org/x/net", True), ("github.com/a/b", "github.com/a/b/v3", False)):
+    safe.program = lambda *_, m=module: {"repo": "a/b", "ref": "x", "tag": "v1.0.0", "dir": "", "package": ".", "module": m, "flags": "", "tags": "", "prep": "", "go": "1.27", "node": None, "make": None, "keep": None, "cgo": None}
+    safe.go_for = lambda *_: "golang:alpine"
+    stages, _ = safe.go_programs("x", [{"path": "bin/p", "name": name, "has": "v0.1.0", "fixed": "0.2.0"}], None)
+    assert (f"-require={name}@v0.2.0" in "\n".join(stages)) == wanted, (module, name)
+safe.program, safe.go_for = real
 safe.sh = real
 for path in ("", "/", "*", "usr"):
     try:
