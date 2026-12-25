@@ -5,7 +5,7 @@ about: A throwaway project that proves Core can create one
 stack: app
 image: ghcr.io/mateuseap/trial-notes
 private: false
-running: true
+running: false
 size: small
 database: true
 landing: false
