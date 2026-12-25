@@ -10,10 +10,10 @@ Updated: 2026-12-25
 | CP-5 Maintenance | live: `ops`, the agent, 9 routines on a schedule, `packages` when asked |
 | CP-6 Domains | live. An address was added, moved and removed for real |
 | CP-7 New project | live. Three templates on Halora. A project was created, turned off and removed for real |
-| CP-8 Grafana | live: 7 pages of the homelab and 23 of apps. A second look at the pages in the light theme and on a phone is open |
-| CP-9 Sotto | design decided, code started, nothing published |
-| CP-10 Documentation | Core, homelab, the streaming server and the landing are up to date. Sotto's comes with its new version |
-| Vulnerabilities | live: read every night, sorted by who can act. Our own apps are repaired from Core. About 34 images of other projects have a repaired one, and wait for the click that puts them to work |
+| CP-8 Grafana | live: 7 pages of the homelab and 23 of apps. Each one fits about one screen, looked at in both themes and on a phone |
+| CP-9 Sotto | live: rewritten, keeps the words and the sound of a meeting, with its database in the nightly backup. Google sign-in comes later; until then the shared password opens one library for everybody |
+| CP-10 Documentation | Core, homelab, Sotto, the streaming server, the landing and the portfolio are up to date |
+| Vulnerabilities | live: read every night, sorted by who can act. Our own apps are repaired from Core, and the repaired images of other projects are in |
 
 ## Done on the server
 
@@ -21,12 +21,11 @@ Updated: 2026-12-25
 - Jellyfin pauses a conversion 3 minutes ahead of the viewer and keeps only the last 12 minutes.
 - Every routine ran for real, and the backups were restored and read.
 
+- 2026-12-25: the copy of the disk by the hosting company froze the server for seven hours. Its cause and its repair are in the [runbook](../../RUNBOOK.md).
+- 2026-12-25: metrics-server repaired with a newer Go spoiled the description of the Kubernetes API. Programs in Go are now built again with the line of Go of their own project.
+
 ## Next
 
-1. The repaired images of other projects go in, by the click of the owner. Tried before on a cluster that was thrown away: ArgoCD, CoreDNS, Traefik and the others of k3s started with them, and one made to fail went back by itself.
-2. What has no repair yet: the site of Halora, Capô Aberto, the landing of Origin Labs, Bem-casado, and the images of the antivirus of the streaming server.
-3. A new reading of everything, with the final numbers.
-4. Sotto.
-5. The second look at Grafana, when all the rest is closed.
-
-After that, rules that protect `main` and `develop` of this repository.
+1. Halora, Capô Aberto and Origin Labs live in another organization. Their repairs are ready and wait for a key from the owner.
+2. Google sign-in in Sotto, and with it a library for each person.
+3. Rules that protect `main` and `develop` of this repository, and a watch from outside that tells when the whole server is off.
