@@ -36,4 +36,3 @@ configMapGenerator:
       - Apps/app-testemunha.json
       - Apps/app-monitoring.json
       - Apps/app-argocd.json
-      - Apps/app-trial-notes.json
