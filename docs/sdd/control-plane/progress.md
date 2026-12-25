@@ -23,6 +23,7 @@ Updated: 2026-12-25
 
 - 2026-12-25: the copy of the disk by the hosting company froze the server for seven hours. Its cause and its repair are in the [runbook](../../RUNBOOK.md).
 - 2026-12-25: metrics-server repaired with a newer Go spoiled the description of the Kubernetes API. Programs in Go are now built again with the line of Go of their own project.
+- 2026-12-25: an update that was asked for is no longer offered again, a phone changes pages at once, and the daily look for new versions no longer stops when there is nothing to repair.
 
 ## Next
 
