@@ -1,7 +1,7 @@
 {
  "id": "c993f7829c",
  "kind": "domain-remove",
- "state": "working",
+ "state": "failed",
  "steps": [
   {
    "id": "check",
@@ -27,7 +27,7 @@
  "pulls": [
   "https://github.com/mateuseap/homelab/pull/544"
  ],
- "summary": null,
+ "summary": "Stopped by an error: gh pr create: a pull request for branch \"develop\" into branch \"main\" already exists:\nhttps://github.com/mateuseap/homelab/pull/545\n",
  "issue": 542,
  "log": "https://github.com/mateuseap/homelab/actions/runs/51702114995"
 }
