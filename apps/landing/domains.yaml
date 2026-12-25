@@ -20,7 +20,7 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    - host: test.lab.mateuseap.com
+    - host: trial.lab.mateuseap.com
       http:
         paths:
           - path: /
@@ -32,5 +32,5 @@ spec:
                   number: 80
   tls:
     - hosts:
-        - test.lab.mateuseap.com
-      secretName: test-tls
+        - trial.lab.mateuseap.com
+      secretName: trial-tls
