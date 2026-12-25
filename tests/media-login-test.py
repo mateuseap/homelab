@@ -131,6 +131,8 @@ for app in ("radarr", "sonarr", "prowlarr", "seerr", "bazarr"):  # the login pag
     status, _, page = ask(app, path="/login?returnUrl=/", cookie=None)
     assert status == 200 and b'href="/google"' in page and (b"<p>app</p>" in page or app == "bazarr"), app
     assert b"password" not in page and b"react()" not in page, app
+    assert page.count(b'<div class="stage" aria-hidden="true">') == (app != "seerr"), app  # Seerr has its own slideshow
+    assert b"prefers-reduced-motion" in page or app == "seerr", app
 assert b'<link rel="stylesheet" href="./a.css">' in page
 # Bazarr's page: a live session gets it as is, anything else goes through Google and a new session
 assert ask("bazarr", path="/movies/1", cookie="sso=good; bazarr=ok")[::2] == (200, BAZARR)
@@ -138,9 +140,9 @@ for cookie in (None, "sso=good", "sso=good; bazarr=old"):
     status, headers, page = ask("bazarr", path="/movies/1", cookie=cookie)
     assert (status, headers["Location"], page) == (302, "/google", b""), cookie
 for path in ("/web/", "/web/index.html"):  # Jellyfin's page, open, with its CSS already inside
-    assert ask("jellyfin", path=path, cookie=None)[::2] == (200, b"<head><style>.a{}</style></head><body>jf</body>")
+    assert ask("jellyfin", path=path, cookie=None)[::2] == (200, b"<head><style>.a{}" + login.AURORA.encode() + b"</style></head><body>jf</body>")
 CSS = b""
-assert ask("jellyfin", path="/web/", cookie=None)[::2] == (200, b"<head></head><body>jf</body>")
+assert ask("jellyfin", path="/web/", cookie=None)[::2] == (200, b"<head><style>" + login.AURORA.encode() + b"</style></head><body>jf</body>")
 assert ask("radarr", path="/web/", cookie=None)[0] == 404
 assert ask("jellyfin", path="/login")[0] == 404 and ask("radarr", path="/other")[0] == 404
 PAGE = b"<html><body>a page without the form</body>"

@@ -8,29 +8,3 @@ spec:
   headers:
     customResponseHeaders:
       X-Robots-Tag: noindex, nofollow
----
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: test
-  namespace: landing
-  annotations:
-    cert-manager.io/cluster-issuer: letsencrypt-prod
-    traefik.ingress.kubernetes.io/router.middlewares: landing-no-index@kubernetescrd
-spec:
-  ingressClassName: traefik
-  rules:
-    - host: trial.lab.mateuseap.com
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: landing
-                port:
-                  number: 80
-  tls:
-    - hosts:
-        - trial.lab.mateuseap.com
-      secretName: trial-tls

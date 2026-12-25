@@ -164,6 +164,59 @@ BUTTON = """<style>
 <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
 </svg>Sign in with Google</a>"""
 
+# What moves behind the app's own card: CSS only, in the colour of the app, about what the app does.
+STAGE = """<style>
+body { margin: 0; }
+.stage { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.center, .card { position: relative; z-index: 1; }
+.stage i, .stage i::before { position: absolute; content: ""; }
+.center { min-height: 100vh; min-height: 100dvh; align-items: center; }
+.center .content { margin: 0 16px; }
+.center .panel, .card { margin-top: 0; box-shadow: 0 1px 2px rgba(0, 0, 0, .12), 0 24px 60px -20px rgba(0, 0, 0, .4); animation: stage-in .7s cubic-bezier(.22, 1, .36, 1) backwards; }
+@keyframes stage-in { from { opacity: 0; transform: translateY(14px) scale(.985); } }
+%s
+@media (prefers-reduced-motion: reduce) { .stage *, .stage *::before, .panel, .card { animation: none !important; } }
+</style><div class="stage" aria-hidden="true">%s</div>"""
+# A sweep over the rings, and what it finds lights up as it passes.
+RADAR = STAGE % ("""
+.stage { background: radial-gradient(circle, rgba(255, 194, 48, .16), transparent 62vmin), repeating-radial-gradient(circle, transparent 0 109px, rgba(214, 150, 10, .3) 109.5px 110px);
+  -webkit-mask: radial-gradient(circle, #000 20%, transparent 74%); mask: radial-gradient(circle, #000 20%, transparent 74%); }
+.stage i { left: calc(50% + var(--x)); top: calc(50% + var(--y)); width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: #f5b71c; box-shadow: 0 0 0 5px rgba(245, 183, 28, .25); opacity: .12; animation: blip 8s linear var(--at) infinite; }
+.stage i:first-child { left: 50%; top: 50%; width: 130vmax; height: 130vmax; margin: -65vmax; border-radius: 50%; background: conic-gradient(transparent 285deg, rgba(245, 183, 28, .42)); box-shadow: none; opacity: 1; animation: sweep 8s linear infinite; }
+@keyframes sweep { to { transform: rotate(1turn); } }
+@keyframes blip { 0% { opacity: .1; transform: scale(.6); } 2% { opacity: 1; transform: scale(1.25); } 40%, to { opacity: .1; transform: scale(.8); } }""",
+  '<i></i><i style="--x:290px;--y:-170px;--at:-6.67s"></i><i style="--x:-330px;--y:120px;--at:-2.44s"></i><i style="--x:210px;--y:260px;--at:-4.86s"></i><i style="--x:-240px;--y:-250px;--at:-.97s"></i><i style="--x:470px;--y:60px;--at:-5.84s"></i>')
+# A ping that goes out through the water, again and again.
+SONAR = STAGE % ("""
+.stage { background: radial-gradient(circle at 50% 50%, rgba(53, 197, 244, .22), transparent 60vmin); }
+.stage i { left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax; border-radius: 50%; background: radial-gradient(closest-side, transparent 88%, rgba(38, 169, 219, .5) 99.6%, transparent); animation: ping 9s linear calc(var(--n) * -1.8s) infinite; }
+@keyframes ping { from { transform: scale(.08); opacity: 1; } 70% { opacity: .35; } to { transform: scale(1); opacity: 0; } }""",
+  "".join(f'<i style="--n:{n}"></i>' for n in range(5)))
+# A light that prowls over what there is to find.
+PROWL = STAGE % ("""
+.stage { background: radial-gradient(rgba(230, 102, 0, .2) 1.2px, transparent 1.6px) 50% 50% / 24px 24px; }
+.stage i { left: 50%; top: 50%; width: 560px; height: 560px; margin: -280px; overflow: hidden; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 138, 48, .26), transparent);
+  -webkit-mask: radial-gradient(closest-side, #000 30%, transparent); mask: radial-gradient(closest-side, #000 30%, transparent); animation: prowl 18s ease-in-out infinite; }
+.stage i::before { left: 50%; top: 50%; width: 300vmax; height: 300vmax; margin: -150vmax; background: radial-gradient(rgba(230, 102, 0, .95) 2px, transparent 2.6px) 50% 50% / 24px 24px; animation: stay 18s ease-in-out infinite; }
+@keyframes prowl { 0%, to { transform: translate(-34vw, -18vh); } 20% { transform: translate(-8vw, 26vh); } 42% { transform: translate(30vw, 12vh); } 60% { transform: translate(22vw, -30vh); } 80% { transform: translate(-14vw, -26vh); } }
+@keyframes stay { 0%, to { transform: translate(34vw, 18vh); } 20% { transform: translate(8vw, -26vh); } 42% { transform: translate(-30vw, -12vh); } 60% { transform: translate(-22vw, 30vh); } 80% { transform: translate(14vw, 26vh); } }""", "<i></i>")
+# Lines that are said, word by word, and make room for the next.
+SUBTITLES = STAGE % ("""
+.stage i { left: var(--x); top: var(--y); width: var(--w); height: 11px; background: linear-gradient(90deg, rgba(190, 75, 219, .42), rgba(132, 94, 247, .42));
+  -webkit-mask: var(--words); mask: var(--words); --words: repeating-linear-gradient(90deg, #000 0 44px, transparent 0 53px, #000 0 77px, transparent 0 86px, #000 0 150px, transparent 0 159px, #000 0 189px, transparent 0 198px);
+  animation: say 9s cubic-bezier(.4, 0, .3, 1) var(--at) infinite both; }
+@keyframes say { 0% { clip-path: inset(0 100% 0 0); opacity: 1; } 26%, 74% { clip-path: inset(0); opacity: 1; transform: none; } 86%, to { clip-path: inset(0); opacity: 0; transform: translateY(-14px); } }
+@media (max-width: 700px) { .stage i:nth-child(n + 5):nth-child(-n + 8) { display: none; } }""",
+  "".join(f'<i style="--x:{x}%;--y:{y}%;--w:{w}px;--at:{at}s"></i>' for x, y, w, at in ((6, 14, 330, -8), (6, 18, 210, -7.2), (66, 11, 260, -4.4), (66, 15, 350, -3.6), (3, 58, 240, -2.6), (3, 62, 300, -1.8), (74, 52, 300, -6.6), (74, 56, 190, -5.8), (24, 86, 380, -5.2), (24, 90, 250, -4.4), (58, 82, 250, -1), (58, 86, 330, -.2))))
+AURORA = """#loginPage { isolation: isolate; }
+#loginPage::before, #loginPage::after { content: ""; position: fixed; z-index: -1; width: 130vmax; height: 130vmax; border-radius: 50%; pointer-events: none; }
+#loginPage::before { left: -55vmax; top: -70vmax; background: radial-gradient(closest-side, rgba(170, 92, 195, .5), transparent); animation: aurora-a 19s ease-in-out infinite alternate; }
+#loginPage::after { right: -60vmax; bottom: -80vmax; background: radial-gradient(closest-side, rgba(0, 164, 220, .42), transparent); animation: aurora-b 23s ease-in-out infinite alternate; }
+@keyframes aurora-a { to { transform: translate(38vmax, 26vmax) scale(1.15); } }
+@keyframes aurora-b { to { transform: translate(-42vmax, -22vmax) scale(.9); } }
+@media (prefers-reduced-motion: reduce) { #loginPage::before, #loginPage::after { animation: none; } }"""
+BEHIND = {"radarr": RADAR, "sonarr": SONAR, "prowlarr": PROWL, "bazarr": SUBTITLES}
+
 # Seerr's own page, without its scripts: React would draw the password form before the button. The language
 # menu needs them too, so it goes. What is left is the slideshow behind the card, rebuilt here.
 SEERR_CARD = """<div class="px-10 py-8">
@@ -236,6 +289,7 @@ def login_page(app, port):
     else:
         page, changes = re.subn(FORM_TAG, lambda _: BUTTON, html, count=1, flags=re.S)
         page = re.sub(FORM_TAG, "", page, flags=re.S)  # Sonarr also has hidden password reset forms
+    page = page.replace("</body>", BEHIND.get(app, "") + "</body>")
     # An update that changes the page must not bring the password form back.
     return page.encode() if status == 200 and changes == 1 and 'type="password"' not in page else None
 
@@ -243,7 +297,7 @@ def jellyfin_index():
     """Jellyfin loads its custom CSS after drawing the page, so the password form flashes. Send both together."""
     status, _, page = call(f"{APPS}:18096", "GET", "/web/index.html")
     css_status, _, css = call(f"{APPS}:18096", "GET", "/Branding/Css")
-    return status, page.replace(b"</head>", b"<style>" + css + b"</style></head>", 1) if css_status == 200 else page
+    return status, page.replace(b"</head>", b"<style>" + (css if css_status == 200 else b"") + AURORA.encode() + b"</style></head>", 1)
 
 PORTS = {"radarr": 17878, "sonarr": 18989, "prowlarr": 19696, "seerr": 15055, "bazarr": 16767}
 
