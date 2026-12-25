@@ -13,7 +13,7 @@ Updated: 2026-12-25
 | CP-8 Grafana | live: 7 pages of the homelab and 23 of apps. A second look at the pages in the light theme and on a phone is open |
 | CP-9 Sotto | design decided, code started, nothing published |
 | CP-10 Documentation | Core, homelab, the streaming server and the landing are up to date. Sotto's comes with its new version |
-| Vulnerabilities | live: read once a week, sorted by who can act, repaired from Core. The repair of our own apps waits for the key `REBUILD_TOKEN` and for one pull request in each repository |
+| Vulnerabilities | live: read every night, sorted by who can act. Our own apps are repaired from Core. About 34 images of other projects have a repaired one, and wait for the click that puts them to work |
 
 ## Done on the server
 
@@ -23,4 +23,10 @@ Updated: 2026-12-25
 
 ## Next
 
-Sotto, then the second look at Grafana, then rules that protect `main` and `develop` of this repository.
+1. The repaired images of other projects go in, by the click of the owner. Tried before on a cluster that was thrown away: ArgoCD, CoreDNS, Traefik and the others of k3s started with them, and one made to fail went back by itself.
+2. What has no repair yet: the site of Halora, Capô Aberto, the landing of Origin Labs, Bem-casado, and the images of the antivirus of the streaming server.
+3. A new reading of everything, with the final numbers.
+4. Sotto.
+5. The second look at Grafana, when all the rest is closed.
+
+After that, rules that protect `main` and `develop` of this repository.

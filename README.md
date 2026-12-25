@@ -34,7 +34,7 @@ Hand-configured servers rot: undocumented tweaks pile up, migrations become arch
 | From Core | What happens |
 |-----------|--------------|
 | 🧹 **Clean and protect** | 9 routines with a schedule, a switch and a preview: old images, logs, leftovers, backups, a restore that proves them, and a look at the whole server. The exact things to be removed are shown first |
-| 🛡 **Fix vulnerabilities** | Every running image is read once a week. What has a fix is repaired with one click: our apps renew their packages, pass their tests and are built again, the others move to the version with the fix, and all of them are [read again](docs/operations/operations.md#known-vulnerabilities) |
+| 🛡 **Fix vulnerabilities** | Every running image is read every night. The ones of other projects are [repaired here](docs/operations/updates.md#repaired-images), with the same version and without waiting for anybody, and go in with one click. Our apps renew their packages, pass their tests and are built again. All of them are [read again](docs/operations/operations.md#known-vulnerabilities) |
 | ⬆️ **Update** | 22 components, each with what runs, what exists and whether my settings fit it. An update is tested, released, watched for 12 minutes, and undone if something breaks ([updates](docs/operations/updates.md)) |
 | 🌐 **Addresses** | Add, move or close one: DNS, certificate, who may enter, and whether search engines may list it |
 | ✨ **New project** | From a name to an address that opens, with repository, image, database, certificate, metrics and backups |
@@ -123,7 +123,7 @@ The platform layer is ten more ArgoCD Applications, and the routes of the stream
 | 🔐 **cert-manager** | Automatic Let's Encrypt TLS for every cluster host |
 | 🔑 **Google sign-in** | oauth2-proxy in front of my personal tools: ArgoCD, Grafana, 9Router, Core and the streaming server open with a Google account and no password ([ADR-008](docs/adr/008-google-sign-in.md)). I choose in Core which apps each person may open ([ADR-009](docs/adr/009-access-per-person.md)) |
 | 🎛 **Operations** | `ops` keeps the schedule and the history, and `homelab-agent`, a service of the system, does the work from a closed list ([operations](docs/operations/operations.md)) |
-| ⬆️ **Updates** | Every third-party app is pinned to an exact version. New ones arrive as one-line pull requests, tested against my settings, and undo themselves if they break something ([ADR-010](docs/adr/010-updates-by-pull-request.md)) |
+| ⬆️ **Updates** | Every third-party app is pinned to an exact version. New ones arrive as one-line pull requests, tested against my settings, only when they are not less safe than what runs, and undo themselves if they break something ([ADR-010](docs/adr/010-updates-by-pull-request.md)) |
 | 🗝 **sealed-secrets** | Encrypted secrets, safe in public git |
 | 💾 **Nightly backups** | `pg_dump` at 03:00 UTC to Cloudflare R2 for the chesskernel, capoaberto and capoaberto_staging databases, 14-day rotation. A copy of the cluster and of the small volumes goes along every day, and once a week the newest backups are restored into a temporary database and counted |
 
