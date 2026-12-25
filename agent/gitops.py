@@ -19,7 +19,7 @@ from pathlib import Path
 
 import facts
 import r2
-from agent import HOME, Failed, choice, kubectl, learn, sh, switch, task, text
+from agent import HOME, Failed, choice, follow_main, kubectl, learn, sh, switch, task, text
 from tasks import many, size, unready
 
 ROOT = HOME.parent
@@ -108,6 +108,10 @@ def show(job, kind, values, **more):
     if not job.preview:
         raise Failed("Show it first. The request that comes with it is what is carried out.")
     job.say("Working it out on a copy of the repository")
+    try:
+        follow_main()  # what was released a minute ago counts
+    except Exception as e:
+        print("follow_main:", e, file=sys.stderr, flush=True)
     try:
         tree, said = planner.plan(ROOT, {"kind": kind, **values})
     except No as e:
