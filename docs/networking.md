@@ -57,7 +57,7 @@ flowchart LR
 | `livekit.lab.mateuseap.com` | LiveKit signaling | `wss` signaling only; media bypasses Traefik (see below) |
 | `core.lab.mateuseap.com` | Core, the private portal to the homelab | `core-tls`; behind Google sign-in, only its login page is open |
 | `mixtape.lab.mateuseap.com` | Mixtape service | `mixtape-tls` |
-| `sotto.lab.mateuseap.com` | Sotto client and API | `sotto-tls`; app-level bcrypt login; bilingual English/Portuguese transcription and AI summaries through 9Router |
+| `sotto.lab.mateuseap.com` | Sotto client and API | `sotto-tls`; app-level bcrypt login; meetings written down while they happen, over a WebSocket |
 | `tcc.lab.mateuseap.com` | TCC site (thesis PDF, slides, notebooks) | `tcc-tls`; app-level bcrypt login, same model as Sotto; `noindex` headers |
 | `capoaberto.com.br`, `www.capoaberto.com.br`, `capoaberto.lab.mateuseap.com` | Capo Aberto web and API | Own A records for the `.com.br` hosts; `/api` stripped by a Traefik Middleware |
 | `staging.capoaberto.com.br` | Capo Aberto staging | Separate Ingress per host; `noindex` header Middleware |

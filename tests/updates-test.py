@@ -65,6 +65,9 @@ v = lambda has, fixed, **more: {"id": fixed, "level": "high", "name": "x", "has"
 assert safe.upto([v("1.2.0", "1.2.5, 2.0.1"), v("1.2.0", "1.3.1")]) == "1.3.1" and safe.upto([v("1.2.0", "2.0.1")]) == "2.0.1" and safe.upto([v("1.2.0", "")]) is None and safe.upto([v("1.2.0", "1.84.0-dev.0, 1.83.2")]) == "1.83.2"
 assert safe.upto([v("1.82.0", "1.83.1"), v("1.82.0", "1.82.2, 1.83.2, 1.85.0-dev.0.1")]) == "1.83.2"
 assert safe.count([v("1", "2"), v("1", "2", path="other"), v("1", "3", level="critical")]) == [1, 1]
+real, safe.sh = safe.sh, lambda *args, **more: "go1.27.5\n"
+assert [safe.go_for(*a) for a in (("1.26", None), ("1.27", "glibc"), ("1.25", None), ("", None))] == ["golang:1.26-alpine", "golang:1.27-bookworm", "golang:alpine", "golang:alpine"], "a program keeps the Go of its project while that one is repaired"
+safe.sh = real
 for path in ("", "/", "*", "usr"):
     try:
         safe.rm(path)

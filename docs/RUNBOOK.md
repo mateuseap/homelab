@@ -63,6 +63,8 @@ a warning is logged. Losing one night's backup is preferred over exceeding the
 free tier. Dumps are tiny today (kilobytes), so this only matters if the
 database grows by orders of magnitude.
 
+Sotto and the projects created from Core are saved by the agent instead, at 00:30: one file a day in the folder of each one, for 14 days ([Sotto guide](operations/sotto-guide.md) has how to restore its own).
+
 ## Bem-casado backup
 
 Bem-casado is not part of the nightly CronJob. Its photos are encrypted in the
@@ -206,6 +208,8 @@ Before upgrade or recovery, back up Deployment, Ingress, and `/data/db/data.sqli
 | Node pressure | Grafana, the VPS section of the Homelab Overview dashboard; CPU throttling shows here first |
 | ArgoCD UI slow | It shares 2 vCPUs with everything, normal during syncs |
 | Every site refuses 443, `kubectl` times out, `k3s` still "active" | `systemctl status systemd-journald`. An unattended upgrade that re-executes systemd can leave journald stopped, which blocks k3s on its log stream. Run `systemctl reset-failed`, start `systemd-journald.socket systemd-journald-dev-log.socket systemd-journald`, then `systemctl restart k3s` and check `systemctl --failed` |
+| Everything stops at once, SSH included, and the last line of `journalctl -b -1` is `guest-fsfreeze called` | Hostinger was copying the disk (every week, and in a snapshot) and the server never started to write again. Restart it in the Hostinger panel. `scripts/qemu/media-disk` of the media-stack repository keeps this from happening, and `/var/log/qga-fsfreeze-hook.log` shows each copy. It took everything down for 7 hours on 2026-12-25 |
+| Every app is `Unknown` in ArgoCD, and the sites work | A part of the cluster describes its API wrong: `journalctl -u k3s \| grep 'Error in OpenAPI handler'`. On 2026-12-25 it was metrics-server, repaired with a newer Go than the one of its project |
 
 ## pixelhub voice (LiveKit)
 
