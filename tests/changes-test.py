@@ -1,7 +1,6 @@
 """python3 tests/changes-test.py: what a request from Core changes, on a copy of this repository. Needs helm."""
 import json
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -12,17 +11,11 @@ sys.path.insert(0, str(ROOT / "changes"))
 from plan import plan  # noqa: E402
 from tree import No, load, split  # noqa: E402
 
+from still import copy  # noqa: E402  the folder of this file is on the path
+
 box_of_all = tempfile.TemporaryDirectory()  # everything below lives here, and leaves with it
 tempfile.tempdir = box_of_all.name
 SEALED = "Ag" + "A" * 200
-
-def copy():
-    at = Path(tempfile.mkdtemp())
-    for name in subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines():
-        if (ROOT / name).is_file() and not name.endswith((".png", ".jpg", ".webp")):
-            (at / name).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(ROOT / name, at / name)
-    return at
 
 def do(root, kind, **values):
     tree, said = plan(root, {"kind": kind, **values})
@@ -56,6 +49,8 @@ def clean(root):
             if d.get("kind") == "Ingress":
                 for r in d["spec"]["rules"]:
                     assert seen.setdefault(r["host"], p.parent.name) == p.parent.name, r["host"]
+
+clean(ROOT)
 
 # Addresses of the apps that already existed.
 root = copy()
@@ -102,6 +97,7 @@ for w in ways([d for d in made if d["kind"] == "Ingress"]):
     assert ("sso-google" in w) != ("notes-nobody" in w), w  # only the sign-in may say who is asking
 assert isinstance(made, list), made
 kinds = [d["kind"] for d in made]
+assert {p["backend"]["service"]["name"] for d in made if d["kind"] == "Ingress" for r in d["spec"]["rules"] for p in r["http"]["paths"]} <= {d["metadata"]["name"] for d in made if d["kind"] == "Service"}
 assert kinds.count("Deployment") == 1 and "StatefulSet" in kinds and "SealedSecret" in kinds and "ServiceMonitor" in kinds
 assert "notes.lab.mateuseap.com" in (root / "README.md").read_text() and '"name": "notes"' in (root / "apps/landing/projects.yaml").read_text()
 refuses(root, "already an app", "app-create", **new)

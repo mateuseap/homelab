@@ -1,0 +1,16 @@
+# The way back from Google of the addresses in hosts.json. Written by changes/domains.py.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: more-hosts
+spec:
+  entryPoints:
+    - websecure
+  tls: {}
+  routes:
+    - kind: Rule
+      match: (Host(`nothing.invalid`)) && PathPrefix(`/oauth2/`)
+      priority: 1000
+      services:
+        - name: oauth2-proxy
+          port: 4180
