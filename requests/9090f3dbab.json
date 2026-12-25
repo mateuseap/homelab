@@ -1,0 +1,16 @@
+{
+ "id": "9090f3dbab",
+ "kind": "domain-add",
+ "state": "working",
+ "steps": [
+  {
+   "id": "check",
+   "name": "Checking the request",
+   "at": 1798158836
+  }
+ ],
+ "pulls": [],
+ "summary": null,
+ "issue": 527,
+ "log": "https://github.com/mateuseap/homelab/actions/runs/51694764944"
+}
