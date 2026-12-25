@@ -201,7 +201,11 @@ import tarfile  # noqa: E402
 import tempfile  # noqa: E402
 
 with tempfile.TemporaryDirectory() as folder:
-    tasks.K3S, tasks.COPIES = Path(folder, "k3s"), Path(folder, "copies")
+    tasks.K3S, tasks.COPIES, tasks.STATE = Path(folder, "k3s"), Path(folder, "copies"), Path(folder, "media")
+    for place in ("radarr/logs", "jellyfin/cache/transcodes"):
+        (tasks.STATE / "config" / place).mkdir(parents=True)
+    (tasks.STATE / "config/radarr/config.xml").write_text("<Config/>")
+    (tasks.STATE / "config/radarr/logs/radarr.txt").write_text("many lines")
     for place in ("server/db", "storage/pvc-1_sso_access"):
         (tasks.K3S / place).mkdir(parents=True)
     (tasks.K3S / "server/token").write_text("key")
@@ -212,10 +216,11 @@ with tempfile.TemporaryDirectory() as folder:
     [(tasks.COPIES / f"2020-01-0{n}-000000.tar.gz").write_text("") for n in (1, 2, 3)]
     said = agent.TASKS["cluster"]["run"](agent.Job({"id": 1, "params": {"keep": 2}, "preview": False}, lambda s: {}))
     kept = sorted(tasks.COPIES.iterdir())
-    assert len(kept) == 2 and kept[0].name.startswith("2020-01-03") and kept[1].stat().st_mode & 0o777 == 0o600 and said["summary"].startswith("2 parts"), (kept, said)
+    assert len(kept) == 2 and kept[0].name.startswith("2020-01-03") and kept[1].stat().st_mode & 0o777 == 0o600 and said["summary"].startswith("3 parts"), (kept, said)
     with tarfile.open(kept[1]) as tar:
         tar.extractall(folder, filter="data")
     assert sqlite3.connect(Path(folder, "cluster/state.db")).execute("select count(*) from kine").fetchone() == (2,) and Path(folder, "sso_access/access.json").exists() and Path(folder, "cluster/token").exists()
+    assert Path(folder, "streaming/radarr/config.xml").exists() and not Path(folder, "streaming/radarr/logs").exists() and not Path(folder, "streaming/jellyfin/cache").exists()
 
 # The library: only the chosen title goes, and never while somebody watches it.
 import library  # noqa: E402
