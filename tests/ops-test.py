@@ -341,7 +341,7 @@ with tempfile.TemporaryDirectory() as folder:
     tasks.scan = lambda job, only: [img("ghcr.io/mateuseap/mixtape:latest", 8, 0), img("nginxinc/nginx-unprivileged:1.31.7-alpine", 0, 0)]
     got = perform("request", {"id": request["id"]}, preview=False)
     assert got["state"] == "done" and got["summary"] == "117 known vulnerabilities before, 8 now" and restarted == ["app"] and gitops.PRESSED.exists(), got
-    assert got["result"]["items"][0] == {"name": "mixtape", "detail": "10 critical and 97 high before, 8 high now", "state": "ok"} and "takes out" in got["result"]["about"].lower()
+    assert got["result"]["items"][0] == {"name": "mixtape", "detail": "10 critical and 97 high before, 8 high now", "state": "ok"} and "takes out" in got["result"]["about"].lower() and got["result"]["repairs"] and got["result"]["releases"]
     left = {i["image"]: i["way"]["how"] for i in told["vulnerabilities"]["images"]}
     assert left["ghcr.io/mateuseap/mixtape:latest"] == "code" and left["postgres:16-alpine"] == "wait" and len(left) == 3
     assert perform("fix", {"what": "mixtape"})["state"] == "failed"
