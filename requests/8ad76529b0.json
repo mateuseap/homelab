@@ -1,7 +1,7 @@
 {
  "id": "8ad76529b0",
  "kind": "app-remove",
- "state": "working",
+ "state": "refused",
  "steps": [
   {
    "id": "check",
@@ -15,7 +15,7 @@
   }
  ],
  "pulls": [],
- "summary": null,
+ "summary": "The tests refused it: charts failed:\ntrial-notes is missing from the namespaces in platform/monitoring/values.yaml",
  "issue": 561,
  "log": "https://github.com/mateuseap/homelab/actions/runs/51705498840"
 }
