@@ -141,24 +141,28 @@ def lane_of(name):
             busy[name] = False
 
 def version():
-    return sh("git", "-C", str(HOME), "log", "-1", "--format=%h", "--", ".").strip()
+    return sh("git", "-C", str(HOME), "log", "-1", "--format=%h", "--", ".", "../changes", "../platform/ops").strip()
 
+following = threading.Lock()
 def follow_main():
-    """Takes the new version of itself, when idle. The service starts again and introduces itself."""
-    if any(busy.values()) or os.environ.get("STAY"):
+    """Takes the newest main. New code of its own waits for an idle moment, and then the service starts again and introduces itself."""
+    if str(HOME) != "/opt/homelab/agent":  # never on the copy that somebody is writing in
         return
-    git = ("git", "-C", str(HOME))
-    sh(*git, "fetch", "-q", "--depth=50", "origin", "main")
-    if not sh(*git, "diff", "--name-only", "HEAD", "FETCH_HEAD").strip():
-        return
-    mine = sh(*git, "diff", "--name-only", "HEAD", "FETCH_HEAD", "--", ".").strip()
-    before = sh(*git, "rev-parse", "HEAD").strip()
-    sh(*git, "reset", "-q", "--hard", "FETCH_HEAD")
-    if mine:
-        if subprocess.run([sys.executable, "-B", str(HOME / "agent.py"), "tasks"], capture_output=True).returncode:
-            sh(*git, "reset", "-q", "--hard", before)
-            return print("the new version does not start, staying on this one", file=sys.stderr, flush=True)
-        os._exit(0)
+    git, code = ("git", "-C", str(HOME)), (".", "../changes", "../platform/ops")
+    with following:
+        sh(*git, "fetch", "-q", "--depth=50", "origin", "main")
+        if not sh(*git, "diff", "--name-only", "HEAD", "FETCH_HEAD").strip():
+            return
+        mine = sh(*git, "diff", "--name-only", "HEAD", "FETCH_HEAD", "--", *code).strip()
+        if mine and any(busy.values()):
+            return
+        before = sh(*git, "rev-parse", "HEAD").strip()
+        sh(*git, "reset", "-q", "--hard", "FETCH_HEAD")
+        if mine:
+            if subprocess.run([sys.executable, "-B", str(HOME / "agent.py"), "tasks"], capture_output=True).returncode:
+                sh(*git, "reset", "-q", "--hard", before)
+                return print("the new version does not start, staying on this one", file=sys.stderr, flush=True)
+            os._exit(0)
 
 def every(seconds, what, *args):
     while True:

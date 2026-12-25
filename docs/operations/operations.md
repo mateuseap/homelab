@@ -16,7 +16,7 @@ flowchart LR
 | Part | Code | Lives in |
 |------|------|----------|
 | `ops` | `platform/ops/ops.py` | Namespace `ops`, one pod, SQLite in a small volume |
-| `homelab-agent` | `agent/` | A systemd service. Its code is `main`, in `/opt/homelab`, and it takes a new version when idle |
+| `homelab-agent` | `agent/` | A systemd service. Its code is `main`, in `/opt/homelab`, and it takes a new version when idle. A preview reads the newest `main` first |
 | Requests | `changes/`, `.github/workflows/changes.yml` | GitHub Actions |
 
 ## Work and changes
