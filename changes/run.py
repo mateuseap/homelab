@@ -105,7 +105,7 @@ def watch(up, others, clock=time.monotonic, sleep=time.sleep, new=closed, old=re
         else:
             well = well if well is not None else clock()
             # Without a new address to wait for, ArgoCD has to have had the time to apply it.
-            if clock() - well >= 120 and (up or clock() - start >= 6 * 60):
+            if clock() - well >= 120 and (up or clock() - start >= 4 * 60):
                 return {}, None
         sleep(release.EVERY)
     return missing, None
