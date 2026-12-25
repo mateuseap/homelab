@@ -308,6 +308,11 @@ facts.probe = lambda host: {"secure": True, "status": 401, "why": None}
 got = perform("request", {"id": request["id"]}, preview=False)
 assert got["state"] == "done" and got["result"]["title"].startswith("open bichos") and "Only who you let in" in got["result"]["about"] and told == [("bichos",)] and got["result"]["items"][0]["state"] == "ok", got
 assert perform("request", {"id": "0123456789"}, preview=False)["state"] == "failed"
+store.hello("abe", agent.known())
+wish = store.start("request", {"id": "0123456789"})
+store.report(wish["id"], {"result": {"title": "update radarr", "versions": {"radarr": "5.1.2"}}})
+assert [(r["name"], r["versions"]) for r in store.active()] == [("Update radarr", {"radarr": "5.1.2"})] and store.run(run["id"])["versions"] == {}, "the page knows what was asked"
+store.cancel(wish["id"])
 everything = {"app": "zoo", "name": "zoo", "title": "Zoo", "host": "a.example.com", "to": "b.example.com", "access": "public", "redirect": True}
 for kind in ("domain-add", "domain-rename", "domain-settings", "domain-remove", "app-create", "app-settings", "app-remove", "update", "update-policy", "look"):
     assert gitops.meaning({"kind": kind, **everything}, {"title": "look around", "host": "a.example.com", "up": ["a.example.com"]}).endswith(".")
@@ -362,7 +367,7 @@ with tempfile.TemporaryDirectory() as folder:
     tasks.scan = lambda job, only: [i for i in (img("ghcr.io/mateuseap/mixtape:latest", 8, 0), img("nginx:1.31.7", 0, 0), img("docker.io/grafana/grafana:13.4.1", 0, 0)) if only(i["image"])]
     got = perform("request", {"id": request["id"]}, preview=False)
     assert got["state"] == "done" and got["summary"] == "117 known vulnerabilities before, 8 now" and restarted == ["app"] and gitops.PRESSED.exists(), got
-    assert got["result"]["items"][0] == {"name": "mixtape", "detail": "10 critical and 97 high before, 8 high now", "state": "ok"} and "takes out" in got["result"]["about"].lower() and got["result"]["repairs"] and got["result"]["releases"], got["result"]
+    assert got["result"]["items"][0] == {"name": "mixtape", "detail": "10 critical and 97 high before, 8 high now", "state": "ok"} and "takes out" in got["result"]["about"].lower() and got["result"]["repairs"] and got["result"]["releases"] and got["result"]["versions"] == {"nginx": "1.31.7"}, got["result"]
     left = {i["image"]: i["way"]["how"] for i in told["vulnerabilities"]["images"]}
     assert left["ghcr.io/mateuseap/mixtape:latest"] == "code" and left["redis:7.4.12"] == "none" and left["docker.io/grafana/grafana:13.4.1"] == "patch" and len(left) == 6
     assert perform("fix", {"what": "mixtape"})["state"] == "failed"
