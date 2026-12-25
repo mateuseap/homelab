@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-25T20:30:44+00:00",
+ "checkedAt": "2026-12-25T20:46:13+00:00",
  "repo": "mateuseap/homelab",
  "items": [
   {
@@ -214,7 +214,7 @@
    "pinned": "96.9.5",
    "newest": "96.10.0",
    "notes": "https://github.com/prometheus-community/helm-charts/releases/tag/kube-prometheus-stack-96.10.0",
-   "state": "reading",
+   "state": "resting",
    "asks": [
     "docker.io/grafana/grafana:13.4.1-distroless",
     "docker.io/library/busybox:1.38.0",
@@ -233,7 +233,10 @@
      0,
      0
     ],
-    "then": null
+    "then": [
+     0,
+     0
+    ]
    }
   },
   {
