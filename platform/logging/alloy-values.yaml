@@ -19,8 +19,8 @@ alloy:
 
         rule {
           source_labels = ["__meta_kubernetes_namespace"]
-          regex         = "capoaberto.*|monitoring|logging|argocd"
-          action        = "keep"
+          regex         = "kube-system|cert-manager|kube-node-lease|kube-public"
+          action        = "drop"
         }
         rule {
           source_labels = ["__meta_kubernetes_namespace"]
@@ -54,11 +54,15 @@ alloy:
         stage.drop {
           expression = "(?i)fsnotify|too many open files|TLS handshake error|http: superfluous"
         }
-        stage.json {
-          expressions = { level = "level", event = "event" }
-        }
-        stage.labels {
-          values = { level = "", event = "" }
+        // Only where the events are a short, known list: a label per value multiplies the streams.
+        stage.match {
+          selector = "{namespace=~\"capoaberto.*\"}"
+          stage.json {
+            expressions = { level = "level", event = "event" }
+          }
+          stage.labels {
+            values = { level = "", event = "" }
+          }
         }
         forward_to = [loki.write.default.receiver]
       }
