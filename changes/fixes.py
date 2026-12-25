@@ -13,7 +13,7 @@ import urllib.request
 
 OWNER = "mateuseap"
 PARTS = re.compile(r"-(server|client|api|web|site)$")
-PRIVATE = {"core"}  # they have fix.yml too, and only the public ones can be looked at from here
+PRIVATE = {"core", "tcc"}  # they have fix.yml too, and only the public ones can be looked at from here
 # Images that arrive inside a chart, or with the cluster itself.
 INSIDE = {"grafana/loki": "loki", "grafana/alloy": "alloy", "grafana/grafana": "monitoring", "prometheus/": "monitoring", "prometheus-operator/": "monitoring", "kiwigrid/": "monitoring", "kube-state-metrics/": "monitoring",
           "jetstack/": "cert-manager", "sealed-secrets": "sealed-secrets", "rancher/": "k3s", "argoproj/": "argocd", "public.ecr.aws/docker/library/redis": "argocd", "decolua/9router": "9router"}
