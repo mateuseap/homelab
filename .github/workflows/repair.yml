@@ -80,13 +80,16 @@ jobs:
               git commit -qam "fix: update the packages with known vulnerabilities"
               git push -qf origin fix/known-vulnerabilities
               # Without develop it is a project made in Core: there the build of the image is what tests it, and it is published in the same go.
-              go "$([ "$base" = main ] && echo "$PUBLISH" || echo "$TESTS")" fix/known-vulnerabilities || { say "The tests do not pass with the new packages. They are in the branch fix/known-vulnerabilities."; exit 1; }
+              tests=$([ "$base" = main ] && echo "$PUBLISH" || echo "$TESTS")
+              [ -n "$tests" ] || say "This repository has no tests of its own. The build of its image is what checks the packages."
+              [ -z "$tests" ] || go "$tests" fix/known-vulnerabilities || { say "The tests do not pass with the new packages. They are in the branch fix/known-vulnerabilities."; exit 1; }
               names=$(cut -f2 /tmp/names | tr ' ' '\n' | sort -u | paste -sd, | sed 's/,/, /g')
               if [ "$base" = main ]; then
                 git push -q origin HEAD:main ":fix/known-vulnerabilities"
                 say "Packages: from $was known vulnerabilities to $is ($names). The image has them."
                 exit
               else
+                [ "$(gh api "repos/$GH_REPO/actions/permissions/workflow" --jq .can_approve_pull_request_reviews 2> /dev/null || echo true)" = true ] || { say "The tests passed, and GitHub Actions may not open pull requests in this repository. Turn it on in Settings, Actions, General, and ask again."; exit 1; }
                 one=$(gh pr create --base develop --head fix/known-vulnerabilities --assignee "$GITHUB_REPOSITORY_OWNER" --title "fix: update the packages with known vulnerabilities" \
                   --body $'#### Changes made\n\n'"- Update $names inside the accepted versions: from $was known vulnerabilities to $is. Asked for in Core, and the tests passed.")
                 gh pr merge "$one" --merge --delete-branch
