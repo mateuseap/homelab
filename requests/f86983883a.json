@@ -1,7 +1,7 @@
 {
  "id": "f86983883a",
  "kind": "app-remove",
- "state": "working",
+ "state": "done",
  "steps": [
   {
    "id": "check",
@@ -33,7 +33,7 @@
   "https://github.com/mateuseap/homelab/pull/565",
   "https://github.com/mateuseap/homelab/pull/566"
  ],
- "summary": null,
+ "summary": "Done: remove trial-notes",
  "issue": 564,
  "log": "https://github.com/mateuseap/homelab/actions/runs/51706104210",
  "released": "f5cdad4236fe4bc97a9a9d0cb93fa00361136a3c"
