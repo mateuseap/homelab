@@ -1,0 +1,16 @@
+{
+ "id": "1d538269a5",
+ "kind": "fix",
+ "state": "working",
+ "steps": [
+  {
+   "id": "check",
+   "name": "Checking the request",
+   "at": 1798168903
+  }
+ ],
+ "pulls": [],
+ "summary": null,
+ "issue": 575,
+ "log": "https://github.com/mateuseap/homelab/actions/runs/51716283276"
+}
