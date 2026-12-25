@@ -28,6 +28,12 @@ def draw(app):
         print(f"{s['chart']} {s['targetRevision']}: {res.stdout.count(chr(10) + 'kind:')} objects")
 
 
+# Traefik names a service <namespace>-<service>-<port>: a namespace with a hyphen has to be written in the values.
+values = (ROOT / "platform/monitoring/values.yaml").read_text()
+for folder in (ROOT / "apps").iterdir():
+    if "-" in folder.name and not (folder / "app.yaml").exists() and folder.name + "|" not in values:
+        raise SystemExit(f"{folder.name} is missing from the namespaces in platform/monitoring/values.yaml")
+
 files = sorted(str(f) for f in (ROOT / "argocd").glob("platform-*.yaml"))
 apps = [json.loads(line) for line in subprocess.run(["yq", "-o=json", "-I0", ".", *files], capture_output=True, text=True, check=True).stdout.splitlines()]
 with ThreadPoolExecutor(5) as pool:

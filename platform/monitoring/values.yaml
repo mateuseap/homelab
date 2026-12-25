@@ -1,8 +1,103 @@
 # kube-prometheus-stack values, trimmed for 1 vCPU / 4GB single-node.
 alertmanager:
-  enabled: false # no paging pipeline on a homelab; Grafana shows state
+  enabled: false # no paging pipeline on a homelab; Core and Grafana show state
+
+# The chart brings 224 rules made for big clusters, most of them impossible here. The ones below replace them.
+defaultRules:
+  create: false
+additionalPrometheusRulesMap:
+  homelab:
+    groups:
+      # Core shows these on its first page and splits the name into words, so a name is a sentence. Core itself already
+      # says when an app is down, when the disk is nearly full and when a backup is late: no rule repeats that.
+      # Nobody is paged, so short ones keep burning long enough to be seen. "page" is the dashboard that explains it.
+      - name: homelab
+        rules:
+          - alert: AppFailing
+            expr: |
+              sum by (namespace) (increase(traefik_service_requests_total{code=~"5.."}[15m]))
+                / sum by (namespace) (increase(traefik_service_requests_total[15m])) > 0.05
+              and sum by (namespace) (increase(traefik_service_requests_total{code=~"5.."}[15m])) > 10
+            for: 5m
+            keep_firing_for: 1h
+            labels: { severity: critical, page: traffic }
+          - alert: PaidReportStuck
+            expr: max by (namespace) (capoaberto_reports_pending{namespace="capoaberto"}) > 0
+            for: 30m
+            labels: { severity: critical, page: app-capoaberto }
+          - alert: SupplierRefusesForBalance
+            expr: sum by (namespace) (increase(capoaberto_events_total{namespace="capoaberto", event="supplier_balance_blocked"}[15m])) > 0
+            keep_firing_for: 3h
+            labels: { severity: critical, page: app-capoaberto }
+          - alert: SystemDiskFillsInFiveDays
+            expr: max(predict_linear(node_filesystem_avail_bytes{mountpoint="/", fstype!~"tmpfs|overlay"}[1d], 5 * 86400)) < 0
+            for: 2h
+            labels: { severity: warning, page: storage }
+          - alert: OutOfMemory
+            expr: max(increase(node_vmstat_oom_kill[10m])) > 0
+            keep_firing_for: 12h
+            labels: { severity: warning, page: cluster }
+          - alert: KeepsRestarting
+            expr: sum by (namespace) (increase(kube_pod_container_status_restarts_total[1h])) >= 3
+            keep_firing_for: 2h
+            labels: { severity: warning, page: cluster }
+          - alert: ServerStarved
+            expr: |
+              max(rate(node_pressure_memory_waiting_seconds_total[10m])) > 0.1
+              or max(rate(node_pressure_io_waiting_seconds_total[10m])) > 0.4
+            for: 15m
+            labels: { severity: warning, page: server }
+          - alert: CertificateNotRenewed
+            expr: min by (namespace) (certmanager_certificate_not_after_timestamp_seconds - time()) < 21 * 86400
+            for: 1h
+            labels: { severity: warning, page: traffic }
+          - alert: AwayFromGit
+            expr: |
+              max by (namespace) (label_replace(
+                argocd_app_info{sync_status!="Synced"} or argocd_app_info{health_status!~"Healthy|Suspended"},
+                "namespace", "$1", "dest_namespace", "(.+)")) > 0
+            for: 30m
+            labels: { severity: warning, page: delivery }
+          - alert: MetricsMissing
+            expr: max by (namespace) (up == bool 0) > 0 or absent(up{job="node-exporter"})
+            for: 15m
+            labels: { severity: warning, page: app-monitoring }
 
 prometheus:
+  # What people meet, per app, without touching any app: requests, failures and speed at Traefik, and the certificates.
+  additionalPodMonitors:
+    traefik:
+      namespaceSelector: { matchNames: [kube-system] }
+      selector: { matchLabels: { app.kubernetes.io/name: traefik } }
+      podMetricsEndpoints:
+        - port: metrics
+          interval: 60s
+          metricRelabelings:
+            - { action: drop, sourceLabels: [__name__], regex: "traefik_(entrypoint|service)_requests_tls_total|go_.+|process_.+" }
+            - { action: drop, sourceLabels: [service], regex: ".+-cm-acme-http-solver-.+" }
+            # "chesskernel-server-3001@kubernetes" belongs to the namespace chesskernel, like every other metric of it.
+            # A namespace with a hyphen has to be in this list (tests/charts.py checks). Projects from Core are the last rule.
+            - { action: replace, sourceLabels: [service], regex: "(capoaberto-staging|compilers-showcase|originlabs-landing|[^-]+)-.*", targetLabel: namespace, replacement: "$1" }
+            - { action: replace, sourceLabels: [service], regex: "(.+)-web-80@kubernetes", targetLabel: namespace, replacement: "$1" }
+    cert-manager:
+      namespaceSelector: { matchNames: [cert-manager] }
+      selector: { matchLabels: { app.kubernetes.io/component: controller, app.kubernetes.io/name: cert-manager } }
+      podMetricsEndpoints:
+        - port: http-metrics
+          interval: 60s
+          honorLabels: true
+          metricRelabelings:
+            - { action: keep, sourceLabels: [__name__], regex: "certmanager_certificate_(not_after_timestamp_seconds|ready_status)" }
+  additionalServiceMonitors:
+    argocd:
+      namespaceSelector: { matchNames: [argocd] }
+      selector: { matchLabels: { app.kubernetes.io/name: argocd-metrics } }
+      endpoints:
+        - port: metrics
+          interval: 60s
+          honorLabels: true
+          metricRelabelings:
+            - { action: keep, sourceLabels: [__name__], regex: "argocd_app_(info|sync_total)" }
   prometheusSpec:
     retention: 5d
     retentionSize: 2GB
@@ -90,6 +185,14 @@ kubeControllerManager: { enabled: false }
 kubeScheduler: { enabled: false }
 kubeProxy: { enabled: false }
 kubeEtcd: { enabled: false } # k3s uses sqlite, not etcd
+kubeApiServer: { enabled: false } # nobody reads it, and the kubelet of k3s answers with the same numbers again
+kubelet:
+  serviceMonitor:
+    cAdvisorInterval: 60s # the chart says 10s
+    metricRelabelings:
+      # The first one is the chart's own, which this list replaces.
+      - { action: drop, sourceLabels: [__name__, le], regex: '(csi_operations|storage_operation_duration)_seconds_bucket;(0.25|2.5|15|25|120|600)(\.0)?' }
+      - { action: drop, sourceLabels: [__name__], regex: "(apiserver|etcd|kine|lasso|scheduler|workqueue|kubeproxy|node_ipam|authentication|authorization)_.+" }
 
 kube-state-metrics:
   resources:
