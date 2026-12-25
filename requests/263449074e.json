@@ -17,6 +17,11 @@
    "id": "merge",
    "name": "Joining it to the rest",
    "at": 1798163399
+  },
+  {
+   "id": "release",
+   "name": "Releasing it",
+   "at": 1798163409
   }
  ],
  "pulls": [
