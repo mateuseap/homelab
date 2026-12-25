@@ -336,11 +336,12 @@ book = {"nginx:1.30.6@sha256:00": knows("nginx", after=(1, 9)), "docker.io/grafa
 listed = {"redis_7.4.12": "safe:r@sha256:03", "postgres_16.16": "safe:p@sha256:04"}
 report = {"nginx": {"state": "ready", "name": "nginx", "newest": "1.31.7", "safety": {"now": [1, 9], "then": [0, 0]}}, "monitoring": {"state": "ready", "name": "Grafana and Prometheus", "newest": "90.1", "safety": {"now": [0, 0], "then": [0, 0]}}}
 how = lambda i: (lambda w: (w["how"], w.get("id")))(fixes.way(i, report, book, listed, {"notes-api"}, lambda app: app != "gabarito", {"sha256:04": "it did not start"}))
-for image, good in (("ghcr.io/mateuseap/pixelhub-server:latest", ("build", "pixelhub")), ("ghcr.io/mateuseap/notes-api:latest", ("build", "notes-api")), ("ghcr.io/mateuseap/gabarito:latest", ("setup", "gabarito")), ("ghcr.io/mateuseap/bemcasado:551e99", ("release", "bemcasado")),
+for image, good in (("ghcr.io/mateuseap/pixelhub-server:latest", ("build", "pixelhub")), ("ghcr.io/mateuseap/notes-api:latest", ("build", "notes-api")), ("ghcr.io/mateuseap/gabarito:latest", ("setup", "gabarito")), ("ghcr.io/originlabsbr/halora-site:551e99", ("release", "halora")), ("local/media-guard-worker:0.4.0", ("here", "media-guard")),
                     ("nginx:1.30.6", ("update", "nginx")), ("docker.io/grafana/grafana:13.4.1", ("patch", "monitoring")), ("quay.io/argoproj/argocd:v3.6.7", ("patch", "argocd")), ("redis:7.4.12", ("soon", "redis")),
                     ("postgres:16.16", ("none", "postgres")), ("k/lb:1", ("none", "k3s")), ("example.com/unknown:1", ("wait", None))):
     assert how(img(image)) == good, (image, how(img(image)))
 assert how(img("ghcr.io/mateuseap/mixtape:latest", 7, 0, left=7)) == ("code", "mixtape") and how(img("ghcr.io/mateuseap/mixtape:latest", 8, 0, left=7)) == ("build", "mixtape")
+assert how(img("local/media-guard:0.5.0", 2, 0, left=2)) == how(img("local/media-guard:0.5.0", 2, 0, fixable=0)) == ("none", "media-guard")
 
 with tempfile.TemporaryDirectory() as folder:
     tasks.KNOWN, gitops.PRESSED, able, waiting = Path(folder, "known.json"), Path(folder, "pressed"), fixes.able, [True]
@@ -483,6 +484,24 @@ with tempfile.TemporaryDirectory() as folder:
     w.apps["off", "off"]["on"] = 1
     got = perform("repairs", {"what": "postgres"}, preview=False)
     assert [r["detail"].split(" ")[0] for r in got["result"]["items"][:2]] == ["went", "stays"] and "shop" not in w.marks and [a["runs"] for a in w.apps.values()][1::2] == ["pg:16", "pg:16"], "the other parts of an app do not try what failed in the first"
+    for broken in (False, True):  # Media Guard is built on the server, by its own script, from the same button
+        w = world()
+        tasks.KNOWN.write_text(json.dumps([img("local/media-guard-worker:0.4.0"), img("pg:16")]))
+        run, seen, tasks.scan = w.sh, [], lambda job, only: [img(k, 0, 0) for k in ("local/media-guard-worker:0.5.0",) if only(k)]
+        def script(*args, **more):
+            if args[0].endswith("12-renew-guard.sh"):
+                seen.append(args)
+                if broken:
+                    raise agent.Failed("A file is being checked right now")
+            return run(*args, **more)
+        repairs.sh = script
+        got = perform("repairs", {"what": "media-guard"})
+        assert got["result"]["items"] == [{"name": "Media Guard", "detail": "1 critical and 9 high now, built again with the packages of today"}] and "some minutes" in got["result"]["notes"][1] and not seen, got
+        got = perform("repairs", {"what": "media-guard"}, preview=False)
+        assert len(seen) == 1 and (got["state"], got["summary"]) == (("failed", "Media Guard stays as it was. A file is being checked right now") if broken else ("done", "10 known vulnerabilities before, 0 now")), got
+        assert [i["image"] for i in tasks.known()] == (["local/media-guard-worker:0.4.0", "pg:16"] if broken else ["pg:16", "local/media-guard-worker:0.5.0"]), tasks.known()
+        got = perform("repairs", {"what": "media-guard,postgres"}, preview=False)
+        assert got["state"] == ("done" if broken else "failed") and (not broken or [r["name"] for r in got["result"]["items"]][:1] == ["Media Guard"]), got
     w = world(bad=(safe["dns"], "dns:1"))
     assert "did not come back either" in perform("repairs", {"what": "k3s"}, preview=False)["summary"]
 

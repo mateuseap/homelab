@@ -2,6 +2,7 @@
 
 Ours are repaired in their own repositories (.github/workflows/repair.yml): packages, tests, a new image on a base of today.
 The others are repaired by us, without waiting for their projects (updates/safe.py), and the owner puts the repaired one to work from Core (agent/repairs.py).
+Media Guard is ours and never leaves the server, so it is built again there, from the same button.
 Used by the agent, to say what can be done, and by run.py, to do what goes through GitHub.
 """
 import json
@@ -18,7 +19,7 @@ import images  # noqa: E402
 
 OWNER = "mateuseap"
 PARTS = re.compile(r"-(server|client|api|web|site)$")
-PRIVATE = {"core", "sotto", "tcc"}  # they have fix.yml too, and only the public ones can be looked at from here
+PRIVATE = {"bemcasado", "core", "sotto", "tcc"}  # they have fix.yml too, and only the public ones can be looked at from here
 
 def bare(image):
     """docker.io/library/redis:7@sha256:... is redis."""
@@ -46,6 +47,8 @@ def way(found, report, book, listed, projects=(), able=able, refused={}):
         if found.get("left") and found["left"] == found["fixable"]:
             return {"how": "code", "id": app}  # it was repaired, and this is what stayed
         return {"how": "build" if able(app) else "setup", "id": app}
+    if name.startswith("local/media-guard"):  # ours too, and built on the server itself
+        return {"how": "here" if found["fixable"] and found.get("left") != found["fixable"] else "none", "id": "media-guard", "name": "Media Guard"}
     asked, entry = next(((k, e) for k, e in sorted(book.items(), key=lambda x: not x[1].get("runs")) if images.short(k) == images.short(image)), (None, None))
     if not entry:
         return {"how": "wait"}  # nobody read it yet
