@@ -1,5 +1,5 @@
 {
- "at": 1798211612,
+ "at": 1798213415,
  "images": {
   "curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c": {
    "id": "curl",
@@ -15,7 +15,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211385
+   "at": 1798212805
   },
   "decolua/9router@sha256:3bca9fc1dfde6986ec6b018b079c66a49848d2b372d68501c6a9793ee3790bb5": {
    "id": "9router",
@@ -31,7 +31,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211401
+   "at": 1798212819
   },
   "docker.io/bitnami/sealed-secrets-controller:0.41.2": {
    "id": "sealed-secrets",
@@ -47,7 +47,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211388
+   "at": 1798212807
   },
   "docker.io/clamav/clamav:1.4.7@sha256:e52e6f2993b54546561fc1f574e5ceba98c05f1b09fc74471f54297cabb3f89b": {
    "id": "clamav",
@@ -63,7 +63,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211387
+   "at": 1798212807
   },
   "docker.io/clamav/clamav:1.5.5@sha256:46eb6eaa5c37f92e472b9347090a5bb09f6d2ed57a0fce36af0843ddea98eddd": {
    "id": "clamav",
@@ -79,7 +79,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211390
+   "at": 1798212809
   },
   "docker.io/grafana/alloy:v1.23.0": {
    "id": "alloy",
@@ -95,7 +95,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211408
+   "at": 1798212819
   },
   "docker.io/grafana/grafana:13.4.1-distroless": {
    "id": "monitoring",
@@ -111,7 +111,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211414
+   "at": 1798212821
   },
   "docker.io/grafana/loki:3.7.11": {
    "id": "loki",
@@ -127,7 +127,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211397
+   "at": 1798212819
   },
   "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771": {
    "id": "jellyfin",
@@ -143,7 +143,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211418
+   "at": 1798212834
   },
   "docker.io/library/busybox:1.38.0": {
    "id": "monitoring",
@@ -159,7 +159,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211402
+   "at": 1798212821
   },
   "docker.io/restic/restic:0.17.3@sha256:8f5a62b422a2cb1277ea0dd6e826fe1acf649e5b9f02d60e5268d5fd1976255a": {
    "id": "restic",
@@ -175,7 +175,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211405
+   "at": 1798212822
   },
   "docker.io/restic/restic:0.20.0@sha256:93999df80d4ac6cb148e82d2ef1fe6a81996f17ff535e772723538211b31555a": {
    "id": "restic",
@@ -191,7 +191,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211408
+   "at": 1798212824
   },
   "ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36": {
    "id": "trivy",
@@ -207,7 +207,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211415
+   "at": 1798212828
   },
   "ghcr.io/dexidp/dex:v2.46.0": {
    "id": "argocd",
@@ -223,7 +223,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211413
+   "at": 1798212827
   },
   "ghcr.io/home-operations/bazarr:1.6.3@sha256:5afbb62d26aab61e98f0e238176d0d0e06618c17f48e02a7c201262de2bfe1a9": {
    "id": "bazarr",
@@ -263,7 +263,7 @@
      "python-jose"
     ]
    ],
-   "at": 1798211417
+   "at": 1798212828
   },
   "ghcr.io/home-operations/prowlarr:3.2.1.5871@sha256:7c632a95c5a5d131c7df5a448eb022b7d4c0634836bea2196efae24fbdce16dc": {
    "id": "prowlarr",
@@ -279,7 +279,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211416
+   "at": 1798212829
   },
   "ghcr.io/home-operations/radarr:7.1.1.11035@sha256:413f77b7d1620fab6cf6910f1872d86326d0f18bb6eef9c5c98cdbb497670a2c": {
    "id": "radarr",
@@ -295,7 +295,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211419
+   "at": 1798212832
   },
   "ghcr.io/home-operations/radarr:7.1.2.11103@sha256:ea10683a300bada07014f0aced845487aeef8b0956e179b9a183bcfcb7c9ef73": {
    "id": "radarr",
@@ -311,7 +311,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211419
+   "at": 1798212831
   },
   "ghcr.io/home-operations/sonarr:5.0.0.3190@sha256:fe7ae20ae8230a13bf1cc6998cc322fbbc7c58b1fb898bf73e8beda7c98f8843": {
    "id": "sonarr",
@@ -327,7 +327,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211420
+   "at": 1798212832
   },
   "ghcr.io/seerr-team/seerr:v3.5.2@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2": {
    "id": "seerr",
@@ -343,7 +343,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211425
+   "at": 1798212837
   },
   "livekit/livekit-server:v1.14.1@sha256:d5156d09b1053fd51a11d4cb568031185813044ea6a93a19363705fa270b1b3c": {
    "id": "livekit",
@@ -359,7 +359,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211422
+   "at": 1798212835
   },
   "lscr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls495@sha256:af8cc154ff9011302b023e3e9b62366e6c5abaadacb9cbb18b8c346a2802835e": {
    "id": "qbittorrent",
@@ -375,7 +375,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211442
+   "at": 1798212837
   },
   "lscr.io/linuxserver/qbittorrent:5.3.2_v2.1.3-ls496@sha256:9bcd82a33cb07a1e22b132f3cc68bb3ac999442da8bed17728d5cf1f4b3eb5af": {
    "id": "qbittorrent",
@@ -391,7 +391,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211426
+   "at": 1798212840
   },
   "nginxinc/nginx-unprivileged:1.31.7-alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7": {
    "id": "nginx",
@@ -407,7 +407,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211424
+   "at": 1798212837
   },
   "postgres:16.16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93": {
    "id": "postgres",
@@ -423,7 +423,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211429
+   "at": 1798212843
   },
   "public.ecr.aws/docker/library/redis:8.10.1-alpine": {
    "id": "argocd",
@@ -439,7 +439,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211428
+   "at": 1798212840
   },
   "python:3.13.18-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e": {
    "id": "python",
@@ -455,96 +455,36 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211428
+   "at": 1798212840
   },
   "quay.io/argoproj/argocd:v3.6.7": {
    "id": "argocd",
    "runs": true,
-   "given": "ghcr.io/mateuseap/safe:argoproj-argocd-v3.6.7-202612250542@sha256:856ababd20acc34fd1413c94231dee3b10cf362e6037d5157f7629ed3e05103d",
+   "given": "ghcr.io/mateuseap/safe:argoproj-argocd-v3.6.7-202612251534@sha256:387534bd2dd4a8c5c345142ccc4f718b4f8fc88f6a287be8600457bc5861a178",
    "before": [
     1,
     17
    ],
    "after": [
     1,
-    6
+    0
    ],
    "left": [
-    {
-     "id": "CVE-2026-116591",
-     "name": "github.com/klauspost/compress",
-     "level": "high",
-     "fixed": "1.20.2"
-    },
     {
      "id": "CVE-2026-37236",
      "name": "github.com/grpc-ecosystem/grpc-gateway",
      "level": "critical",
      "fixed": "",
      "why": "Goes around a proxy that decides by the method of the request. The one in front of ArgoCD asks who you are instead, and ArgoCD checks every permission again."
-    },
-    {
-     "id": "CVE-2026-56851",
-     "name": "golang.org/x/text",
-     "level": "high",
-     "fixed": "0.41.0"
-    },
-    {
-     "id": "CVE-2026-56854",
-     "name": "golang.org/x/crypto",
-     "level": "high",
-     "fixed": "0.55.0"
-    },
-    {
-     "id": "CVE-2026-78661",
-     "name": "golang.org/x/net",
-     "level": "high",
-     "fixed": "0.62.0"
-    },
-    {
-     "id": "CVE-2026-78669",
-     "name": "golang.org/x/net",
-     "level": "high",
-     "fixed": "0.60.0"
-    },
-    {
-     "id": "CVE-2026-97044",
-     "name": "golang.org/x/net",
-     "level": "high",
-     "fixed": "0.64.0"
     }
    ],
    "tried": [
     [
-     "CVE-2026-116591",
-     "github.com/klauspost/compress"
-    ],
-    [
      "CVE-2026-37236",
      "github.com/grpc-ecosystem/grpc-gateway"
-    ],
-    [
-     "CVE-2026-56851",
-     "golang.org/x/text"
-    ],
-    [
-     "CVE-2026-56854",
-     "golang.org/x/crypto"
-    ],
-    [
-     "CVE-2026-78661",
-     "golang.org/x/net"
-    ],
-    [
-     "CVE-2026-78669",
-     "golang.org/x/net"
-    ],
-    [
-     "CVE-2026-97044",
-     "golang.org/x/net"
     ]
    ],
-   "at": 1798211441
+   "at": 1798213387
   },
   "quay.io/jetstack/cert-manager-acmesolver:v1.22.0": {
    "id": "cert-manager",
@@ -560,7 +500,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211429
+   "at": 1798212842
   },
   "quay.io/jetstack/cert-manager-cainjector:v1.22.0": {
    "id": "cert-manager",
@@ -576,7 +516,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211431
+   "at": 1798212842
   },
   "quay.io/jetstack/cert-manager-controller:v1.22.0": {
    "id": "cert-manager",
@@ -592,7 +532,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211431
+   "at": 1798212844
   },
   "quay.io/jetstack/cert-manager-startupapicheck:v1.22.0": {
    "id": "cert-manager",
@@ -608,7 +548,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211432
+   "at": 1798212844
   },
   "quay.io/jetstack/cert-manager-webhook:v1.22.0": {
    "id": "cert-manager",
@@ -624,7 +564,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211433
+   "at": 1798212845
   },
   "quay.io/kiwigrid/k8s-sidecar:2.18.1": {
    "id": "monitoring",
@@ -640,7 +580,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211434
+   "at": 1798212847
   },
   "quay.io/oauth2-proxy/oauth2-proxy:v7.15.6@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048": {
    "id": "oauth2-proxy",
@@ -656,7 +596,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211435
+   "at": 1798212847
   },
   "quay.io/prometheus-operator/prometheus-config-reloader:v0.94.2@sha256:a1897c67478bc23434534e91ad3855280771196b1daf17144db9dbcb655bef71": {
    "id": "alloy",
@@ -672,7 +612,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211436
+   "at": 1798212848
   },
   "quay.io/prometheus-operator/prometheus-config-reloader:v0.96.0": {
    "id": "monitoring",
@@ -688,7 +628,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211437
+   "at": 1798212849
   },
   "quay.io/prometheus-operator/prometheus-operator:v0.96.0": {
    "id": "monitoring",
@@ -704,7 +644,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211437
+   "at": 1798212849
   },
   "quay.io/prometheus/node-exporter:v1.13.1-distroless": {
    "id": "monitoring",
@@ -720,7 +660,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211439
+   "at": 1798212849
   },
   "quay.io/prometheus/prometheus:v3.17.0-distroless": {
    "id": "monitoring",
@@ -736,7 +676,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211447
+   "at": 1798212854
   },
   "rancher/klipper-helm:v0.14.2-build20261207": {
    "id": "k3s",
@@ -752,7 +692,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211446
+   "at": 1798212854
   },
   "rancher/klipper-lb:v0.4.18": {
    "id": "k3s",
@@ -768,7 +708,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211442
+   "at": 1798212851
   },
   "rancher/local-path-provisioner:v0.0.38": {
    "id": "k3s",
@@ -784,7 +724,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211445
+   "at": 1798212852
   },
   "rancher/mirrored-coredns-coredns:1.15.0": {
    "id": "k3s",
@@ -800,7 +740,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211446
+   "at": 1798212854
   },
   "rancher/mirrored-library-busybox:1.38.0": {
    "id": "k3s",
@@ -816,7 +756,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211446
+   "at": 1798212854
   },
   "rancher/mirrored-library-traefik:3.8.1": {
    "id": "k3s",
@@ -832,7 +772,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211451
+   "at": 1798212858
   },
   "rancher/mirrored-metrics-server:v0.9.1": {
    "id": "k3s",
@@ -848,7 +788,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211598
+   "at": 1798212858
   },
   "redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe": {
    "id": "redis",
@@ -864,7 +804,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211448
+   "at": 1798212858
   },
   "registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.21.0": {
    "id": "monitoring",
@@ -880,7 +820,7 @@
    ],
    "left": [],
    "tried": [],
-   "at": 1798211449
+   "at": 1798212857
   }
  }
 }
