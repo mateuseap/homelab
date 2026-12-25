@@ -20,6 +20,7 @@
  "log": "https://github.com/mateuseap/homelab/actions/runs/51719988444",
  "built": {
   "gabarito": true,
-  "sotto": false
+  "sotto": false,
+  "mixtape": true
  }
 }
