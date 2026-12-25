@@ -185,7 +185,7 @@ Credentials come from the sealed `r2-backup-credentials`. Restore is a manual `g
 | `pixelhub` | Client, Colyseus server, LiveKit SFU |
 | `mixtape` | Single node/express service, PVC-backed storage, multiple 3D sound-equipment UIs |
 | `gabarito` | Static Vite site behind nginx, no backend; student progress lives in the browser |
-| `sotto` | Client (nginx) + Node server; bilingual English/Portuguese live Deepgram transcription and AI summaries through 9Router; no PVC |
+| `sotto` | Client (nginx) + Node server; writes down meetings with Deepgram, keeps words and sound in SQLite and Opus on a PVC, summarizes through 9Router |
 | `core` | Core, the private portal to the homelab: one small Node server that reads availability, load and history from Prometheus, and tells it whether the streaming server answers; no Kubernetes token, no PVC. Its page is also where the homelab is run from, through `ops` |
 | `ops` | Schedule, history and live progress of the routines and requests, for Core and for `homelab-agent` on the host: see [operations](../operations/operations.md). SQLite on a small PVC, reads the cluster without permission for secrets, no way out to the internet |
 | `sso` | oauth2-proxy and the service that knows who may open which app |

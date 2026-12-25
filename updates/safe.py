@@ -190,6 +190,13 @@ def by_package(found):
 def quoted(text):
     return json.loads(text) if text.startswith('"') else text
 
+def go_for(line, libc):
+    """The Go to build with: the line that the project used, with today's patches. Go repairs its last two lines, and a new one changes how programs behave:
+    1.27 writes JSON in another way, and metrics-server built with it spoiled the description of the Kubernetes API that ArgoCD reads."""
+    newest = check.order(sh("docker", "run", "--rm", GO, "go", "env", "GOVERSION").strip().removeprefix("go"))[:2]
+    kept = line and newest[0] == check.order(line)[0] and newest[1] - check.order(line)[1] <= 1
+    return f"golang:{line + '-' if kept else ''}{'bookworm' if libc == 'glibc' else 'alpine'}"
+
 def program(image, path, folder):
     """What a Go program says about how it was built."""
     box = sh("docker", "create", image, "x").strip()
@@ -217,7 +224,7 @@ def program(image, path, folder):
     package = hint.get("package") or "./" + main.removeprefix(module).strip("/")
     fill = lambda text: text.format(repo=repo, tag=tag, v=tag.lstrip("v"), asked=asked)
     return {"repo": repo, "tag": tag, "ref": f"refs/tags/{tag}:refs/tags/{tag}" if tag else built["rev"], "dir": hint.get("dir", ""), "package": package, "module": base, "flags": fill(hint["flags"]) if "flags" in hint else built["flags"],
-            "tags": built["tags"], "prep": fill(hint.get("prep", "")), "node": hint.get("node"), "make": fill(hint["make"]) if "make" in hint else None, "keep": hint.get("keep"), "cgo": hint.get("cgo")}
+            "tags": built["tags"], "prep": fill(hint.get("prep", "")), "go": (re.search(r": go(\d+\.\d+)", said) or [None, ""])[1], "node": hint.get("node"), "make": fill(hint["make"]) if "make" in hint else None, "keep": hint.get("keep"), "cgo": hint.get("cgo")}
 
 def go_programs(image, found, folder):
     """Builds each program again, from the same code, with today's Go and the modules that have the fix."""
@@ -234,7 +241,7 @@ def go_programs(image, found, folder):
         source = f"RUN git init -q . && git fetch -q --depth=1 https://github.com/{repo} {ref} && git checkout -q {p['tag'] or 'FETCH_HEAD'}"
         if p["node"]:
             stages += [f"FROM node:24-alpine AS web{n}", "RUN apk add --no-cache git python3 make g++", "WORKDIR /src", source, f"RUN {p['node']}"]
-        stages += [f"FROM {'golang:bookworm' if p['cgo'] == 'glibc' else GO} AS go{n}", "RUN apt-get update && apt-get install -y libsystemd-dev" if p["cgo"] == "glibc" else "RUN apk add --no-cache git bash gcc musl-dev", "ENV GOWORK=off GOFLAGS=-mod=mod GOTOOLCHAIN=local", "WORKDIR /src", source]
+        stages += [f"FROM {go_for(max((q['go'] for _, q, _ in programs), key=check.order), p['cgo'])} AS go{n}", "RUN apt-get update && apt-get install -y libsystemd-dev" if p["cgo"] == "glibc" else "RUN apk add --no-cache git bash gcc musl-dev", "ENV GOWORK=off GOFLAGS=-mod=mod GOTOOLCHAIN=local", "WORKDIR /src", source]
         stages += [f"COPY --from=web{n} /src/{p['keep']} {p['keep']}"] if p["node"] else []
         stages += [f"WORKDIR /src/{place}"] if place else []
         stages += [f"RUN {p['prep']}"] if p["prep"] else []

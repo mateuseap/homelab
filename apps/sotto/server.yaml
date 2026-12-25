@@ -1,3 +1,15 @@
+# Everything that Sotto keeps: sotto.db with the words, audio/ with the recordings, and copy.db, a clean copy for the nightly backup.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data
+  namespace: sotto
+  labels: { homelab.mateuseap.com/backup: sqlite } # agent/gitops.py takes copy.db to R2 every night
+  annotations: { argocd.argoproj.io/sync-options: Prune=false }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 12Gi } } # AUDIO_BUDGET_GB of the app is 10
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -5,9 +17,9 @@ metadata:
   namespace: sotto
 spec:
   replicas: 1
-  # A live session is a WebSocket holding an open upstream transcription
-  # stream. Rolling a second pod alongside the old one would double the
-  # concurrent stream count against a metered API, so replace instead.
+  # Only one server may write in the database, and a live meeting holds a paid
+  # transcription stream. The browser keeps the sound of the seconds in between
+  # and sends it to the new one.
   strategy: { type: Recreate }
   selector:
     matchLabels: { app: server }
@@ -19,7 +31,12 @@ spec:
     spec:
       imagePullSecrets:
         - name: ghcr-pull
+      terminationGracePeriodSeconds: 20 # it closes the recordings in progress and leaves a copy of the database
       securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: server
@@ -38,22 +55,18 @@ spec:
             # onward, so the Origin header the server sees is the public host.
             - name: ALLOWED_ORIGINS
               value: https://sotto.lab.mateuseap.com
-            # Each live session holds a paid upstream transcription stream, so
-            # the cap is the backstop that keeps one caller from exhausting
-            # both the credit and this single vCPU node.
+            # Each live meeting holds a paid transcription stream, so the cap is
+            # what keeps one caller from exhausting the credit and this node.
             - name: MAX_SESSIONS
-              value: "5"
+              value: "3"
             - name: DEEPGRAM_API_KEY
               valueFrom:
                 secretKeyRef: { name: sotto-secrets, key: deepgram-api-key }
-            # App-level login: bcrypt hash of the password set by the user,
-            # committed as a LOGIN_PASSWORD_HASH SealedSecret (not present yet
-            # here; sealed separately). App sets an httpOnly cookie on success,
-            # replacing the Traefik BasicAuth + SESSION_TOKEN flow.
+            # The bcrypt hash of the password. Changing it ends every session.
             - name: LOGIN_PASSWORD_HASH
               valueFrom:
                 secretKeyRef: { name: sotto-secrets, key: login-password-hash }
-            # 9router API key used to generate session summaries.
+            # The key of 9Router, which writes the summaries.
             - name: SUMMARY_API_KEY
               valueFrom:
                 secretKeyRef: { name: sotto-secrets, key: summary-api-key }
@@ -61,7 +74,8 @@ spec:
               value: ocg/deepseek-v4-pro
           resources:
             requests: { cpu: 50m, memory: 120Mi }
-            limits: { memory: 300Mi }
+            limits: { memory: 512Mi }
+          volumeMounts: [{ name: data, mountPath: /data }]
           readinessProbe:
             httpGet: { path: /api/health, port: 3001 }
             initialDelaySeconds: 5
@@ -69,6 +83,9 @@ spec:
             httpGet: { path: /api/health, port: 3001 }
             initialDelaySeconds: 20
             periodSeconds: 30
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: data }
 ---
 apiVersion: v1
 kind: Service

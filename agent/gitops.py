@@ -9,12 +9,14 @@ import gzip
 import json
 import re
 import secrets
+import sqlite3
 import subprocess
 import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from contextlib import closing
 from pathlib import Path
 
 import facts
@@ -456,13 +458,38 @@ def dump(namespace, name, folder=None):
     r2.put(key, small)
     return f"{key}, {size(len(small))}"
 
-@task("projects", "Back up the databases of your projects", "One file per database, for the projects created from Core. The older apps have a backup of their own at midnight.",
+def copies():
+    """The apps that keep everything in one SQLite file, and leave a clean copy of it, copy.db, for whoever comes to take it."""
+    where = {v["metadata"]["name"]: next(iter((v["spec"].get(kind) or {}).get("path") for kind in ("local", "hostPath") if v["spec"].get(kind)), "") for v in kubectl("get", "persistentvolumes")["items"]}
+    return [(c["metadata"]["namespace"], Path(where[name]) / "copy.db") for c in kubectl("get", "persistentvolumeclaims", "-A", "-l", "homelab.mateuseap.com/backup=sqlite")["items"] if where.get(name := c["spec"].get("volumeName", ""))]
+
+def take(namespace, path):
+    """Sends that copy away, after opening it: a file that does not open is not a backup."""
+    if not path.exists() or time.time() - path.stat().st_mtime > 2 * 86400:
+        raise Failed(f"{namespace} left no copy of its database in the last two days")
+    try:
+        with closing(sqlite3.connect(f"file:{path}?mode=ro&immutable=1", uri=True)) as db:
+            said = db.execute("pragma quick_check").fetchone()[0]
+    except sqlite3.Error as e:
+        said = str(e)
+    if said != "ok":
+        raise Failed(f"The copy of the database of {namespace} is broken: {said[:200]}")
+    key, small = f"{namespace}/{time.strftime('%Y-%m-%d-%H%M%S')}.db.gz", gzip.compress(path.read_bytes())
+    r2.put(key, small)
+    return f"{key}, {size(len(small))}"
+
+@task("projects", "Back up the databases of your projects", "One file per database, for Sotto and the projects created from Core. The older apps have a backup of their own at midnight.",
       group="Protect", schedule={"every": "day", "at": "00:30"}, preview=False, touches="One new file per database in Cloudflare R2. The ones older than 14 days leave", spares="The databases, which are only read. The newest three files always stay")
 def save_projects(job):
-    found = [(ns, box) for ns, box in databases() if box["replicas"]]
-    for ns, box in found:
+    found, lost = [(ns, lambda ns=ns, box=box: dump(ns, box["name"])) for ns, box in databases() if box["replicas"]] + [(ns, lambda ns=ns, path=path: take(ns, path)) for ns, path in copies()], []
+    for ns, save in found:
         job.check()
-        job.say(f"{ns}: {dump(ns, box['name'])}")
+        try:
+            job.say(f"{ns}: {save()}")
+        except Failed as e:  # the others still have their turn, and what is old stays
+            job.say(str(e), "warn")
+            lost.append(ns)
+            continue
         limit = time.strftime("%Y-%m-%d", time.gmtime(time.time() - 14 * 86400))
         for old in r2.names(ns)[:-3]:
             if old.split("/")[1] < limit:
@@ -471,6 +498,8 @@ def save_projects(job):
     for old in r2.names("removed"):
         if (m := re.search(r"-(\d{4}-\d\d-\d\d)-\d{6}\.sql\.gz$", old)) and m[1] < limit:
             r2.delete(old)
+    if lost:
+        raise Failed(f"Not saved: {', '.join(lost)}. The files of before are still there.")
     return {"summary": f"{many(len(found), 'database')} saved" if found else "No project has a database yet"}
 
 # New images of our own apps.

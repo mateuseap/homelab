@@ -97,9 +97,9 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-options: Prune=false
     homelab.mateuseap.com/description: >-
-      Sotto: AI meeting copilot. Captures a browser tab or screen, streams the
-      audio to a speech engine, and renders a live transcript. Public at
-      sotto.lab.mateuseap.com, gated by a shared session token.
+      Sotto: writes down meetings while they happen, keeps the words and the
+      sound, and summarizes them. Public at sotto.lab.mateuseap.com, with a
+      password of its own.
   labels:
     app.kubernetes.io/part-of: homelab
 ---

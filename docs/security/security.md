@@ -69,14 +69,11 @@ Sotto and TCC are shared with other people and keep their own login.
 
 ## Sotto: app-level login
 
-Sotto's public ingress was originally gated with Traefik `BasicAuth`, which put the auth boundary at the edge and made every request carry the credentials managed by Traefik. That has been replaced with an app-level login so the secret lives inside the application rather than in Traefik configuration.
-
-- **Login is bcrypt-checked against `LOGIN_PASSWORD_HASH`**, a `SealedSecret` value in `apps/sotto/`. The browser sends the password once over TLS; the app hashes it against the stored bcrypt hash and, on success, sets an `httpOnly` cookie that gates the rest of the session.
-- **Typography of the old scheme retired:**
-  - Traefik `BasicAuth` Middleware (`apps/sotto/middleware.yaml`) and its `htpasswd` Secret (`apps/sotto/auth-secret.yaml`) are removed.
-  - The baked-in `SESSION_TOKEN` env/secret (which shared one static token with the built client bundle) is gone, along with the query-parameter-token transport it supported.
-  - No `session-token` entry in `apps/sotto/sealed-secrets.yaml`; the `LOGIN_PASSWORD_HASH` value will be sealed separately (see [ADR-003](../adr/003-sealed-secrets-for-public-repo.md) for the flow).
-- **Properties of the replacement:** `httpOnly` cookies resist XSS token theft that a query-param token could not; one login i.e. bcrypt hash is stored at rest, and it is a one-way hash, safe to commit (sealed like every other secret). See [the Sotto ops guide](../operations/sotto-guide.md).
+- **One password, checked by the app** against the bcrypt hash `LOGIN_PASSWORD_HASH`, sealed in `apps/sotto/`. On success it creates a session with a random name, kept in the database only as a hash, in a cookie that is `HttpOnly`, `Secure` and `SameSite=Strict`. Too many wrong tries close the door for some minutes.
+- **Changing the password ends every session**, because each one is tied to the hash that opened it.
+- **Whoever has the password sees the same library.** There are no accounts yet. A conversation off the record leaves nothing on the server.
+- **What it keeps is private:** the volume is read only by the pod, the nightly copy goes to the private bucket, and the pod runs as user 1000 with no capabilities.
+- The rest is in the [Sotto guide](../operations/sotto-guide.md) and in the security page of its repository.
 
 ## Namespace isolation and Prune=false
 

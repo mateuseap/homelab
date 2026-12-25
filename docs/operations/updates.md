@@ -17,7 +17,7 @@ flowchart LR
 Waiting for a project to publish a fix leaves the hole open. So every morning, before looking for versions, the workflow [Updates](https://github.com/mateuseap/homelab/actions/workflows/updates.yml) does this:
 
 1. `updates/images.py read` lists every image of another project that this repository asks for: manifests, charts, the streaming server, ArgoCD and k3s. The versions that wait to be installed go along. Each one is read with Trivy.
-2. `updates/safe.py` repairs the ones that have something to fix, each on a machine of its own. The image stays the one of its project, and only what has a fix changes inside it: packages of the system move, Go programs are built again from their own code at the same tag, and libraries move to the version with the fix. What the app never uses is taken out.
+2. `updates/safe.py` repairs the ones that have something to fix, each on a machine of its own. The image stays the one of its project, and only what has a fix changes inside it: packages of the system move, Go programs are built again from their own code at the same tag, with the same line of Go while it still receives fixes, and libraries move to the version with the fix. What the app never uses is taken out.
 3. It is read again and tried: it has to start and answer. If it does not, or if nothing improved, there is no new image and the book says why.
 4. It goes to `ghcr.io/mateuseap/safe`, and what came out goes to `safe.json`, in the branch `updates-status`.
 
