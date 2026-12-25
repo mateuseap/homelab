@@ -311,6 +311,8 @@ def follow(job):
     built = {}
     app = request.get("app") or request.get("name")
     result = {"title": said["title"], "about": meaning(request, said), "request": request["id"], "host": said.get("host")}
+    if request["kind"] == "fix":  # its steps are not the ones of the others
+        result |= {"repairs": bool(request["build"]), "releases": bool(request["versions"] or request["again"])}
     job.flush(True, result=result)  # so the page says which change this is from the start
     job.say("Waiting for you to send it on GitHub")
     while True:
