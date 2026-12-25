@@ -242,7 +242,7 @@ spec:
       middlewares: [{ name: deny }]
       services: [{ name: login, port: 8080 }]
     - kind: Rule
-      match: Host(`bazarr.lab.mateuseap.com`) && Path(`/api/system/account`)
+      match: Host(`bazarr.lab.mateuseap.com`) && Path(`/api/system/account`) && !Query(`action`, `logout`) # it signs in and out at the same address
       priority: 35
       middlewares: [{ name: deny }]
       services: [{ name: login, port: 8080 }]
