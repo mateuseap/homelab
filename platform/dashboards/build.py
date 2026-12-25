@@ -41,14 +41,10 @@ def lines(title, box, targets, fill=8, stack=False, legend=True, **kw):
     custom = {"drawStyle": "line", "lineWidth": 0 if stack else 2, "lineInterpolation": "monotone", "fillOpacity": 70 if stack else fill, "gradientMode": "none" if stack else "opacity", "showPoints": "never", "spanNulls": 180000,
               "axisBorderShow": False, "axisLabel": "", "stacking": {"mode": "normal" if stack else "none", "group": "A"}, **kw.pop("custom", {})}
     return panel("timeseries", title, box, targets, custom=custom, options={"legend": {"showLegend": legend, "displayMode": "list", "placement": "bottom", "calcs": []}, "tooltip": {"mode": "multi", "sort": "desc"}, **kw.pop("options", {})}, **kw)
-def alarm(title, box, targets, limits, **kw):
-    """One line that takes the colour of its state."""
-    d = {"color": {"mode": "thresholds"}, "thresholds": limits, "min": 0, **kw.pop("defaults", {})}
-    return lines(title, box, targets, legend=False, defaults=d, custom={"gradientMode": "scheme", **kw.pop("custom", {})}, **kw)
 def bars(title, box, targets, **kw):
     return lines(title, box, targets, stack=True, custom={"drawStyle": "bars", "barAlignment": 0, "barWidthFactor": 0.7, "fillOpacity": 90, "lineWidth": 0}, **kw)
 def stat(title, box, expr, spark=True, **kw):
-    size = kw.pop("size", 30)
+    size = kw.pop("size", 28)
     empty = kw.setdefault("empty", "Nothing yet")
     expr = f"({expr}) or vector(NaN)"   # a panel without a series paints its words with the first colour of its limits
     kw["defaults"] = {"color": {"mode": "fixed", "fixedColor": INK}, "mappings": [nothing(empty)], **kw.get("defaults", {})}
@@ -102,22 +98,22 @@ PARTS = [by("byRegexp", "/^(client|web|grafana|argocd-server)$/", color={"mode":
          by("byRegexp", "/redis|reloader|-sc-|exporter|state-metrics|kube-prometheus-stack|applicationset|dex|notifications/", color={"mode": "fixed", "fixedColor": GRAY}, custom__lineStyle={"fill": "dash", "dash": [4, 6]})]   # what does the work, what shows it, what keeps the data, and the helpers
 
 def homelab():
-    def strip(y, title, expr, unit, to, limits, **defaults):
-        go = [{"title": f"Open {dict(PAGES)[to]}", "url": f"/d/{to}?${{__url_time_range}}"}]
-        return [stat(title, (0, y, 4, 4), expr, spark=False, unit=unit, transparent=True, links=go, defaults={"color": {"mode": "thresholds"}, "thresholds": limits, "decimals": 0, **defaults}),
-                alarm("", (4, y, 20, 4), [q(expr, title)], limits, unit=unit, transparent=True, defaults=defaults, custom={"axisWidth": 56})]
+    def tile(x, title, expr, unit, to, limits, **defaults):
+        return stat(title, (x, 0, 6, 3), expr, spark=False, unit=unit, links=[{"title": f"Open {dict(PAGES)[to]}", "url": f"/d/{to}?${{__url_time_range}}"}], defaults={"color": {"mode": "thresholds"}, "thresholds": limits, "decimals": 0, **defaults})
     edge = 'traefik_entrypoint_requests_total{entrypoint="websecure"%s}'
     busy = '1 - avg(rate(node_cpu_seconds_total{mode="idle"}[%s]))' % RANGE
     used = 'max(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)'
     failed = f'100 * sum(rate({edge % (", code=~" + chr(34) + "5.." + chr(34))}[{RANGE}])) / sum(rate({edge % ""}[{RANGE}])) or 0 * sum(rate({edge % ""}[{RANGE}]))'
     ns = lambda expr: f'sum by (namespace) ({expr})'
     svc = 'traefik_service_requests_total{namespace!~"kube-system|sso"%s}'
-    return dashboard("homelab-overview", "Homelab", "What changed, and when? Everything on one clock.", [
-        *strip(0, "Requests / min", f'sum(rate({edge % ""}[{RANGE}])) * 60', "none", "traffic", steps((None, BLUE))),
-        *strip(4, "Failed", failed, "percent", "traffic", FAILS, decimals=1),
-        *strip(8, "CPU", busy, "percentunit", "server", CLOSE, max=1),
-        *strip(12, "Memory", used, "percentunit", "server", CLOSE, max=1),
-        grid("Apps", (0, 16, 24, 24), [q(f'{ns(f"rate({svc % str()}[{RANGE}])")} * 60'),
+    return dashboard("homelab-overview", "Homelab", "Is everything well, and which app is not?", [
+        tile(0, "Requests per minute", f'sum(rate({edge % ""}[{RANGE}])) * 60', "none", "traffic", steps((None, INK))),
+        tile(6, "Failed", failed, "percent", "traffic", FAILS, decimals=1),
+        tile(12, "CPU", busy, "percentunit", "server", CLOSE),
+        tile(18, "Memory", used, "percentunit", "server", CLOSE),
+        bars("Requests per minute, by answer", (0, 3, 12, 6), results("traefik_entrypoint_requests_total", 'entrypoint="websecure"'), overrides=RESULTS, interval="10m"),
+        lines("CPU and memory", (12, 3, 12, 6), [q(busy, "CPU"), q(used, "Memory")], unit="percentunit", defaults={"min": 0, "max": 1}, overrides=[color("CPU", BLUE), color("Memory", VIOLET)]),
+        grid("Apps", (0, 9, 24, 23), [q(f'{ns(f"rate({svc % str()}[{RANGE}])")} * 60'),
                 table(f'100 * {ns("increase(" + svc % (", code=~" + chr(34) + "5.." + chr(34)) + "[$__range])")} / {ns("increase(" + svc % "" + "[$__range])")} or 0 * {ns("increase(" + svc % "" + "[$__range])")}'),
                 table(f'{ns("increase(traefik_service_request_duration_seconds_bucket{" + HTTP + ", le=" + chr(34) + "0.3" + chr(34) + "}[$__range])")} / ({ns("increase(traefik_service_request_duration_seconds_count{" + HTTP + "}[$__range])")} > 0)'),
                 table('max by (namespace) (max by (namespace, pod, container) (%s) / on (namespace, pod, container) %s)' % (MEM % "", LIMIT % "")),
@@ -126,32 +122,29 @@ def homelab():
              {"namespace": "App", "Trend #A": "Requests per minute", "Value #B": "Failed", "Value #C": "Under 300 ms", "Value #D": "Memory, of its limit", "Value #E": "Restarts", "Value #F": "Last version"}, sort="Failed",
              before=[{"id": "timeSeriesTable", "options": {"A": {"stat": "mean", "timeField": "Time"}}}, {"id": "joinByField", "options": {"byField": "namespace", "mode": "outer"}}, {"id": "filterByValue", "options": {"type": "exclude", "match": "any", "filters": [{"fieldName": "Trend #A", "config": {"id": "isNull", "options": {}}}]}}],
              overrides=[by("byName", "App", mappings=names(), links=[{"title": "Open ${__value.text}", "url": "/d/app-${__value.raw}?${__url_time_range}"}], custom__width=150),
-                        by("byName", "Requests per minute", unit="short", decimals=1, color={"mode": "fixed", "fixedColor": BLUE}, custom__cellOptions={"type": "sparkline", "drawStyle": "line", "lineWidth": 1, "fillOpacity": 10, "gradientMode": "opacity", "hideValue": False}, custom__width=230),
+                        by("byName", "Requests per minute", unit="short", decimals=1, color={"mode": "fixed", "fixedColor": BLUE}, custom__cellOptions={"type": "sparkline", "drawStyle": "line", "lineWidth": 1, "fillOpacity": 10, "gradientMode": "opacity", "hideValue": False}, custom__minWidth=230),
                         by("byName", "Failed", unit="percent", decimals=1, color={"mode": "thresholds"}, thresholds=FAILS, custom__cellOptions={"type": "color-text"}, custom__width=90),
                         by("byName", "Under 300 ms", unit="percentunit", decimals=0, color={"mode": "thresholds"}, thresholds=FAST, custom__cellOptions={"type": "color-text"}, custom__width=110),
-                        by("byName", "Memory, of its limit", unit="percentunit", min=0, max=1, color={"mode": "thresholds"}, thresholds=CLOSE, custom__cellOptions={"type": "gauge", "mode": "basic", "valueDisplayMode": "text"}, custom__minWidth=140),
+                        by("byName", "Memory, of its limit", unit="percentunit", min=0, max=1, color={"mode": "thresholds"}, thresholds=CLOSE, custom__cellOptions={"type": "gauge", "mode": "basic", "valueDisplayMode": "text"}, custom__width=230),
                         by("byName", "Restarts", decimals=0, color={"mode": "thresholds"}, thresholds=steps((None, GRAY), (1, WARN)), custom__cellOptions={"type": "color-text"}, custom__width=80),
                         by("byName", "Last version", unit="dateTimeFromNow", custom__width=120)], about="Click an app to see it alone."),
     ], refresh="1m")
 
 def server():
-    psi = lambda what: [q(f'max(rate(node_pressure_{what}_waiting_seconds_total[{RANGE}]))', "Waiting")]
-    wait = dict(unit="percentunit", custom={"axisSoftMax": 0.25})
-    felt = steps((None, GOOD), (0.2, WARN), (0.5, BAD))
+    wait = lambda what, name: q(f'max(rate(node_pressure_{what}_waiting_seconds_total[{RANGE}]))', name)
     mode = lambda m: f'sum(rate(node_cpu_seconds_total{{mode=~"{m}"}}[{RANGE}])) / count(count by (cpu) (node_cpu_seconds_total))'
     pair = [by("byRegexp", "/Written|Sent/", color={"mode": "fixed", "fixedColor": VIOLET})]
     public = 'device!~"lo|veth.*|cni.*|flannel.*|docker.*|br-.*|ms-.*|kube.*"'
-    return dashboard("server", "Server", "Is the machine the limit, and which part of it? Left: how much is used. Right: how long work waits for it.", [
-        lines("CPU", (0, 0, 12, 7), [q(mode("user|nice"), "Programs"), q(mode("system|irq|softirq"), "Kernel"), q(mode("iowait"), "Waiting for disk"), q(mode("steal"), "Taken by the host")], stack=True, unit="percentunit", defaults={"min": 0, "max": 1},
+    return dashboard("server", "Server", "Is the machine the limit, and which part of it?", [
+        lines("CPU", (0, 0, 8, 8), [q(mode("user|nice"), "Programs"), q(mode("system|irq|softirq"), "Kernel"), q(mode("iowait"), "Waiting for disk"), q(mode("steal"), "Taken by the host")], stack=True, unit="percentunit", defaults={"min": 0, "max": 1},
               overrides=[color("Programs", BLUE), color("Kernel", VIOLET), color("Waiting for disk", WARN), color("Taken by the host", BAD)], about="Taken by the host is time this VPS asked for and its neighbours got."),
-        alarm("Waiting for CPU", (12, 0, 12, 7), psi("cpu"), felt, about="Share of time in which at least one program was ready and had no CPU. It turns amber at 20%, where people start to feel it.", **wait),
-        lines("Memory", (0, 7, 12, 7), [q('sum(%s)' % (MEM % ""), "Apps in the cluster"), q('max(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) - sum(%s)' % (MEM % ""), "Streaming server and system"), q("max(node_memory_MemAvailable_bytes)", "Available")], stack=True, unit="bytes", defaults={"min": 0},
+        lines("Memory", (8, 0, 8, 8), [q('sum(%s)' % (MEM % ""), "Apps in the cluster"), q('max(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) - sum(%s)' % (MEM % ""), "Streaming server and system"), q("max(node_memory_MemAvailable_bytes)", "Available")], stack=True, unit="bytes", defaults={"min": 0},
               overrides=[color("Apps in the cluster", BLUE), color("Streaming server and system", VIOLET), color("Available", GRAY, custom__fillOpacity=10)]),
-        alarm("Waiting for memory", (12, 7, 12, 7), psi("memory"), felt, about="Share of time in which a program stopped because memory had to be freed or read back from swap.", **wait),
-        lines("Disk", (0, 14, 12, 7), [q(f'sum(rate(node_disk_read_bytes_total{{device!~"loop.*|dm-.*"}}[{RANGE}]))', "Read"), q(f'sum(rate(node_disk_written_bytes_total{{device!~"loop.*|dm-.*"}}[{RANGE}]))', "Written")], unit="Bps", overrides=pair, defaults={"min": 0}),
-        alarm("Waiting for disk", (12, 14, 12, 7), psi("io"), felt, **wait),
-        lines("Network", (0, 21, 12, 7), [q(f'sum(rate(node_network_receive_bytes_total{{{public}}}[{RANGE}]))', "Received"), q(f'sum(rate(node_network_transmit_bytes_total{{{public}}}[{RANGE}]))', "Sent")], unit="Bps", overrides=pair, defaults={"min": 0}, about="Only the public interface: the internal ones count the same bytes again."),
-        lines("Swap", (12, 21, 12, 7), [q("max(node_memory_SwapTotal_bytes - node_memory_SwapFree_bytes)", "In swap")], unit="bytes", legend=False, defaults={"min": 0, "color": {"mode": "fixed", "fixedColor": VIOLET}}, about="Full swap is harmless while Waiting for memory stays flat."),
+        lines("Time lost waiting", (16, 0, 8, 8), [wait("cpu", "For CPU"), wait("memory", "For memory"), wait("io", "For disk")], unit="percentunit", defaults={"min": 0, "thresholds": steps((None, GOOD), (0.5, BAD))}, custom={"axisSoftMax": 0.6, "thresholdsStyle": {"mode": "dashed"}},
+              overrides=[color("For CPU", BLUE), color("For memory", VIOLET), color("For disk", TEAL)], about="Share of time in which a program was ready to work and something was missing. Above the red line, people feel it."),
+        lines("Disk", (0, 8, 8, 8), [q(f'sum(rate(node_disk_read_bytes_total{{device!~"loop.*|dm-.*"}}[{RANGE}]))', "Read"), q(f'sum(rate(node_disk_written_bytes_total{{device!~"loop.*|dm-.*"}}[{RANGE}]))', "Written")], unit="Bps", overrides=pair, defaults={"min": 0}),
+        lines("Network", (8, 8, 8, 8), [q(f'sum(rate(node_network_receive_bytes_total{{{public}}}[{RANGE}]))', "Received"), q(f'sum(rate(node_network_transmit_bytes_total{{{public}}}[{RANGE}]))', "Sent")], unit="Bps", overrides=pair, defaults={"min": 0}, about="Only the public interface: the internal ones count the same bytes again."),
+        lines("Swap", (16, 8, 8, 8), [q("max(node_memory_SwapTotal_bytes - node_memory_SwapFree_bytes)", "In swap")], unit="bytes", legend=False, defaults={"min": 0, "color": {"mode": "fixed", "fixedColor": VIOLET}}, about="Full swap is harmless while the time lost waiting for memory stays flat."),
     ], refresh="1m")
 
 def cluster():
@@ -174,12 +167,12 @@ def traffic():
     w = 'entrypoint="websecure"'
     s = lambda m, more="": f'traefik_service_{m}{{namespace!~"kube-system|sso"{more}}}'
     return dashboard("traffic", "Traffic", "Who is visited, how fast, and what fails?", [
-        bars("Requests per minute", (0, 0, 24, 8), results("traefik_entrypoint_requests_total", w), unit="short", overrides=RESULTS, interval="5m", about="Everything that reaches port 443, including what the sign-in refuses."),
-        ranking("Requests failed, by app", (0, 8, 8, 7), [now(f'topk(8, sum by (namespace) (round(increase({s("requests_total", ", code=~" + chr(34) + "5.." + chr(34))}[$__range]))) > 0)', "{{namespace}}")], to="/d/app-", unit="short", defaults={"min": 0, "decimals": 0, "color": {"mode": "thresholds"}, "thresholds": steps((None, GOOD), (1, BAD))}, empty="Nothing failed"),
-        ranking("Slower than 1.2 s, by app", (8, 8, 8, 7), [now(f'topk(8, 1 - sum by (namespace) (increase({s("request_duration_seconds_bucket", ", " + HTTP + ", le=" + chr(34) + "1.2" + chr(34))}[$__range])) / sum by (namespace) (increase({s("request_duration_seconds_count", ", " + HTTP)}[$__range])) > 0.005)', "{{namespace}}")], to="/d/app-", unit="percentunit", defaults={"min": 0, "max": 1, "decimals": 0, "color": {"mode": "fixed", "fixedColor": WARN}}, about="Plain requests only. A WebSocket or a streamed answer lasts as long as it is open, which is not slowness."),
-        ranking("Data sent, by app", (16, 8, 8, 7), [now(f'topk(8, sum by (namespace) (increase({s("responses_bytes_total")}[$__range])))', "{{namespace}}")], to="/d/app-", unit="decbytes", defaults={"min": 0}),
-        lines("Open connections", (0, 15, 8, 8), [q(f'sum(traefik_open_connections{{{w}}})', "Open")], legend=False, defaults={"min": 0}),
-        grid("Certificates", (8, 15, 16, 8), [table('min by (namespace, name) (certmanager_certificate_not_after_timestamp_seconds - time())'), table('min by (namespace, name) (certmanager_certificate_ready_status{condition="True"})')],
+        bars("Requests per minute", (0, 0, 24, 7), results("traefik_entrypoint_requests_total", w), unit="short", overrides=RESULTS, interval="5m", about="Everything that reaches port 443, including what the sign-in refuses."),
+        ranking("Requests failed, by app", (0, 7, 8, 6), [now(f'topk(6, sum by (namespace) (round(increase({s("requests_total", ", code=~" + chr(34) + "5.." + chr(34))}[$__range]))) > 0)', "{{namespace}}")], to="/d/app-", unit="short", defaults={"min": 0, "decimals": 0, "color": {"mode": "thresholds"}, "thresholds": steps((None, GOOD), (1, BAD))}, empty="Nothing failed"),
+        ranking("Slower than 1.2 s, by app", (8, 7, 8, 6), [now(f'topk(6, 1 - sum by (namespace) (increase({s("request_duration_seconds_bucket", ", " + HTTP + ", le=" + chr(34) + "1.2" + chr(34))}[$__range])) / sum by (namespace) (increase({s("request_duration_seconds_count", ", " + HTTP)}[$__range])) > 0.005)', "{{namespace}}")], to="/d/app-", unit="percentunit", defaults={"min": 0, "max": 1, "decimals": 0, "color": {"mode": "fixed", "fixedColor": WARN}}, about="Plain requests only. A WebSocket or a streamed answer lasts as long as it is open, which is not slowness."),
+        ranking("Data sent, by app", (16, 7, 8, 6), [now(f'topk(6, sum by (namespace) (increase({s("responses_bytes_total")}[$__range])))', "{{namespace}}")], to="/d/app-", unit="decbytes", defaults={"min": 0}),
+        lines("Open connections", (0, 13, 8, 7), [q(f'sum(traefik_open_connections{{{w}}})', "Open")], legend=False, defaults={"min": 0}),
+        grid("Certificates", (8, 13, 16, 7), [table('min by (namespace, name) (certmanager_certificate_not_after_timestamp_seconds - time())'), table('min by (namespace, name) (certmanager_certificate_ready_status{condition="True"})')],
              {"name": "Certificate", "namespace": "App", "Value #B": "State", "Value #A": "Expires in"}, sort="-Expires in",
              overrides=[by("byName", "App", mappings=names()), by("byName", "State", mappings=[{"type": "value", "options": {"0": {"text": "Not ready", "color": BAD}, "1": {"text": "Ready", "color": GOOD}}}], custom__cellOptions={"type": "color-text"}, custom__width=100),
                         by("byName", "Expires in", unit="s", decimals=0, min=0, max=90 * 86400, color={"mode": "thresholds"}, thresholds=steps((None, BAD), (14 * 86400, WARN), (25 * 86400, GOOD)), custom__cellOptions={"type": "gauge", "mode": "basic", "valueDisplayMode": "text"})], about="Renewed by themselves 30 days before the end. Under 25 days, the renewal is failing."),
@@ -215,39 +208,39 @@ def logbook():
     find = {"name": "find", "label": "Containing", "type": "textbox", "query": "", "current": {"text": "", "value": ""}}
     base = '{namespace=~"$namespace"} |~ "(?i)$find" | detected_level=~"$level"'
     return dashboard("logs", "Logs", "What did it say at that moment?", [
-        bars("Lines", (0, 0, 24, 5), [q(f'sum by (detected_level) (count_over_time({base} [$__auto]))', "{{detected_level}}")], source=LOKI, maxDataPoints=120, overrides=[by("byRegexp", "/err.*|fatal|critical/", color={"mode": "fixed", "fixedColor": BAD}), by("byRegexp", "/warn.*/", color={"mode": "fixed", "fixedColor": WARN})]),
-        ranking("Who writes the most", (0, 5, 6, 21), [q(f'sort_desc(topk(12, sum by (namespace, container) (count_over_time({base} [$__range]))))', queryType="instant")], source=LOKI, rows=True, unit="short", defaults={"displayName": "${__data.fields.namespace} / ${__data.fields.container}", "min": 0}),
-        logs("What they say", (6, 5, 18, 21), base),
+        bars("Lines", (0, 0, 24, 4), [q(f'sum by (detected_level) (count_over_time({base} [$__auto]))', "{{detected_level}}")], source=LOKI, maxDataPoints=120, overrides=[by("byRegexp", "/err.*|fatal|critical/", color={"mode": "fixed", "fixedColor": BAD}), by("byRegexp", "/warn.*/", color={"mode": "fixed", "fixedColor": WARN})]),
+        ranking("Who writes the most", (18, 4, 6, 17), [q(f'sort_desc(topk(12, sum by (namespace, container) (count_over_time({base} [$__range]))))', queryType="instant")], source=LOKI, rows=True, unit="short", defaults={"displayName": "${__data.fields.namespace} / ${__data.fields.container}", "min": 0}),
+        logs("What they say", (0, 4, 18, 17), base),
     ], variables=[pick, level, find], since="now-1h", rollouts="")
 
 def app(ns):
-    own = OWN.get(ns, lambda n, y: [])(ns, 11)
-    y = max([p["gridPos"]["y"] + p["gridPos"]["h"] for p in own], default=11)
+    own = OWN.get(ns, lambda n, y: [])(ns, 9)
+    y = max([p["gridPos"]["y"] + p["gridPos"]["h"] for p in own], default=9)
     where = f'namespace="{ns}"'
     all_ = f"sum(increase(traefik_service_requests_total{{{where}}}[$__range]))"
     plain = f"traefik_service_request_duration_seconds_%s{{{where}, {HTTP}%s}}[$__range]"
     state = lambda limits, **more: {"color": {"mode": "thresholds"}, "thresholds": limits, "decimals": 0, **more}
     return dashboard(f"app-{ns}", APPS[ns], f"Does {APPS[ns]} answer, how fast, and what does it cost?", [
-        stat("Requests", (0, 0, 6, 4), f"round({all_})", spark=False, unit="locale", defaults={"decimals": 0}, empty="No visits"),
-        stat("Failed", (6, 0, 6, 4), f'100 * (sum(increase(traefik_service_requests_total{{{where}, code=~"5.."}}[$__range])) or 0 * {all_}) / ({all_} > 0)', spark=False, unit="percent", defaults=state(FAILS, decimals=1), empty="No visits"),
-        stat("Answered under 300 ms", (12, 0, 6, 4), f"""sum(increase({plain % ("bucket", ', le="0.3"')})) / (sum(increase({plain % ("count", "")})) > 0)""", spark=False, unit="percentunit", defaults=state(FAST), empty="No visits"),
-        stat("Memory, of its limit", (18, 0, 6, 4), 'max(max by (namespace, pod, container) (%s) / on (namespace, pod, container) %s)' % (MEM % (", " + where), LIMIT % (", " + where)), spark=False, unit="percentunit", defaults=state(CLOSE), empty="No limit", about="The container that is closest to its limit. At 100% the kernel ends it."),
-        bars("Requests per minute", (0, 4, 12, 7), results("traefik_service_requests_total", where), overrides=RESULTS, interval="10m"),
-        lines("How fast it answers", (12, 4, 12, 7), speed(f"{where}, {HTTP}"), stack=True, unit="percentunit", defaults={"min": 0, "max": 1}, overrides=SPEED, interval="10m", about="Share of the answers in each band."),
+        stat("Requests", (0, 0, 6, 3), f"round({all_})", spark=False, unit="locale", defaults={"decimals": 0}, empty="No visits"),
+        stat("Failed", (6, 0, 6, 3), f'100 * (sum(increase(traefik_service_requests_total{{{where}, code=~"5.."}}[$__range])) or 0 * {all_}) / ({all_} > 0)', spark=False, unit="percent", defaults=state(FAILS, decimals=1), empty="No visits"),
+        stat("Answered under 300 ms", (12, 0, 6, 3), f"""sum(increase({plain % ("bucket", ', le="0.3"')})) / (sum(increase({plain % ("count", "")})) > 0)""", spark=False, unit="percentunit", defaults=state(FAST), empty="No visits"),
+        stat("Memory, of its limit", (18, 0, 6, 3), 'max(max by (namespace, pod, container) (%s) / on (namespace, pod, container) %s)' % (MEM % (", " + where), LIMIT % (", " + where)), spark=False, unit="percentunit", defaults=state(CLOSE), empty="No limit", about="The container that is closest to its limit. At 100% the kernel ends it."),
+        bars("Requests per minute", (0, 3, 12, 6), results("traefik_service_requests_total", where), overrides=RESULTS, interval="10m"),
+        lines("How fast it answers", (12, 3, 12, 6), speed(f"{where}, {HTTP}"), stack=True, unit="percentunit", defaults={"min": 0, "max": 1}, overrides=SPEED, interval="10m", about="Share of the answers in each band."),
         *own,
-        lines("Memory", (0, y, 12, 7), [q(f'sum by (container) ({MEM % (", " + where)})', "{{container}}")], unit="bytes", defaults={"min": 0}, overrides=PARTS),
-        lines("CPU", (12, y, 12, 7), [q(f'sum by (container) (rate({CPU % (", " + where)}[{RANGE}])) / {CORES}', "{{container}}")], unit="percentunit", defaults={"min": 0}, overrides=PARTS, about="Share of the whole server."),
-        logs("Warnings and errors", (0, y + 7, 24, 8), f'{{namespace="{ns}"}} | detected_level=~"warn.*|err.*|fatal|critical"', empty="No warnings, no errors", links=[{"title": "Read everything it wrote", "url": f"/d/logs?var-namespace={ns}&${{__url_time_range}}"}]),
+        lines("Memory", (0, y, 12, 6), [q(f'sum by (container) ({MEM % (", " + where)})', "{{container}}")], unit="bytes", defaults={"min": 0}, overrides=PARTS),
+        lines("CPU", (12, y, 12, 6), [q(f'sum by (container) (rate({CPU % (", " + where)}[{RANGE}])) / {CORES}', "{{container}}")], unit="percentunit", defaults={"min": 0}, overrides=PARTS, about="Share of the whole server."),
+        logs("Warnings and errors", (0, y + 6, 24, 7), f'{{namespace="{ns}"}} | detected_level=~"warn.*|err.*|fatal|critical"', empty="No warnings, no errors", links=[{"title": "Read everything it wrote", "url": f"/d/logs?var-namespace={ns}&${{__url_time_range}}"}]),
     ], tags=("app",), rollouts=where)
 
 def chesskernel(n, y):
     s = 'chesskernel_stockfish_duration_seconds'
-    return [lines("Games and players", (0, y, 12, 7), [q("max(chesskernel_socket_connections)", "Connected"), q("max(chesskernel_games_active)", "Games in progress")], defaults={"min": 0, "decimals": 0}, overrides=[color("Connected", BLUE), color("Games in progress", VIOLET)]),
-            lines("Engine answers in under 3 s", (12, y, 12, 7), [q(f'sum by (op) (rate({s}_bucket{{le="3"}}[30m])) / sum by (op) (rate({s}_count[30m]))', "{{op}}")], unit="percentunit", defaults={"min": 0, "max": 1}, overrides=[color("bestmove", BLUE), color("analyze", VIOLET)], about="Stockfish shares the two cores with everything else.")]
+    return [lines("Games and players", (0, y, 12, 6), [q("max(chesskernel_socket_connections)", "Connected"), q("max(chesskernel_games_active)", "Games in progress")], defaults={"min": 0, "decimals": 0}, overrides=[color("Connected", BLUE), color("Games in progress", VIOLET)]),
+            lines("Engine answers in under 3 s", (12, y, 12, 6), [q(f'sum by (op) (rate({s}_bucket{{le="3"}}[30m])) / sum by (op) (rate({s}_count[30m]))', "{{op}}")], unit="percentunit", defaults={"min": 0, "max": 1}, overrides=[color("bestmove", BLUE), color("analyze", VIOLET)], about="Stockfish shares the two cores with everything else.")]
 def pixelhub(n, y):
     per = lambda m: f'sum(round(increase({m}[1h])))'
-    return [lines("People", (0, y, 12, 7), [q("max(pixelhub_players_connected)", "In the world"), q("sum(livekit_participant_total)", "In voice")], defaults={"min": 0, "decimals": 0}, overrides=[color("In the world", BLUE), color("In voice", VIOLET)]),
-            bars("What they do, per hour", (12, y, 12, 7), [q(per("pixelhub_chat_messages_total"), "Messages"), q(per("pixelhub_players_joined_total"), "Arrivals"), q(per("pixelhub_voice_tokens_issued_total"), "Joined voice")], interval="1h", overrides=[color("Messages", BLUE), color("Arrivals", TEAL), color("Joined voice", VIOLET)])]
+    return [lines("People", (0, y, 12, 6), [q("max(pixelhub_players_connected)", "In the world"), q("sum(livekit_participant_total)", "In voice")], defaults={"min": 0, "decimals": 0}, overrides=[color("In the world", BLUE), color("In voice", VIOLET)]),
+            bars("What they do, per hour", (12, y, 12, 6), [q(per("pixelhub_chat_messages_total"), "Messages"), q(per("pixelhub_players_joined_total"), "Arrivals"), q(per("pixelhub_voice_tokens_issued_total"), "Joined voice")], interval="1h", overrides=[color("Messages", BLUE), color("Arrivals", TEAL), color("Joined voice", VIOLET)])]
 def media(n, y):
     return [states("Do the apps answer?", (0, y, 24, 7), [q('max by (id) (core_service_up)', "{{id}}")], [{"type": "value", "options": {"0": {"text": "No answer", "color": BAD}, "1": {"text": "Answers", "color": GOOD}}}], about="Core asks them every minute. Kubernetes does not see Docker.")]
 def capoaberto(n, y):
@@ -270,12 +263,12 @@ def sales():
     money = dict(unit="prefix:R$ ", spark=False, defaults={"decimals": 0})
     funnel = [("Previews", "preview_granted|preview_anonymous_granted"), ("Checkouts", "checkout_started"), ("Payments", "payment_confirmed"), ("Reports delivered", "report_ready")]
     return dashboard("capoaberto-product", "Capô Aberto: sales", "Is it selling, and where do people stop?", [
-        stat("Sold", (0, 0, 6, 4), f'({grew("capoaberto_gmv_cents_total")}) / 100', about="In this period, from the database.", **{**money, "defaults": {"decimals": 0, "color": {"mode": "fixed", "fixedColor": GOOD}}}),
-        stat("Paid to the supplier", (6, 0, 6, 4), f'({grew("capoaberto_provider_cost_cents_recorded")}) / 100', **money),
-        stat("New accounts", (12, 0, 6, 4), grew("capoaberto_users_total"), spark=False, defaults={"decimals": 0}),
-        stat("Refunded", (18, 0, 6, 4), ev("report_refunded"), spark=False, defaults={"decimals": 0, "color": {"mode": "thresholds"}, "thresholds": steps((None, GOOD), (1, WARN))}),
-        ranking("Where people stop", (0, 4, 12, 8), [now(ev(e), name) for name, e in funnel], unit="locale", defaults={"min": 0, "decimals": 0}),
-        bars("Payments per hour", (12, 4, 12, 8), [q(f'sum(increase(capoaberto_events_total{{{w}, event="{e}"}}[1h]))', name) for name, e in (("Paid", "payment_confirmed"), ("Given up", "payment_cancelled"))], interval="1h", defaults={"decimals": 0}, overrides=[color("Paid", GOOD), color("Given up", GRAY)]),
+        stat("Sold", (0, 0, 6, 3), f'({grew("capoaberto_gmv_cents_total")}) / 100', about="In this period, from the database.", **{**money, "defaults": {"decimals": 0, "color": {"mode": "fixed", "fixedColor": GOOD}}}),
+        stat("Paid to the supplier", (6, 0, 6, 3), f'({grew("capoaberto_provider_cost_cents_recorded")}) / 100', **money),
+        stat("New accounts", (12, 0, 6, 3), grew("capoaberto_users_total"), spark=False, defaults={"decimals": 0}),
+        stat("Refunded", (18, 0, 6, 3), ev("report_refunded"), spark=False, defaults={"decimals": 0, "color": {"mode": "thresholds"}, "thresholds": steps((None, GOOD), (1, WARN))}),
+        ranking("Where people stop", (0, 3, 12, 8), [now(ev(e), name) for name, e in funnel], unit="locale", defaults={"min": 0, "decimals": 0}),
+        bars("Payments per hour", (12, 3, 12, 8), [q(f'sum(increase(capoaberto_events_total{{{w}, event="{e}"}}[1h]))', name) for name, e in (("Paid", "payment_confirmed"), ("Given up", "payment_cancelled"))], interval="1h", defaults={"decimals": 0}, overrides=[color("Paid", GOOD), color("Given up", GRAY)]),
     ], tags=("app",), since="now-5d", rollouts='namespace="capoaberto"')
 
 def written(d):

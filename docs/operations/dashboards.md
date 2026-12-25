@@ -6,8 +6,8 @@ Grafana answers "what happened, and why". [Core](https://core.lab.mateuseap.com)
 
 | Folder | Dashboard | The question it answers |
 |--------|-----------|-------------------------|
-| Homelab | **Homelab** | What changed, and when? Requests, failures, CPU and memory on one clock, and every app in one table |
-| Homelab | **Server** | Is the machine the limit, and which part of it? On the left how much is used, on the right how long work waits for it |
+| Homelab | **Homelab** | Is everything well, and which app is not? Four numbers, two charts, and every app in one table |
+| Homelab | **Server** | Is the machine the limit, and which part of it? Six charts on one screen, one of them the time that work lost waiting |
 | Homelab | **Cluster** | Which workload misbehaves, and why did it restart? |
 | Homelab | **Traffic** | Who is visited, how fast, what fails, and which certificate ends first? |
 | Homelab | **Storage** | When does the disk fill, and is the data safe? |
@@ -16,7 +16,7 @@ Grafana answers "what happened, and why". [Core](https://core.lab.mateuseap.com)
 | Apps | **One page per app** | Does it answer, how fast, what does it cost, and what went wrong? Some have a section of their own |
 | Apps | **Capô Aberto: sales** | Is it selling, and where do people stop? |
 
-The row of links on top goes from one to the other and keeps the period. Clicking an app in a table opens its page.
+Each page fits about one screen of a laptop, and one column on a phone. The row of links on top goes from one to the other and keeps the period. Clicking an app in a table opens its page.
 
 ## Colours
 
