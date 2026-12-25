@@ -1,0 +1,886 @@
+{
+ "at": 1798178256,
+ "images": {
+  "curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c": {
+   "id": "curl",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:curlimages-curl-8.24.0-202612250541@sha256:ab0e2fb475f456eaa3697bb768f5a80e260fd9eeb6ac76ac5bed31222ad8f291",
+   "before": [
+    0,
+    7
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177325
+  },
+  "decolua/9router@sha256:3bca9fc1dfde6986ec6b018b079c66a49848d2b372d68501c6a9793ee3790bb5": {
+   "id": "9router",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:decolua-9router-3bca9fc1dfde6986ec6b018b079c66a49848d2b372d68501c6a9793ee3790bb5-202612250542@sha256:3c8b918ddb87a55c824583f7464f90bb80f8b48521d2c09c91c04d72b48577d0",
+   "before": [
+    1,
+    38
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177358
+  },
+  "docker.io/bitnami/sealed-secrets-controller:0.41.2": {
+   "id": "sealed-secrets",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:bitnami-sealed-secrets-controller-0.41.2-202612250542@sha256:2e149a466dfbc7482718d49c28466a4db4f194e5ef856697aac6f0b5fa178f50",
+   "before": [
+    0,
+    7
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177435
+  },
+  "docker.io/clamav/clamav:1.4.7@sha256:e52e6f2993b54546561fc1f574e5ceba98c05f1b09fc74471f54297cabb3f89b": {
+   "id": "clamav",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:clamav-clamav-1.4.7-202612250542@sha256:9e02478841eafd3d20d4644ce4acb99b19147e89fa57ca394b0bc017e01c5142",
+   "before": [
+    0,
+    3
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177338
+  },
+  "docker.io/clamav/clamav:1.5.5@sha256:46eb6eaa5c37f92e472b9347090a5bb09f6d2ed57a0fce36af0843ddea98eddd": {
+   "id": "clamav",
+   "runs": false,
+   "given": "ghcr.io/mateuseap/safe:clamav-clamav-1.5.5-202612250542@sha256:f4b3c8142b3623a8663975a267b74ddf6e245216aa83bddb5b820c68a26ffad5",
+   "before": [
+    0,
+    3
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177345
+  },
+  "docker.io/grafana/alloy:v1.23.0": {
+   "id": "alloy",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:grafana-alloy-v1.23.0-202612250542@sha256:1cbfbadc9da3080c4215c07c5ec3212ac1dbc8e8cff249a644b93c6555b47853",
+   "before": [
+    0,
+    3
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798178244
+  },
+  "docker.io/grafana/grafana:13.4.1-distroless": {
+   "id": "monitoring",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:grafana-grafana-13.4.1-distroless-202612250542@sha256:f716ec14c23c9890022c74e07bdd03560b6b964afa6fee29892d4e0a1edc70ba",
+   "before": [
+    0,
+    8
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177517
+  },
+  "docker.io/grafana/loki:3.7.11": {
+   "id": "loki",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:grafana-loki-3.7.11-202612250542@sha256:deb285b702bec7f0306451600371b448baf8e23cd78ef53cbd4bb0215528073b",
+   "before": [
+    0,
+    5
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177561
+  },
+  "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771": {
+   "id": "jellyfin",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:jellyfin-jellyfin-12.4-202612250542@sha256:234a446dddce0758690ad72440a216147d0d9c8477f1227d94f1a8140388aa5b",
+   "before": [
+    1,
+    164
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177439
+  },
+  "docker.io/library/busybox:1.38.0": {
+   "id": "monitoring",
+   "runs": true,
+   "given": null,
+   "before": [
+    0,
+    0
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177226
+  },
+  "docker.io/restic/restic:0.17.3@sha256:8f5a62b422a2cb1277ea0dd6e826fe1acf649e5b9f02d60e5268d5fd1976255a": {
+   "id": "restic",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:restic-restic-0.17.3-202612250542@sha256:4c50c96be34e57a56873fb67ed3690e64a1d297047dc9c524276bfb2900d8247",
+   "before": [
+    7,
+    80
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177492
+  },
+  "docker.io/restic/restic:0.20.0@sha256:93999df80d4ac6cb148e82d2ef1fe6a81996f17ff535e772723538211b31555a": {
+   "id": "restic",
+   "runs": false,
+   "given": "ghcr.io/mateuseap/safe:restic-restic-0.20.0-202612250542@sha256:40fae35bdc9fcc33ca8a63d00da4a6f2442a44dfe1d0022bfea3f75198fed55c",
+   "before": [
+    0,
+    19
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177408
+  },
+  "ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36": {
+   "id": "trivy",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:aquasecurity-trivy-0.77.0-202612250541@sha256:e4a0ff6b592597e541ca3d5ba963044f04d44a771729302e443d3ef5333a5425",
+   "before": [
+    0,
+    14
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177628
+  },
+  "ghcr.io/dexidp/dex:v2.46.0": {
+   "id": "argocd",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:dexidp-dex-v2.46.0-202612250542@sha256:4e8fc4fef53cd6cd41547b6ec317a687f42b8e189223598ad9cf1df903e67d36",
+   "before": [
+    0,
+    44
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177456
+  },
+  "ghcr.io/home-operations/bazarr:1.6.3@sha256:5afbb62d26aab61e98f0e238176d0d0e06618c17f48e02a7c201262de2bfe1a9": {
+   "id": "bazarr",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:home-operations-bazarr-1.6.3-202612250542@sha256:0341619a927e7c86851dc47ff457759f4becd56cd100357c37baeb5b0d89c20b",
+   "before": [
+    2,
+    19
+   ],
+   "after": [
+    1,
+    1
+   ],
+   "left": [
+    {
+     "id": "CVE-2024-23342",
+     "name": "ecdsa",
+     "level": "high",
+     "fixed": "",
+     "why": "Measures the time of signatures made with a private key. Bazarr never makes one: the library only arrives with its OIDC, which is off here."
+    },
+    {
+     "id": "CVE-2026-85394",
+     "name": "python-jose",
+     "level": "critical",
+     "fixed": "",
+     "why": "Forges a sign-in in the OIDC of Bazarr, which is off here. It also refuses the kind of token that the attack needs."
+    }
+   ],
+   "tried": [
+    [
+     "CVE-2024-23342",
+     "ecdsa"
+    ],
+    [
+     "CVE-2026-85394",
+     "python-jose"
+    ]
+   ],
+   "at": 1798177350
+  },
+  "ghcr.io/home-operations/prowlarr:3.2.1.5871@sha256:7c632a95c5a5d131c7df5a448eb022b7d4c0634836bea2196efae24fbdce16dc": {
+   "id": "prowlarr",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:home-operations-prowlarr-3.2.1.5871-202612250541@sha256:51f367d5e9bdca846a623138b9fc3ba40ecd800290e2f88e1b24afe6f8f56cd5",
+   "before": [
+    0,
+    10
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177332
+  },
+  "ghcr.io/home-operations/radarr:7.1.1.11035@sha256:413f77b7d1620fab6cf6910f1872d86326d0f18bb6eef9c5c98cdbb497670a2c": {
+   "id": "radarr",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:home-operations-radarr-7.1.1.11035-202612250542@sha256:d21e8ebcbf3e070f0ca49d2ccecb4f830d1beba94338422f77454e24197c5dde",
+   "before": [
+    0,
+    22
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177349
+  },
+  "ghcr.io/home-operations/radarr:7.1.2.11103@sha256:ea10683a300bada07014f0aced845487aeef8b0956e179b9a183bcfcb7c9ef73": {
+   "id": "radarr",
+   "runs": false,
+   "given": "ghcr.io/mateuseap/safe:home-operations-radarr-7.1.2.11103-202612250542@sha256:0e548fc8d6cb80bc7d1e7fc9b783d3c5c3fee88c7f027cb8d617e5a5a9ae2d73",
+   "before": [
+    0,
+    13
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177347
+  },
+  "ghcr.io/home-operations/sonarr:5.0.0.3190@sha256:fe7ae20ae8230a13bf1cc6998cc322fbbc7c58b1fb898bf73e8beda7c98f8843": {
+   "id": "sonarr",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:home-operations-sonarr-5.0.0.3190-202612250541@sha256:f2ca822138e2f33ecad51f415027d5c604e9a47bb7ac1af79c31ad25be40e1bb",
+   "before": [
+    0,
+    13
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177334
+  },
+  "ghcr.io/seerr-team/seerr:v3.5.2@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2": {
+   "id": "seerr",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:seerr-team-seerr-v3.5.2-202612250542@sha256:d20c6cd52893d2c62d055854ec9d1f08625ee0da78210d4b0d0c70e9d7e2ceba",
+   "before": [
+    1,
+    56
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177355
+  },
+  "livekit/livekit-server:v1.14.1@sha256:d5156d09b1053fd51a11d4cb568031185813044ea6a93a19363705fa270b1b3c": {
+   "id": "livekit",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:livekit-livekit-server-v1.14.1-202612250542@sha256:1ab86e7e7165ba7b5e67417eb37930d62318d6665e63c53058df921d231cd373",
+   "before": [
+    0,
+    12
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177413
+  },
+  "lscr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls495@sha256:af8cc154ff9011302b023e3e9b62366e6c5abaadacb9cbb18b8c346a2802835e": {
+   "id": "qbittorrent",
+   "runs": true,
+   "given": null,
+   "before": [
+    0,
+    0
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177247
+  },
+  "lscr.io/linuxserver/qbittorrent:5.3.2_v2.1.3-ls496@sha256:9bcd82a33cb07a1e22b132f3cc68bb3ac999442da8bed17728d5cf1f4b3eb5af": {
+   "id": "qbittorrent",
+   "runs": false,
+   "given": null,
+   "before": [
+    0,
+    0
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177250
+  },
+  "nginxinc/nginx-unprivileged:1.31.7-alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7": {
+   "id": "nginx",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:nginxinc-nginx-unprivileged-1.31.7-alpine-slim-202612250542@sha256:5973236b3239f6bd6683d586c6a3ab1354b44b999c40de936a440d32b9e76b1b",
+   "before": [
+    0,
+    16
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177332
+  },
+  "postgres:16.16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93": {
+   "id": "postgres",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:postgres-16.16-alpine-202612250542@sha256:c701ac6ef0657a8647bf7a54eb13eeecd40d0d16ee5eecaa215ad22d882fbe9b",
+   "before": [
+    1,
+    32
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177365
+  },
+  "public.ecr.aws/docker/library/redis:8.10.1-alpine": {
+   "id": "argocd",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:redis-8.10.1-alpine-202612250542@sha256:647e055b9a7721d90f69e027a72f3887551fb0a831e8898a592202be6cf6db4e",
+   "before": [
+    0,
+    16
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177341
+  },
+  "python:3.13.18-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e": {
+   "id": "python",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:python-3.13.18-alpine-202612250542@sha256:4681326e710b2ac474cf5719ef012190743b935d997890670d02c9558f6cd45a",
+   "before": [
+    0,
+    9
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177350
+  },
+  "quay.io/argoproj/argocd:v3.6.7": {
+   "id": "argocd",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:argoproj-argocd-v3.6.7-202612250542@sha256:856ababd20acc34fd1413c94231dee3b10cf362e6037d5157f7629ed3e05103d",
+   "before": [
+    1,
+    17
+   ],
+   "after": [
+    1,
+    6
+   ],
+   "left": [
+    {
+     "id": "CVE-2026-116591",
+     "name": "github.com/klauspost/compress",
+     "level": "high",
+     "fixed": "1.20.2"
+    },
+    {
+     "id": "CVE-2026-37236",
+     "name": "github.com/grpc-ecosystem/grpc-gateway",
+     "level": "critical",
+     "fixed": "",
+     "why": "Goes around a proxy that decides by the method of the request. The one in front of ArgoCD asks who you are instead, and ArgoCD checks every permission again."
+    },
+    {
+     "id": "CVE-2026-56851",
+     "name": "golang.org/x/text",
+     "level": "high",
+     "fixed": "0.41.0"
+    },
+    {
+     "id": "CVE-2026-56854",
+     "name": "golang.org/x/crypto",
+     "level": "high",
+     "fixed": "0.55.0"
+    },
+    {
+     "id": "CVE-2026-78661",
+     "name": "golang.org/x/net",
+     "level": "high",
+     "fixed": "0.62.0"
+    },
+    {
+     "id": "CVE-2026-78669",
+     "name": "golang.org/x/net",
+     "level": "high",
+     "fixed": "0.60.0"
+    },
+    {
+     "id": "CVE-2026-97044",
+     "name": "golang.org/x/net",
+     "level": "high",
+     "fixed": "0.64.0"
+    }
+   ],
+   "tried": [
+    [
+     "CVE-2026-116591",
+     "github.com/klauspost/compress"
+    ],
+    [
+     "CVE-2026-37236",
+     "github.com/grpc-ecosystem/grpc-gateway"
+    ],
+    [
+     "CVE-2026-56851",
+     "golang.org/x/text"
+    ],
+    [
+     "CVE-2026-56854",
+     "golang.org/x/crypto"
+    ],
+    [
+     "CVE-2026-78661",
+     "golang.org/x/net"
+    ],
+    [
+     "CVE-2026-78669",
+     "golang.org/x/net"
+    ],
+    [
+     "CVE-2026-97044",
+     "golang.org/x/net"
+    ]
+   ],
+   "at": 1798177677
+  },
+  "quay.io/jetstack/cert-manager-acmesolver:v1.22.0": {
+   "id": "cert-manager",
+   "runs": true,
+   "given": null,
+   "before": [
+    0,
+    0
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177258
+  },
+  "quay.io/jetstack/cert-manager-cainjector:v1.22.0": {
+   "id": "cert-manager",
+   "runs": true,
+   "given": null,
+   "before": [
+    0,
+    0
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177255
+  },
+  "quay.io/jetstack/cert-manager-controller:v1.22.0": {
+   "id": "cert-manager",
+   "runs": true,
+   "given": null,
+   "before": [
+    0,
+    0
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177257
+  },
+  "quay.io/jetstack/cert-manager-startupapicheck:v1.22.0": {
+   "id": "cert-manager",
+   "runs": true,
+   "given": null,
+   "before": [
+    0,
+    0
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177258
+  },
+  "quay.io/jetstack/cert-manager-webhook:v1.22.0": {
+   "id": "cert-manager",
+   "runs": true,
+   "given": null,
+   "before": [
+    0,
+    0
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177260
+  },
+  "quay.io/kiwigrid/k8s-sidecar:2.18.1": {
+   "id": "monitoring",
+   "runs": true,
+   "given": null,
+   "before": [
+    0,
+    0
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177260
+  },
+  "quay.io/oauth2-proxy/oauth2-proxy:v7.15.6@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048": {
+   "id": "oauth2-proxy",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:oauth2-proxy-oauth2-proxy-v7.15.6-202612250542@sha256:85080cbac7162bb0fba2d1b6f1fc310ad7354818209eacbd7c67fffb518ba1de",
+   "before": [
+    0,
+    5
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177397
+  },
+  "quay.io/prometheus-operator/prometheus-config-reloader:v0.94.2@sha256:a1897c67478bc23434534e91ad3855280771196b1daf17144db9dbcb655bef71": {
+   "id": "alloy",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:prometheus-operator-prometheus-config-reloader-v0.94.2-202612250542@sha256:bb284407de8bf19b27d05183c71fbbccad3a4321f6b0afcda92f278722b846a5",
+   "before": [
+    0,
+    6
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177438
+  },
+  "quay.io/prometheus-operator/prometheus-config-reloader:v0.96.0": {
+   "id": "monitoring",
+   "runs": true,
+   "given": null,
+   "before": [
+    0,
+    0
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177262
+  },
+  "quay.io/prometheus-operator/prometheus-operator:v0.96.0": {
+   "id": "monitoring",
+   "runs": true,
+   "given": null,
+   "before": [
+    0,
+    0
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177262
+  },
+  "quay.io/prometheus/node-exporter:v1.13.1-distroless": {
+   "id": "monitoring",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:prometheus-node-exporter-v1.13.1-distroless-202612250542@sha256:4f6bbb70349eb6fc1a0f0e3543952b9d83e5f768cf6b1683fe18a1d0e32d82e9",
+   "before": [
+    0,
+    6
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177365
+  },
+  "quay.io/prometheus/prometheus:v3.17.0-distroless": {
+   "id": "monitoring",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:prometheus-prometheus-v3.17.0-distroless-202612250542@sha256:17271b333fbc39386b1bb4c922bb17a13e7977da660651ec7c2878d7c8882933",
+   "before": [
+    0,
+    6
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177577
+  },
+  "rancher/klipper-helm:v0.14.2-build20261207": {
+   "id": "k3s",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:rancher-klipper-helm-v0.14.2-build20261207-202612250542@sha256:552c1784937dcfe5e560040803208dc1c70000decc026e247cd7276a2720daa1",
+   "before": [
+    0,
+    10
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177715
+  },
+  "rancher/klipper-lb:v0.4.18": {
+   "id": "k3s",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:rancher-klipper-lb-v0.4.18-202612250542@sha256:c7a312ca66b5366f15cf9d166f7832ebb8d65003d05d5fcbf56a058b50134c6c",
+   "before": [
+    0,
+    6
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177343
+  },
+  "rancher/local-path-provisioner:v0.0.38": {
+   "id": "k3s",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:rancher-local-path-provisioner-v0.0.38-202612250542@sha256:daf4e56706bdca6c5e509ba21919b88fd5d84504b136af009fa12d1969789a9d",
+   "before": [
+    0,
+    6
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177436
+  },
+  "rancher/mirrored-coredns-coredns:1.15.0": {
+   "id": "k3s",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:rancher-mirrored-coredns-coredns-1.15.0-202612250542@sha256:d74d1bdb82bcbe28bdde82d4bf7851b398aa9deaad5396e6ced2d92a072f327a",
+   "before": [
+    0,
+    19
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177451
+  },
+  "rancher/mirrored-library-busybox:1.38.0": {
+   "id": "k3s",
+   "runs": true,
+   "given": null,
+   "before": [
+    0,
+    0
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177267
+  },
+  "rancher/mirrored-library-traefik:3.8.1": {
+   "id": "k3s",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:rancher-mirrored-library-traefik-3.8.1-202612250542@sha256:ead86fd6fc7ad387484a3df1f0dee0cc53b6d36f49a95c3119bcf0fdadf93e3e",
+   "before": [
+    0,
+    19
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177718
+  },
+  "rancher/mirrored-metrics-server:v0.9.1": {
+   "id": "k3s",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:rancher-mirrored-metrics-server-v0.9.1-202612250542@sha256:fb2b1744f4be1d214dcf0ef854a178057d1c556909f9ec99d0281282ccd82cf9",
+   "before": [
+    0,
+    12
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177479
+  },
+  "redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe": {
+   "id": "redis",
+   "runs": true,
+   "given": "ghcr.io/mateuseap/safe:redis-7.4.12-alpine-202612250542@sha256:4004c5bc694278e460696366b6c8228f48ef06afd0dd638dbf33949e64bde36c",
+   "before": [
+    0,
+    13
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177339
+  },
+  "registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.21.0": {
+   "id": "monitoring",
+   "runs": true,
+   "given": null,
+   "before": [
+    0,
+    0
+   ],
+   "after": [
+    0,
+    0
+   ],
+   "left": [],
+   "tried": [],
+   "at": 1798177271
+  }
+ }
+}
