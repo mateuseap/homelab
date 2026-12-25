@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-25T15:43:48+00:00",
+ "checkedAt": "2026-12-25T20:30:44+00:00",
  "repo": "mateuseap/homelab",
  "items": [
   {
@@ -30,26 +30,10 @@
    "services": [
     "radarr"
    ],
-   "pinned": "7.1.1.11035",
+   "pinned": "7.1.2.11103",
    "newest": "7.1.2.11103",
    "notes": "https://github.com/Radarr/Radarr/releases/tag/v7.1.2.11103",
-   "state": "ready",
-   "asks": [
-    "ghcr.io/home-operations/radarr:7.1.2.11103@sha256:ea10683a300bada07014f0aced845487aeef8b0956e179b9a183bcfcb7c9ef73"
-   ],
-   "seen": "2026-12-25T05:57:39+00:00",
-   "released": "2026-12-20T19:58:06+00:00",
-   "safety": {
-    "now": [
-     0,
-     0
-    ],
-    "then": [
-     0,
-     0
-    ]
-   },
-   "pr": 603
+   "state": "current"
   },
   {
    "id": "sonarr",
@@ -113,51 +97,19 @@
    "id": "clamav",
    "name": "ClamAV",
    "services": [],
-   "pinned": "1.4.7",
+   "pinned": "1.5.5",
    "newest": "1.5.5",
    "notes": "https://github.com/Cisco-Talos/clamav/releases/tag/clamav-1.5.5",
-   "state": "ready",
-   "asks": [
-    "docker.io/clamav/clamav:1.5.5@sha256:46eb6eaa5c37f92e472b9347090a5bb09f6d2ed57a0fce36af0843ddea98eddd"
-   ],
-   "seen": "2026-12-25T05:57:38+00:00",
-   "released": "2026-11-18T16:09:58+00:00",
-   "safety": {
-    "now": [
-     0,
-     0
-    ],
-    "then": [
-     0,
-     0
-    ]
-   },
-   "pr": 604
+   "state": "current"
   },
   {
    "id": "restic",
    "name": "restic",
    "services": [],
-   "pinned": "0.17.3",
+   "pinned": "0.20.0",
    "newest": "0.20.0",
    "notes": "https://github.com/restic/restic/releases/tag/v0.20.0",
-   "state": "ready",
-   "asks": [
-    "docker.io/restic/restic:0.20.0@sha256:93999df80d4ac6cb148e82d2ef1fe6a81996f17ff535e772723538211b31555a"
-   ],
-   "seen": "2026-12-25T05:57:39+00:00",
-   "released": "2026-11-19T12:11:52+00:00",
-   "safety": {
-    "now": [
-     0,
-     0
-    ],
-    "then": [
-     0,
-     0
-    ]
-   },
-   "pr": 605
+   "state": "current"
   },
   {
    "id": "oauth2-proxy",
@@ -260,9 +212,29 @@
     "prometheus"
    ],
    "pinned": "96.9.5",
-   "newest": "96.9.5",
-   "notes": "https://github.com/prometheus-community/helm-charts/releases/tag/kube-prometheus-stack-96.9.5",
-   "state": "current"
+   "newest": "96.10.0",
+   "notes": "https://github.com/prometheus-community/helm-charts/releases/tag/kube-prometheus-stack-96.10.0",
+   "state": "reading",
+   "asks": [
+    "docker.io/grafana/grafana:13.4.1-distroless",
+    "docker.io/library/busybox:1.38.0",
+    "quay.io/kiwigrid/k8s-sidecar:2.19.0",
+    "quay.io/prometheus-operator/prometheus-config-reloader:v0.96.0",
+    "quay.io/prometheus-operator/prometheus-operator:v0.96.0",
+    "quay.io/prometheus/node-exporter:v1.13.1-distroless",
+    "quay.io/prometheus/prometheus:v3.17.0-distroless",
+    "registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.21.0"
+   ],
+   "seen": "2026-12-25T20:30:42+00:00",
+   "released": "2026-12-25T17:11:34+00:00",
+   "until": "2026-12-28T17:11:34+00:00",
+   "safety": {
+    "now": [
+     0,
+     0
+    ],
+    "then": null
+   }
   },
   {
    "id": "loki",
@@ -271,9 +243,25 @@
     "loki"
    ],
    "pinned": "22.6.1",
-   "newest": "22.6.1",
-   "notes": "https://github.com/grafana-community/helm-charts/releases/tag/loki-22.6.1",
-   "state": "current"
+   "newest": "22.7.0",
+   "notes": "https://github.com/grafana-community/helm-charts/releases/tag/loki-22.7.0",
+   "state": "resting",
+   "asks": [
+    "docker.io/grafana/loki:3.7.11"
+   ],
+   "seen": "2026-12-25T20:30:42+00:00",
+   "released": "2026-12-25T20:02:44+00:00",
+   "until": "2026-12-28T20:02:44+00:00",
+   "safety": {
+    "now": [
+     0,
+     0
+    ],
+    "then": [
+     0,
+     0
+    ]
+   }
   },
   {
    "id": "alloy",
