@@ -102,9 +102,9 @@ For Capo Aberto, use the `capoaberto/` folder (files are named
 `capoaberto-YYYY-MM-DD.sql.gz`) and the `capoaberto` database. The role that owns
 its tables must exist first; it is created outside the dump.
 
-**Quarterly drill**: restore the latest dump into a scratch database
-(`createdb scratch && psql scratch < dump`) and sanity-check row counts.
-A backup that has never been restored is not a backup.
+The routine **Prove that the backups work** does this every week with the newest
+dump of each database, in a temporary one, and counts what came back. Run it from
+Core before a risky change. A backup that has never been restored is not a backup.
 
 ## Deploy a new version of an app
 
@@ -139,7 +139,7 @@ cp -a "$to"/{db,token} /var/lib/rancher/k3s/server/ && install -m 755 "$to"/k3s 
 systemctl start k3s
 ```
 
-The routine **Copy the cluster itself** keeps the same two things every day, in `/var/backups/homelab`.
+The routine **Copy the cluster itself** keeps the same two things every day, in `/var/backups/homelab`, with the small volumes and the settings of the streaming apps. To take one app back: stop it, unpack its folder of `streaming/` over `/var/lib/media-stack/config/`, start it.
 
 ## Add a new project
 
