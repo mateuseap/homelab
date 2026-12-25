@@ -505,6 +505,29 @@ with tempfile.TemporaryDirectory() as folder:
     w = world(bad=(safe["dns"], "dns:1"))
     assert "did not come back either" in perform("repairs", {"what": "k3s"}, preview=False)["summary"]
 
+# The nightly copy of an app that lives in one SQLite file.
+with tempfile.TemporaryDirectory() as folder:
+    import gzip, sqlite3
+    disk, sent, said = Path(folder, "copy.db"), {}, []
+    with sqlite3.connect(disk) as db:
+        db.execute("create table words(w)")
+        db.execute("insert into words values ('hello')")
+    db.close()
+    was = gitops.kubectl, gitops.r2.put, gitops.r2.names, gitops.r2.delete
+    gitops.kubectl = lambda *a: {"items": {"persistentvolumes": [{"metadata": {"name": "pv1"}, "spec": {"local": {"path": folder}}}], "statefulsets": [],
+                                           "persistentvolumeclaims": [{"metadata": {"namespace": "sotto"}, "spec": {"volumeName": "pv1"}}, {"metadata": {"namespace": "new"}, "spec": {}}]}[a[1]]}
+    gitops.r2.put, gitops.r2.names, gitops.r2.delete = sent.__setitem__, lambda ns: [f"{ns}/2020-01-0{n}-000000.db.gz" for n in range(1, 6)] if ns == "sotto" else [], lambda key: sent.pop(key, said.append(key))
+    job = type("Job", (), {"check": lambda s: None, "say": lambda s, text, level="info": said.append(text)})()
+    assert gitops.save_projects(job)["summary"] == "1 database saved" and said[-2:] == ["sotto/2020-01-01-000000.db.gz", "sotto/2020-01-02-000000.db.gz"], "the old ones leave, and three always stay"
+    [(key, small)] = sent.items()
+    assert key.startswith("sotto/20") and key.endswith(".db.gz") and gzip.decompress(small) == disk.read_bytes()
+    said.clear(); disk.write_bytes(disk.read_bytes()[:5000])
+    try:
+        gitops.save_projects(job); raise SystemExit("a broken copy was accepted")
+    except gitops.Failed:
+        assert not [x for x in said if "2020" in x], "nothing old leaves when the new one is broken"
+    gitops.kubectl, gitops.r2.put, gitops.r2.names, gitops.r2.delete = was
+
 # The signature of S3, against the example that Amazon publishes for listing.
 req = r2.signed("GET", "https://examplebucket.s3.amazonaws.com", "b", "AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", "a/b c.gz", {"prefix": "J", "max-keys": 2}, now=datetime(2013, 5, 24, tzinfo=timezone.utc))
 assert req.full_url == "https://examplebucket.s3.amazonaws.com/b/a/b%20c.gz?max-keys=2&prefix=J" and "Signature=" in req.headers["Authorization"]

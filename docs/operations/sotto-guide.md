@@ -1,76 +1,46 @@
 # Sotto: usage and operations guide
 
-Bilingual English/Portuguese microphone transcription in the browser, with
-AI-generated session summaries through 9Router. Server-side Deepgram streaming;
-no audio is ever written to disk.
+Sotto writes down a meeting while it happens, and keeps it: the words, the sound, notes, decisions and to-dos. How it works inside is in the [Sotto repository](https://github.com/mateuseap/sotto). This page is about how it runs here.
 
 ## Using it
 
-1. Open https://sotto.lab.mateuseap.com
-2. App shows a login page; enter the password. The app hashes it against a
-   stored bcrypt hash and, on success, sets an `httpOnly` cookie that gates
-   the session.
-3. Grant microphone permission when prompted.
-4. Choose English or Portuguese and start the session. Audio streams over
-   WebSocket to the server, the server streams it to Deepgram, and the
-   transcript comes back live.
-5. End the session to request an AI-generated summary through 9Router, then
-   close the tab or start another session.
+1. Open https://sotto.lab.mateuseap.com and enter the password.
+2. **Listen** starts a meeting. Choose a call (your microphone and the tab of the call) or a room (only the microphone, with the voices told apart).
+3. Write notes and press **Mark** at the moments that matter. **Finish** ends it, and the summary arrives in seconds, each sentence with the moment it came from.
+4. The library searches in everything that was said.
 
-Nothing is recorded or stored. Refreshing the page loses the transcript.
+**Whoever has the password sees the same library.** There is one password and no accounts yet. For a conversation that the others should not find, start it **off the record**: nothing of it stays on the server.
 
-## Infra perspective
+## What runs
 
-**Two pods, no database, no PVC.**
+| Component | Image | Memory | Notes |
+|--|--|--|--|
+| `client` | `ghcr.io/mateuseap/sotto-client` | 24-64Mi | nginx with the page. Sends `/api`, WebSocket included, to `server` |
+| `server` | `ghcr.io/mateuseap/sotto-server` | 120-512Mi | Node, with the line to Deepgram and everything that is kept |
 
-| Component | Image | CPU request | Memory | Notes |
-|--|--|--|--|--|
-| `client` | `ghcr.io/mateuseap/sotto-client` | 10m | 24-64Mi | nginx serving static bundle, proxies `/api` and the WebSocket upgrade to `server` |
-| `server` | `ghcr.io/mateuseap/sotto-server` | 50m | 120-300Mi | holds the WebSocket + Deepgram streams |
+**The data** is in the volume `sotto/data`, mounted in `/data`: `sotto.db` (SQLite, the words), `audio/` (the recordings, about 14 MB for an hour) and `copy.db`. Recordings stay for 90 days, or what was chosen in Settings, and use at most 10 GB: above that, or with less than 5 GB free on the disk, a meeting is written down without its sound. The volume does not leave with a prune of ArgoCD.
 
-**Session cap: `MAX_SESSIONS=5`.** Each open session is one live Deepgram
-stream, i.e. real money and one held connection on a 2 vCPU node. The 6th
-concurrent session gets rejected, not queued. This is the actual capacity
-ceiling, not the auth gate, which only keeps strangers out.
+**Backup:** the server leaves a clean copy of the database in `/data/copy.db` every six hours. The routine **Back up the databases of your projects** opens it, checks it and sends it to `sotto/` in Cloudflare R2 every night, and keeps 14 days. The recordings are not copied.
 
-**Deploy strategy is `Recreate`, not `RollingUpdate`,** on the server. A
-rolling update would briefly run two server pods, doubling concurrent
-Deepgram streams against the same key. Recreate means a deploy drops all
-live sessions for a few seconds instead.
+**To restore it:**
 
-**Access control:** app-level login, not Traefik `BasicAuth`. The password
-is hashed with bcrypt and stored (sealed) as `LOGIN_PASSWORD_HASH`; on
-success the server sets an `httpOnly` cookie that gates the rest of the
-session. Replaces the old `middleware.yaml` + `auth-secret.yaml` pair
-and the baked-in `SESSION_TOKEN` flow.
+```bash
+kubectl -n sotto scale deployment/server --replicas=0
+D=$(kubectl get pv "$(kubectl -n sotto get pvc data -o jsonpath='{.spec.volumeName}')" -o jsonpath='{.spec.local.path}{.spec.hostPath.path}')
+gunzip -c <the file from R2>.db.gz > "$D/sotto.db" && rm -f "$D"/sotto.db-wal "$D"/sotto.db-shm && chown 1000:1000 "$D/sotto.db"
+kubectl -n sotto scale deployment/server --replicas=1
+```
 
-**Secrets:** `deepgram-api-key`, the bcrypt hash `login-password-hash`, and
-`summary-api-key` live in `apps/sotto/sealed-secrets.yaml`, sealed with the
-cluster's public key. Rotating one means re-sealing with `kubeseal --raw --cert`
-against the same field name (see `docs/RUNBOOK.md`) and replacing only that
-ciphertext line, never the whole file. `SUMMARY_MODEL` selects the model used
-through 9Router for session summaries. It names one model of the OpenCode Go
-plan: the `free` combo depends on models that OpenCode retires without notice
-and on a small usage allowance.
+**Three meetings at once** (`MAX_SESSIONS`). Each one is a paid line to Deepgram, open while it lasts. The fourth is refused, with the reason on the screen.
 
-**Cost model:** Deepgram bills per audio-minute streamed. Nothing transcribes
-when no one is connected, so transcription idle cost is zero. Worst case is
-5 concurrent sessions maxed out until someone notices the credit draining.
-There is no transcription cache or free retry, every second of audio is a
-paid second upstream. Summary requests use 9Router separately.
+**A deploy during a meeting** is safe. Only one server may write in the database, so the old one leaves first (`Recreate`), and the browser keeps the sound of those seconds and sends it to the new one.
 
-**Images are private** (GHCR), pulled via the `ghcr-pull` imagePullSecret
-in both `client.yaml` and `server.yaml`. The repo itself is also private.
+## Secrets
 
-**No horizontal scaling.** `replicas: 1` on both pods; scaling out would
-need session affinity or a shared session store, neither exists. If
-`MAX_SESSIONS=5` becomes a real bottleneck, raise the env var and watch
-memory before adding a second replica.
+`deepgram-api-key`, `login-password-hash` (bcrypt) and `summary-api-key` are in `apps/sotto/sealed-secrets.yaml`. To change one, seal only that field with `kubeseal --raw --cert` and replace only its line ([runbook](../RUNBOOK.md)). A new password ends every session.
 
-## Summary path
+## Money and other services
 
-Sotto sends transcript text to the in-cluster 9Router-backed summary API using
-`SUMMARY_API_KEY` and `SUMMARY_MODEL`. 9Router requires API-key authentication,
-disables request logs, and persists OAuth tokens and issued API keys on its PVC.
-Transcript audio remains on the live Deepgram stream and is never stored by
-Sotto or 9Router.
+- **Deepgram** receives the sound of a meeting while it happens, with the option that keeps it out of their training, and charges by the minute. One meeting is one line, also in a call with two sides. Nobody listening costs nothing.
+- **9Router** receives the words at the end, to write the summary (`SUMMARY_MODEL`). It names one model of the OpenCode Go plan: the `free` combo depends on models that OpenCode retires without notice.
+- The images are private in GHCR and arrive with `ghcr-pull`.
