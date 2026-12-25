@@ -19,6 +19,7 @@ from pathlib import Path
 
 import facts
 import r2
+import repairs
 import tasks
 from agent import HOME, Failed, choice, follow_main, kubectl, learn, sh, switch, task, text
 from tasks import many, size, unready
@@ -29,6 +30,7 @@ import plan as planner  # noqa: E402
 import check  # noqa: E402
 import domains  # noqa: E402
 import fixes  # noqa: E402
+import images  # noqa: E402
 from domains import LAB  # noqa: E402
 from tree import No, Tree, chart_app  # noqa: E402
 
@@ -203,7 +205,15 @@ def update_policy(job):
 def ways():
     """What was found in each image, with what takes it out."""
     report, projects = check.last_report(), {path.split("/")[1] for path in Tree(ROOT).files("apps/*/app.yaml")}
-    return [{**i, "way": fixes.way(i, report, check.IMAGES, projects)} for i in tasks.known()]
+    book, listed, refused, found = images.last_book(), repairs.listing(), repairs.refused(), tasks.known()
+    met = {fixes.bare(i["image"]) for i in found}
+    for image, e in book.items():  # what only runs now and then, such as the backups. The scan never meets it, and the book knows it
+        if e.get("runs") and fixes.bare(image) not in met:
+            safe = bool(e["given"]) and listed.get(images.key(image)) == e["given"]
+            critical, high = e["after" if safe else "before"]
+            if critical + high:
+                found.append({"image": image.split("@")[0], "apps": [], "critical": critical, "high": high, "fixable": critical + high - sum(e["after"]), "worst": [], "repaired": safe, "asleep": True})
+    return [{**i, "way": fixes.way(i, report, book, listed, projects, refused=refused)} for i in found]
 
 def tell_ways():
     if found := ways():
@@ -217,34 +227,31 @@ KEY = [{"text": "Only this first time: make a key that can start workflows in yo
         "url": "https://github.com/settings/personal-access-tokens/new?" + urllib.parse.urlencode({"name": "homelab-repairs", "description": "Lets Core start the repair of known vulnerabilities in each repository", "target_name": "mateuseap", "expires_in": "none", "actions": "write"})},
        {"text": "Paste it in the homelab repository as a secret with this name. It stays at GitHub, and never comes to the server", "copy": "REBUILD_TOKEN", "url": f"https://github.com/{REPO}/settings/secrets/actions/new"}]
 
-@ask("fix", "Fix known vulnerabilities", "Repairs your apps in their own repositories, and moves the others to the version that has the fix.", [text("what", "What", r"[a-z0-9-]+(,[a-z0-9-]+){0,40}", "Choose at least one.")])
+@ask("fix", "Fix known vulnerabilities", "Repairs your apps in their own repositories, and moves the others to the version without them.", [text("what", "What", r"[a-z0-9-]+(,[a-z0-9-]+){0,40}", "Choose at least one.")])
 def fix(job):
     if not job.preview:
         raise Failed("Show it first. The request that comes with it is what is carried out.")
+    does = {"build": "repaired and built again", "update": "moves to {to}"}
     chosen, found = set(job.params["what"].split(",")), {}
     for i in ways():
-        if i["fixable"] and i["way"]["how"] in ("build", "update", "again") and i["way"]["id"] in chosen:
+        if i["critical"] + i["high"] and i["way"]["how"] in does and i["way"]["id"] in chosen:
             found.setdefault(i["way"]["id"], []).append(i)
     if lost := chosen - set(found):
         raise Failed(f"There is nothing to fix in {', '.join(sorted(lost))} now. Look at the page again.")
-    by = lambda how: sorted(k for k, group in found.items() if group[0]["way"]["how"] == how)
+    first = {k: group[0]["way"] for k, group in found.items()}
+    by = lambda how: sorted(k for k, way in first.items() if way["how"] == how)
     build, name = by("build"), lambda k: found[k][0]["way"].get("name", k)
     said = {"title": "fix the known vulnerabilities of " + ", ".join(name(k) for k in sorted(found)), "steps": KEY if build and not PRESSED.exists() else [], "up": [], "down": [],
             "images": sorted({fixes.bare(i["image"]) for group in found.values() for i in group}),
             "notes": (["Each app is repaired in its own repository: its packages move to the versions that have the fix, inside what it accepts, and its own tests run. If they fail, that app stays as it is."] if build else [])
-                     + ["What only a new major version fixes needs a change in the code. It stays, and the page says so."]}
-    out = write("fix", {"build": build, "versions": {k: found[k][0]["way"]["to"] for k in by("update")}, "again": by("again")}, said, ready=True)
-    does = {"build": "repaired and built again", "update": "moves to {to}", "again": "the same version, built again by its project"}
-    out["items"] = [{"name": name(k), "detail": f"{count(group)} now, {does[group[0]['way']['how']].format(**group[0]['way'])}"} for k, group in sorted(found.items(), key=lambda x: -sum(i["critical"] * 1000 + i["high"] for i in x[1]))]
+                     + (["What only a new major version fixes needs a change in the code. It stays, and the page says so."] if build else [])}
+    out = write("fix", {"build": build, "versions": {k: first[k]["to"] for k in by("update")}}, said, ready=True)
+    out["items"] = [{"name": name(k), "detail": f"{repairs.count(*repairs.sums(group))} now, {does[first[k]['how']].format(**first[k])}"} for k, group in sorted(found.items(), key=lambda x: -sum(i["critical"] * 1000 + i["high"] for i in x[1]))]
     return {"summary": out["title"], "result": out}
-
-def count(images):
-    critical, high = sum(i["critical"] for i in images), sum(i["high"] for i in images)
-    return " and ".join([f"{critical} critical"] * bool(critical) + [f"{high} high"] * bool(high)) or "none"
 
 def repaired(job, request, said):
     """Puts the new images to work, and reads them again. The numbers of before and after are the proof."""
-    names, before = set(said["images"]), tasks.known()
+    names = set(said["images"])
     if request.get("build"):
         PRESSED.touch()
     for a in releases():
@@ -255,17 +262,9 @@ def repaired(job, request, said):
     until = time.monotonic() + 300
     while unready() and time.monotonic() < until:
         time.sleep(10)
-    job.say("Reading the new images")
-    after = tasks.scan(job, names)
-    mine = lambda i: fixes.bare(i["image"]) in names
-    for i in after:
-        if i["fixable"]:
-            i["left"] = i["fixable"]  # the repair had its chance: the rest is a change in the code
-    tasks.tell_known([i for i in before if not mine(i)] + after)
-    then, now = {n: [i for i in before if fixes.bare(i["image"]) == n] for n in names}, {n: [i for i in after if fixes.bare(i["image"]) == n] for n in names}
-    job.seen = [{"name": n.split("/")[-1], "detail": f"{count(then[n])} before, {count(now[n])} now", "state": "warn" if any(i["critical"] for i in now[n]) else "ok"} for n in sorted(names) if now[n]]
-    total = lambda groups: sum(i["critical"] + i["high"] for g in groups.values() for i in g)
-    return {"summary": f"{many(total(then), 'known vulnerability', 'known vulnerabilities')} before, {total(now)} now"}
+    rows, then, now = repairs.proof(job, lambda image: name.split("/")[-1] if (name := fixes.bare(image)) in names else None)
+    job.seen = [r for r in job.seen if r["state"] != "ok"] + rows
+    return {"summary": f"{many(then, 'known vulnerability', 'known vulnerabilities')} before, {now} now"}
 
 # Following a request until it is true.
 
@@ -295,7 +294,7 @@ def meaning(r, said):
         "app-settings": lambda: f"{r['name']} stops answering{f' at {at}' if at else ''}. Everything it holds stays on the server, and it can be turned on again." if stopped else f"{r['name']} gets new settings{f', and keeps opening at {at}' if at else ''}. What it holds does not change.",
         "app-remove": lambda: f"{r['name']} leaves the server for good, with its settings and its data. A last copy of its database is kept for 90 days, and its code stays on GitHub.",
         "update": lambda: "Newer versions of what runs here. Each one was tested against the settings of this homelab first.",
-        "fix": lambda: "Takes out the known vulnerabilities that already have a fix: your apps are repaired and tested in their own repositories, and the others move to the version that has it.",
+        "fix": lambda: "Takes out the known vulnerabilities: your apps are repaired and tested in their own repositories, and the others move to the version without them.",
         "update-policy": lambda: "Changes which new versions may be installed without asking you.",
     }.get(kind, lambda: said["title"][0].upper() + said["title"][1:] + ".")()
 
@@ -312,7 +311,7 @@ def follow(job):
     app = request.get("app") or request.get("name")
     result = {"title": said["title"], "about": meaning(request, said), "request": request["id"], "host": said.get("host")}
     if request["kind"] == "fix":  # its steps are not the ones of the others
-        result |= {"repairs": bool(request["build"]), "releases": bool(request["versions"] or request["again"])}
+        result |= {"repairs": bool(request["build"]), "releases": bool(request["versions"])}
     job.flush(True, result=result)  # so the page says which change this is from the start
     job.say("Waiting for you to send it on GitHub")
     while True:
@@ -331,7 +330,7 @@ def follow(job):
                     job.say(f"{repo}: {'repaired, with its tests' if good else 'could not be repaired, so it stays as it is'}", "info" if good else "warn")
             built = status.get("built", {})
             if status.get("released") and not nudged:
-                nudge(*([app] if app else []))
+                nudge(*([app] if app else ["--all"] if request["kind"] in ("fix", "update") else []))
                 nudged = True
                 job.say("ArgoCD was told, and is applying it")
             if status["state"] != "working":
@@ -344,7 +343,7 @@ def follow(job):
     result |= {"pulls": status["pulls"], "log": status["log"]}
     if status["state"] not in ("done", "late"):
         raise Failed(status["summary"])
-    return {**verify(job, request, said), "result": {**result, "items": job.seen}}
+    return {**verify(job, request, said, status.get("released")), "result": {**result, "items": job.seen}}
 
 def settle(host, good, minutes=6):
     """Looks at an address until it is as it should be, or the time is over."""
@@ -353,9 +352,25 @@ def settle(host, good, minutes=6):
         time.sleep(10)
     return found
 
-def verify(job, request, said):
+def applied(job, commit, minutes=8):
+    """Waits until ArgoCD has put this commit to work in every app."""
+    until = time.monotonic() + minutes * 60
+    while time.monotonic() < until:
+        apps = [a for a in kubectl("get", "applications.argoproj.io", "-n", "argocd")["items"] if REPO in json.dumps(a["spec"])]
+        states = [(a["status"].get("sync", {}), a["status"].get("health", {}).get("status")) for a in apps]
+        if all(s.get("status") == "Synced" and commit in [s.get("revision"), *(s.get("revisions") or [])] and health in ("Healthy", "Suspended", None) for s, health in states):
+            return
+        time.sleep(10)
+    job.say("ArgoCD is still applying it. Going on with what is there", "warn")
+
+def verify(job, request, said, commit=None):
     """What a stranger meets now, which is the only thing that counts."""
     job.seen = []
+    job.progress(.7)
+    if commit and request.get("versions"):
+        applied(job, commit)
+        listed = repairs.listing()  # the new versions were born repaired. One that does not start goes back to the image of its project
+        job.seen = repairs.move(job, {i: e["given"] for i, e in images.last_book().items() if e["id"] in request["versions"] and e["given"] and listed.get(images.key(i)) == e["given"]})
     job.progress(.85)
     if request.get("kind") == "fix":
         return repaired(job, request, said)

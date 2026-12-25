@@ -1,22 +1,24 @@
 """How the known vulnerabilities of each image that runs here go away.
 
 Ours are repaired in their own repositories (.github/workflows/repair.yml): packages, tests, a new image on a base of today.
-The others are replaced by what their projects published: a newer version, or the same one built again.
-Used by the agent, to say what can be done, and by run.py, to do it.
+The others are repaired by us, without waiting for their projects (updates/safe.py), and the owner puts the repaired one to work from Core (agent/repairs.py).
+Used by the agent, to say what can be done, and by run.py, to do what goes through GitHub.
 """
 import json
 import os
 import re
+import sys
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parent.parent / "updates"))
+import images  # noqa: E402
 
 OWNER = "mateuseap"
 PARTS = re.compile(r"-(server|client|api|web|site)$")
 PRIVATE = {"core", "sotto", "tcc"}  # they have fix.yml too, and only the public ones can be looked at from here
-# Images that arrive inside a chart, or with the cluster itself.
-INSIDE = {"grafana/loki": "loki", "grafana/alloy": "alloy", "grafana/grafana": "monitoring", "prometheus/": "monitoring", "prometheus-operator/": "monitoring", "kiwigrid/": "monitoring", "kube-state-metrics/": "monitoring",
-          "jetstack/": "cert-manager", "sealed-secrets": "sealed-secrets", "rancher/": "k3s", "argoproj/": "argocd", "public.ecr.aws/docker/library/redis": "argocd", "decolua/9router": "9router"}
 
 def bare(image):
     """docker.io/library/redis:7@sha256:... is redis."""
@@ -32,8 +34,8 @@ def able(app):
     except urllib.error.HTTPError:
         return False
 
-def way(found, report, images, projects=(), able=able):
-    """What takes the vulnerabilities out of one image. `report` is updates.json, `images` the ones that check.py follows."""
+def way(found, report, book, listed, projects=(), able=able, refused={}):
+    """What takes the vulnerabilities out of one image. `report` is updates.json, `book` is safe.json, and `listed` what the server gives."""
     image = found["image"]
     name, tag = bare(image), (re.search(r":([\w.-]+)(@|$)", image) or [None, ""])[1]
     if name.startswith((f"ghcr.io/{OWNER}/", "ghcr.io/originlabsbr/")):
@@ -44,15 +46,20 @@ def way(found, report, images, projects=(), able=able):
         if found.get("left") and found["left"] == found["fixable"]:
             return {"how": "code", "id": app}  # it was repaired, and this is what stayed
         return {"how": "build" if able(app) else "setup", "id": app}
-    key = next((k for part, k in INSIDE.items() if part in image), None) or next((k for k, i in images.items() if bare(i[2]) == name), None)
-    item = report.get(key)
-    if not item:
-        return {"how": "wait"}
-    if item["state"] in ("ready", "resting"):
-        return {"how": "update", "id": key, "name": item["name"], "to": item["newest"]}
-    if item.get("rebuilt"):
-        return {"how": "again", "id": key, "name": item["name"], "to": item["newest"]}
-    return {"how": "hand" if item["state"] == "hand" and item["newest"] != item.get("pinned") else "wait", "id": key, "name": item["name"], "to": item["newest"]}
+    asked, entry = next(((k, e) for k, e in sorted(book.items(), key=lambda x: not x[1].get("runs")) if images.short(k) == images.short(image)), (None, None))
+    if not entry:
+        return {"how": "wait"}  # nobody read it yet
+    item, given = report.get(entry["id"], {}), entry["given"]
+    said = {"id": entry["id"], "name": item.get("name", entry["id"]), "after": entry["after"], "left": entry["left"][:12]}
+    if given and (why := refused.get(given.split("@")[1])):
+        return {**said, "how": "none", "why": f"The repaired one did not work here, so the one of its project came back. {why}"}
+    if given and listed.get(images.key(asked)) != given:
+        return {**said, "how": "patch"}
+    if given and not found.get("repaired"):
+        return {**said, "how": "soon"}  # it receives it the next time it starts
+    if item.get("state") in ("ready", "resting") and item["safety"]["now"] and item["safety"]["then"] < item["safety"]["now"]:
+        return {**said, "how": "update", "to": item["newest"]}
+    return {**said, "how": "none", "why": entry.get("why") if not given else None}
 
 class NoKey(Exception):
     pass

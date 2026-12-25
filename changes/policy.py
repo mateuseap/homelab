@@ -12,6 +12,6 @@ def updates(tree, r):
     if tree.read("updates/policy.json") == text:
         raise No("It is already like this.")
     tree.write("updates/policy.json", text)
-    return {"title": LEVELS[r["level"]], "notes": ["Whatever the choice, a new version rests for three days, is tested against the settings here, and is undone if an address stops answering." if r["level"] != "never" else "New versions still appear as pull requests, and wait for you."]}
+    return {"title": LEVELS[r["level"]], "notes": ["Nothing that has more known vulnerabilities than what runs here goes in. A new version rests for three days, is tested against the settings here, and is undone if an address stops answering." if r["level"] != "never" else "New versions still appear as pull requests, and wait for you."]}
 
 KINDS = {"update-policy": updates}
