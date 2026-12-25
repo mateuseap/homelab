@@ -196,6 +196,7 @@ git("push", "-qf", "origin", "HEAD:main", "HEAD:develop")
 said = runner.perform({**asked, "id": "abcd1237", "host": "sea.example.com"}, 13)
 assert said["state"] == "refused" and "broken" in said["summary"] and "sea" not in on_main(), said
 
+check_run = runner.run
 class Clock:
     now = 0
     def __call__(self): return self.now
@@ -229,4 +230,30 @@ for answers in ([(1, "no permission")], [(0, "https://x/pull/8"), *[(1, "not mer
         sys.exit("it must stop here")
     except RuntimeError:
         pass
+# Repairs: the key only presses the button, one repository that cannot start does not stop the others, and no key says how to make it.
+import fixes  # noqa: E402
+fixes.os.environ.pop("REBUILD_TOKEN", None)
+want = {"id": "abcd1239", "kind": "fix", "build": ["mixtape"], "versions": {}, "again": []}
+git("checkout", "-qf", "--detach", "origin/develop")
+runner.run, runner.time = check_run, __import__("time")
+said = runner.perform(want, 14)
+assert said["state"] == "refused" and "no key" in said["summary"], said
+fixes.os.environ["REBUILD_TOKEN"] = "k"
+c, calls = Clock(), []
+def api(*args, env=None):
+    calls.append((args[2:], env["GH_TOKEN"]))
+    if "tcc" in " ".join(args):
+        raise RuntimeError("404")
+    if "POST" in args:
+        return Said(stdout="")
+    app = "mixtape" if "mixtape" in args[2] else "core"
+    done = c.now > (60 if app == "mixtape" else 30)
+    return Said(stdout=json.dumps({"workflow_runs": [{"id": 1 if c.now == 0 else 2, "status": "completed" if done else "in_progress", "conclusion": "success" if app == "mixtape" else "failure"}]}))
+heard = []
+assert fixes.build(["core", "mixtape", "tcc"], api, lambda b: heard.append(dict(b)), c, c.sleep) == {"tcc": False, "core": False, "mixtape": True} and len(heard) == 2
+assert {token for _, token in calls} == {"k"} and all("actions/workflows/fix.yml" in " ".join(a) for a, _ in calls)
+real, fixes.build = fixes.build, lambda apps, run, tell: {a: a == "mixtape" for a in apps}
+said = runner.perform({**want, "id": "abcd1240", "build": ["core", "mixtape"]}, 15)
+assert said["state"] == "done" and said["summary"] == "Repaired: mixtape" and said["built"] == {"core": False, "mixtape": True} and not said["pulls"], said
+assert runner.perform({**want, "id": "abcd1241", "build": ["core"]}, 16)["state"] == "refused"
 print("ok, with GitHub")

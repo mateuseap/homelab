@@ -394,15 +394,14 @@ SCANNED = Path("/var/lib/homelab-agent/trivy")
 LEVELS = ("CRITICAL", "HIGH")
 
 def running_images():
-    """One running container of each image, with the folder where its files are."""
+    """One running container of each image, with the folder where its files are. Docker does not show that folder, so its images are read from a copy."""
     out = {}
     for b in json.loads(sh("k3s", "crictl", "ps", "-o", "json"))["containers"]:
         root, pod = BOXES / b["id"] / "rootfs", b["labels"]
         entry = out.setdefault(b["imageRef"], {"image": b["image"].get("userSpecifiedImage") or b["image"]["image"], "root": str(root), "apps": set()})
         entry["apps"].add(pod["io.kubernetes.pod.namespace"])
     for b in json.loads(sh("docker", "inspect", *sh("docker", "ps", "-q").split())):
-        root = b.get("GraphDriver", {}).get("Data", {}).get("MergedDir") or f"/proc/{b['State']['Pid']}/root"
-        out.setdefault(b["Image"], {"image": b["Config"]["Image"], "root": root, "apps": set()})["apps"].add(b["Name"].strip("/").removeprefix("media-"))
+        out.setdefault(b["Image"], {"image": b["Config"]["Image"], "root": None, "apps": set()})["apps"].add(b["Name"].strip("/").removeprefix("media-"))
     return out
 
 def read_report(report):
@@ -415,28 +414,59 @@ def read_report(report):
     found = sorted(seen.values(), key=lambda v: (v["level"] != "critical", not v["fixed"], v["id"]))
     return {"critical": sum(v["level"] == "critical" for v in found), "high": sum(v["level"] == "high" for v in found), "fixable": sum(bool(v["fixed"]) for v in found), "worst": found[:12]}
 
+KNOWN = SCANNED.parent / "vulnerabilities.json"
+
+def known():
+    return json.loads(KNOWN.read_text()) if KNOWN.exists() else []
+
+def scan(job, only=None):
+    """Reads the images that run, or the ones named in `only`, one at a time and with little processor. What was found before about the others stays."""
+    from fixes import bare
+    image = re.search(r"(?m)^TRIVY=(.+)$", (HOME / "images.env").read_text())[1]
+    SCANNED.mkdir(parents=True, exist_ok=True)
+    trivy = ("docker", "run", "--rm", "--cpus", "0.6", "--memory", "900m", "--security-opt", "no-new-privileges", "--cap-drop", "ALL", "--cap-add", "DAC_READ_SEARCH", "--read-only", "--tmpfs", "/tmp", "-e", "TMPDIR=/cache/work", "-v", f"{SCANNED.resolve()}:/cache")
+    look = ("--scanners", "vuln", "--severity", ",".join(LEVELS), "--skip-db-update", "--offline-scan", "-q", "-f", "json")
+    job.say("Downloading today's list of vulnerabilities")
+    sh(*trivy, image, "--cache-dir", "/cache", "image", "--download-db-only", "-q", timeout=900)
+    running, before = running_images(), {i["image"]: i for i in known()}
+    chosen = sorted(((id, i) for id, i in running.items() if only is None or bare(i["image"]) in only), key=lambda x: x[1]["image"])
+    out, work = [], SCANNED / "work"
+    for n, (id, i) in enumerate(chosen):
+        job.check()
+        name = i["image"].split("@")[0]
+        try:
+            work.mkdir(exist_ok=True)
+            if i["root"]:
+                command = ("-v", f"{i['root']}:/app:ro", image, "--cache-dir", "/cache", "rootfs", *look, "/app")
+            else:
+                sh("docker", "save", id, "-o", str(work / "image.tar"), timeout=600)
+                command = (image, "--cache-dir", "/cache", "image", "--cache-backend", "memory", "--input", "/cache/work/image.tar", *look)
+            report = json.loads(sh(*trivy, "--network", "none", *command, timeout=900))
+        except (Failed, ValueError, subprocess.TimeoutExpired) as e:
+            job.say(f"{name}: could not be read. {str(e)[-200:]}", "warn")
+            continue
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+        found = {"image": name, "apps": sorted(i["apps"]), **read_report(report)}
+        if (left := before.get(name, {}).get("left")) == found["fixable"]:
+            found["left"] = left
+        out.append(found)
+        job.say(f"{name}: {found['critical']} critical, {found['high']} high, {found['fixable']} with a fix", "warn" if found["critical"] else "info")
+        job.progress((n + 1) / len(chosen)) if only is None else None
+    return out
+
+def tell_known(found):
+    """Keeps what was found, and tells it with what can be done about each image."""
+    import gitops
+    found.sort(key=lambda i: (-i["critical"], -i["high"]))
+    KNOWN.write_text(json.dumps(found))
+    gitops.tell_ways()
+
 @task("vulnerabilities", "Look for known vulnerabilities", "Reads the packages inside each running app and compares them with the public lists of vulnerabilities. Slow on purpose: one app at a time, with little processor.",
       group="Protect", schedule={"every": "week", "at": "03:00", "on": 0}, preview=False, touches="Nothing. It only reads", spares="")
 def vulnerabilities(job):
-    image = re.search(r"(?m)^TRIVY=(.+)$", (HOME / "images.env").read_text())[1]
-    SCANNED.mkdir(parents=True, exist_ok=True)
-    trivy = ("docker", "run", "--rm", "--cpus", "0.6", "--memory", "900m", "--security-opt", "no-new-privileges", "--cap-drop", "ALL", "--cap-add", "DAC_READ_SEARCH", "--read-only", "--tmpfs", "/tmp", "-v", f"{SCANNED.resolve()}:/cache")
-    job.say("Downloading today's list of vulnerabilities")
-    sh(*trivy, image, "--cache-dir", "/cache", "image", "--download-db-only", "-q", timeout=900)
-    out, images = [], running_images()
-    for n, (_, i) in enumerate(sorted(images.items(), key=lambda x: x[1]["image"])):
-        job.check()
-        try:
-            report = json.loads(sh(*trivy, "--network", "none", "-v", f"{i['root']}:/app:ro", image, "--cache-dir", "/cache", "rootfs", "--scanners", "vuln", "--severity", ",".join(LEVELS), "--skip-db-update", "--offline-scan", "-q", "-f", "json", "/app", timeout=600))
-        except (Failed, ValueError) as e:
-            job.say(f"{i['image'].split('@')[0]}: could not be read. {str(e)[-200:]}", "warn")
-            continue
-        found = {"image": i["image"].split("@")[0], "apps": sorted(i["apps"]), **read_report(report)}
-        out.append(found)
-        job.say(f"{found['image']}: {found['critical']} critical, {found['high']} high, {found['fixable']} with a fix", "warn" if found["critical"] else "info")
-        job.progress((n + 1) / len(images))
-    out.sort(key=lambda i: (-i["critical"], -i["high"]))
-    learn("vulnerabilities", {"images": out})
+    out = scan(job)
+    tell_known(out)
     critical, fixable = sum(i["critical"] for i in out), sum(i["fixable"] for i in out)
     return {"summary": f"{many(len(out), 'image')} read: {critical} critical, {sum(i['high'] for i in out)} high, {fixable} with a fix",
             "result": plan([{"name": i["image"], "detail": f"{i['critical']} critical, {i['high']} high, {i['fixable']} with a fix", "state": "bad" if i["critical"] else "warn" if i["high"] else "ok"} for i in out])}

@@ -36,8 +36,8 @@ IMAGES = {
     "qbittorrent": ("qBittorrent", [], "lscr.io/linuxserver/qbittorrent", DOTS + r"_v[\d.]+-ls\d+", "https://github.com/linuxserver/docker-qbittorrent/releases/tag/{v}"),
     "oauth2-proxy": ("oauth2-proxy", ["sso"], "quay.io/oauth2-proxy/oauth2-proxy", "v" + DOTS, "https://github.com/oauth2-proxy/oauth2-proxy/releases/tag/v{v}"),
     "livekit": ("LiveKit", ["pixelhub"], "docker.io/livekit/livekit-server", r"v\d+\.\d+\.\d+", "https://github.com/livekit/livekit/releases/tag/v{v}"),
-    # The even ones are the stable line.
-    "nginx": ("nginx", ["compilers", "bichos", "rabisco", "testemunha"], "docker.io/nginxinc/nginx-unprivileged", r"1\.\d*[02468]\.\d+-alpine", "https://nginx.org/en/CHANGES"),
+    # Not only the even ones, the stable line: the fixes arrive in the other one first.
+    "nginx": ("nginx", ["compilers", "bichos", "rabisco", "testemunha"], "docker.io/nginxinc/nginx-unprivileged", r"1\.\d+\.\d+-alpine", "https://nginx.org/en/CHANGES"),
     "trivy": ("Trivy", [], "ghcr.io/aquasecurity/trivy", r"\d+\.\d+\.\d+", "https://github.com/aquasecurity/trivy/releases/tag/v{v}"),
     "curl": ("curl", ["compilers", "bichos", "rabisco", "testemunha"], "docker.io/curlimages/curl", DOTS, "https://curl.se/changes.html"),
     "python": ("Python", ["sso"], "docker.io/library/python", r"3\.13\.\d+-alpine", "https://docs.python.org/3.13/whatsnew/changelog.html"),
@@ -160,6 +160,16 @@ def look_image(name, services, image, release, notes):
     return now, newest, published(notes, plain(newest) if "{v}" in notes and "linuxserver" not in notes else newest), change
 
 
+def built_again(key):
+    """The change that brings the same version, built again by its project. None if this is still the last build."""
+    image, here = IMAGES[key][2], files("image")
+    pattern = pin_of(image)
+    now = pinned(pattern, here)
+    newest = digest(image, now)
+    if all(newest in m[0] for f in here for m in pattern.finditer(f.read_text())):
+        return None
+    return lambda: replace(pattern, here, rf"\g<1>:{now}@{newest}")
+
 def look_chart(name, services, repo, chart, notes):
     pattern, here = chart_pin(chart), files("chart")
     now = pinned(pattern, here)
@@ -192,13 +202,14 @@ def look(key, before, hurry):
             return dict(id=key, name=name, services=services, pinned=now and now.removeprefix("v"), newest=version, notes=notes.format(v=version), state="hand", why=why), None
         name, services, *_, notes = known
         now, newest, released, change = (look_image if key in IMAGES else look_chart)(*known)
+        rebuilt = key in IMAGES and order(newest) <= order(now) and built_again(key) is not None
     except Exception as e:  # one registry down must not hide the others
         old = before.get(key, {})
         return {**old, "id": key, "name": (known or BY_HAND[key])[0], "services": (known or BY_HAND[key])[1], "state": "unknown", "why": f"{type(e).__name__}: {e}"[:200]}, None
     version, today = plain(newest) if "-ls" not in newest else newest, datetime.now(timezone.utc)
     item = dict(id=key, name=name, services=services, pinned=plain(now), newest=plain(newest), notes=notes.format(v=version), state="current")
     if order(newest) <= order(now):
-        return item, None
+        return {**item, "rebuilt": True} if rebuilt else item, None
     seen = before.get(key, {}).get("seen") if before.get(key, {}).get("newest") == item["newest"] else None
     item["seen"] = seen or today.isoformat(timespec="seconds")
     item["released"] = datetime.fromisoformat((released or item["seen"]).replace("Z", "+00:00")).astimezone(timezone.utc).isoformat(timespec="seconds")
@@ -208,8 +219,8 @@ def look(key, before, hurry):
     return {**item, "state": "ready"}, change
 
 
-def run(*args, ok=True):
-    res = subprocess.run(args, cwd=ROOT, capture_output=True, text=True)
+def run(*args, ok=True, env=None):
+    res = subprocess.run(args, cwd=ROOT, capture_output=True, text=True, env=env)
     if ok and res.returncode:
         raise RuntimeError(f"{' '.join(args[:3])}: {(res.stderr or res.stdout)[-800:]}")
     return res

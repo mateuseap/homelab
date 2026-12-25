@@ -1,0 +1,101 @@
+# Takes the known vulnerabilities out of one repository. First its packages that have a fix, inside the versions their
+# users accept, tested and released. Then the image, built from nothing on a base of today.
+# Every repository calls it from its own fix.yml, with its own permissions. Core only needs a key that can press the button.
+name: Repair
+
+on:
+  workflow_call:
+    inputs:
+      publish: { type: string, default: publish-images.yml }
+      tests: { type: string, default: ci.yml }
+
+permissions: { contents: write, pull-requests: write, actions: write }
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PUBLISH: ${{ inputs.publish }}
+      TESTS: ${{ inputs.tests }}
+      TRIVY: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 }
+      - name: Repair
+        run: |
+          set -euo pipefail
+          say() { echo "- $*" | tee -a "$GITHUB_STEP_SUMMARY"; }
+          # Starts a workflow and waits for its end.
+          go() {
+            local last id
+            last=$(gh run list -w "$1" -e workflow_dispatch -L 1 --json databaseId --jq '.[0].databaseId // 0')
+            gh workflow run "$1" --ref "$2"
+            for _ in $(seq 40); do
+              sleep 3
+              id=$(gh run list -w "$1" -e workflow_dispatch -L 1 --json databaseId --jq '.[0].databaseId // 0')
+              [ "$id" -le "$last" ] || { gh run watch "$id" --exit-status -i 15 > /dev/null; return; }
+            done
+            return 1
+          }
+          look() { docker run --rm -v "$PWD:/r:ro" "$TRIVY" fs --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed -q -f json /r > /tmp/found.json; }
+
+          base=main
+          if git rev-parse -q --verify origin/develop > /dev/null; then
+            base=develop
+            # What waits in develop is not ours to release.
+            [ "$(git rev-parse 'origin/develop^{tree}')" = "$(git rev-parse 'origin/main^{tree}')" ] || base=
+          fi
+          if [ -z "$base" ]; then
+            say "There is work waiting in develop, so the packages stay as they are. Only the image is built again."
+          else
+            git switch -qC fix/known-vulnerabilities "origin/$base"
+            look
+            jq -r '.Results[]? | select(.Vulnerabilities) | [.Target, ([.Vulnerabilities[].PkgName] | unique | join(" "))] | @tsv' /tmp/found.json > /tmp/names
+            while IFS=$'\t' read -r file names; do
+              (
+                cd "$(dirname "$file")"
+                case "$(basename "$file")" in
+                  pnpm-lock.yaml)
+                    corepack enable
+                    # One at a time: together, pnpm looks only at the direct ones.
+                    for name in $names; do pnpm update -r --depth Infinity --lockfile-only "$name" > /dev/null || true; done
+                    git restore -- '*package.json'
+                    pnpm install --lockfile-only --no-frozen-lockfile > /dev/null ;;
+                  package-lock.json) npm update --package-lock-only --no-audit --no-fund $names > /dev/null ;;
+                  uv.lock) pipx run -q uv lock $(printf -- '-P %s ' $names) ;;
+                esac
+              )
+            done < /tmp/names
+            if git diff --quiet; then
+              say "No package has a fix that fits."
+            else
+              was=$(jq '[.Results[]?.Vulnerabilities[]?] | length' /tmp/found.json)
+              look
+              is=$(jq '[.Results[]?.Vulnerabilities[]?] | length' /tmp/found.json)
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git commit -qam "fix: update the packages with known vulnerabilities"
+              git push -qf origin fix/known-vulnerabilities
+              # Without develop it is a project made in Core: there the build of the image is what tests it, and it is published in the same go.
+              go "$([ "$base" = main ] && echo "$PUBLISH" || echo "$TESTS")" fix/known-vulnerabilities || { say "The tests do not pass with the new packages. They are in the branch fix/known-vulnerabilities."; exit 1; }
+              names=$(cut -f2 /tmp/names | tr ' ' '\n' | sort -u | paste -sd, | sed 's/,/, /g')
+              if [ "$base" = main ]; then
+                git push -q origin HEAD:main ":fix/known-vulnerabilities"
+                say "Packages: from $was known vulnerabilities to $is ($names). The image has them."
+                exit
+              else
+                one=$(gh pr create --base develop --head fix/known-vulnerabilities --assignee "$GITHUB_REPOSITORY_OWNER" --title "fix: update the packages with known vulnerabilities" \
+                  --body $'#### Changes made\n\n'"- Update $names inside the accepted versions: from $was known vulnerabilities to $is. Asked for in Core, and the tests passed.")
+                gh pr merge "$one" --merge --delete-branch
+                two=$(gh pr create --base main --head develop --assignee "$GITHUB_REPOSITORY_OWNER" --title "release: packages without known vulnerabilities" \
+                  --body $'#### Changes made\n\n'"- Packages: update the ones with known vulnerabilities ($one)")
+                gh pr merge "$two" --merge
+              fi
+              say "Packages: from $was known vulnerabilities to $is ($names)."
+            fi
+          fi
+          go "$PUBLISH" main
+          say "The image was built again and published."

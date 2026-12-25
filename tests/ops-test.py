@@ -309,6 +309,43 @@ for status, seen in ((404, "ok"), (503, "ok"), (None, "ok"), (200, "warn")):  # 
     gitops.time.monotonic = real
     assert job.seen[0]["state"] == seen, (status, job.seen)
 
+# Known vulnerabilities: what can be done about each image, the request, and the numbers of after.
+import check  # noqa: E402
+import fixes  # noqa: E402
+
+img = lambda image, high=9, critical=1, **more: {"image": image, "apps": [], "critical": critical, "high": high, "fixable": critical + high, "worst": [], **more}
+report = {"nginx": {"state": "ready", "name": "nginx", "newest": "1.31.7"}, "redis": {"state": "current", "name": "Redis", "newest": "7.4.12", "rebuilt": True}, "postgres": {"state": "current", "name": "PostgreSQL", "newest": "16.16"},
+          "argocd": {"state": "hand", "name": "ArgoCD", "newest": "3.7.0", "pinned": "3.6.7"}, "monitoring": {"state": "resting", "name": "Grafana and Prometheus", "newest": "90.1"}}
+how = lambda i: (lambda w: (w["how"], w.get("id")))(fixes.way(i, report, check.IMAGES, {"notes-api"}, lambda app: app != "gabarito"))
+for image, good in (("ghcr.io/mateuseap/pixelhub-server:latest", ("build", "pixelhub")), ("ghcr.io/mateuseap/notes-api:latest", ("build", "notes-api")), ("ghcr.io/mateuseap/gabarito:latest", ("setup", "gabarito")), ("ghcr.io/mateuseap/bemcasado:551e99", ("release", "bemcasado")),
+                    ("nginxinc/nginx-unprivileged:1.30.6-alpine", ("update", "nginx")), ("redis:7.4.12-alpine", ("again", "redis")), ("postgres:16-alpine", ("wait", "postgres")), ("quay.io/argoproj/argocd:v3.6.7", ("hand", "argocd")),
+                    ("docker.io/grafana/grafana:13.4.1-distroless", ("update", "monitoring")), ("example.com/unknown:1", ("wait", None))):
+    assert how(img(image)) == good, (image, how(img(image)))
+assert how(img("ghcr.io/mateuseap/mixtape:latest", 7, 0, left=7)) == ("code", "mixtape") and how(img("ghcr.io/mateuseap/mixtape:latest", 8, 0, left=7)) == ("build", "mixtape")
+
+with tempfile.TemporaryDirectory() as folder:
+    tasks.KNOWN, gitops.PRESSED, able, waiting = Path(folder, "known.json"), Path(folder, "pressed"), fixes.able, [True]
+    fixes.way.__defaults__ = ((), lambda app: True)
+    check.last_report, told = lambda: report, {}
+    gitops.learn = lambda name, value: told.update({name: value})
+    tasks.tell_known([img("ghcr.io/mateuseap/mixtape:latest", 97, 10), img("nginxinc/nginx-unprivileged:1.30.6-alpine"), img("postgres:16-alpine")])
+    assert [i["way"]["how"] for i in told["vulnerabilities"]["images"]] == ["build", "update", "wait"]
+    got = perform("fix", {"what": "mixtape,nginx"})
+    shown, request = got["result"], runner.read(dict(urllib.parse.parse_qsl(urllib.parse.urlparse(got["result"]["issue"]).query))["body"])
+    assert request["build"] == ["mixtape"] and request["versions"] == {"nginx": "1.31.7"} and request["again"] == [] and shown["items"][0] == {"name": "mixtape", "detail": "10 critical and 97 high now, repaired and built again"}, got
+    assert len(shown["steps"]) == 2 and "actions=write" in shown["steps"][0]["url"] and "contents" not in shown["steps"][0]["url"]
+    assert "nothing to fix in postgres" in perform("fix", {"what": "postgres"})["summary"] and perform("fix", {"what": "mixtape"}, preview=False)["state"] == "failed"
+    steps = iter([{"state": "working", "steps": [{"id": "build", "name": "Repairing"}], "built": {"mixtape": True}, "pulls": [], "log": "l"}, {"state": "done", "steps": [{"id": "build", "name": "Repairing"}], "built": {"mixtape": True}, "pulls": [], "log": "l", "summary": "ok"}])
+    restarted = []
+    gitops.releases, gitops.restart, gitops.sh, gitops.unready = lambda: [{"namespace": "mixtape", "name": "app", "image": "ghcr.io/mateuseap/mixtape", "waiting": True}, {"namespace": "x", "name": "x", "image": "ghcr.io/mateuseap/x", "waiting": True}], lambda a: restarted.append(a["name"]), lambda *a, **k: "", set
+    tasks.scan = lambda job, only: [img("ghcr.io/mateuseap/mixtape:latest", 8, 0), img("nginxinc/nginx-unprivileged:1.31.7-alpine", 0, 0)]
+    got = perform("request", {"id": request["id"]}, preview=False)
+    assert got["state"] == "done" and got["summary"] == "117 known vulnerabilities before, 8 now" and restarted == ["app"] and gitops.PRESSED.exists(), got
+    assert got["result"]["items"][0] == {"name": "mixtape", "detail": "10 critical and 97 high before, 8 high now", "state": "ok"} and "takes out" in got["result"]["about"].lower()
+    left = {i["image"]: i["way"]["how"] for i in told["vulnerabilities"]["images"]}
+    assert left["ghcr.io/mateuseap/mixtape:latest"] == "code" and left["postgres:16-alpine"] == "wait" and len(left) == 3
+    assert perform("fix", {"what": "mixtape"})["state"] == "failed"
+
 # The signature of S3, against the example that Amazon publishes for listing.
 req = r2.signed("GET", "https://examplebucket.s3.amazonaws.com", "b", "AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", "a/b c.gz", {"prefix": "J", "max-keys": 2}, now=datetime(2013, 5, 24, tzinfo=timezone.utc))
 assert req.full_url == "https://examplebucket.s3.amazonaws.com/b/a/b%20c.gz?max-keys=2&prefix=J" and "Signature=" in req.headers["Authorization"]
