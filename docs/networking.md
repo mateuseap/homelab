@@ -34,6 +34,7 @@ flowchart LR
     Traefik -->|tcc.lab| TCC["tcc site"]
     Traefik -->|9router.lab| R9R["9router"]
     Traefik -->|core.lab| CORE["core"]
+    Traefik -->|halden.lab| HAL["halden"]
     Traefik -->|argo.lab| ARG["argocd-server"]
     Traefik -->|grafana.lab| GRAF["grafana"]
     Traefik -->|jellyfin.lab, seerr.lab| MED["streaming server<br/>(Docker Compose on the host)"]
@@ -56,6 +57,7 @@ flowchart LR
 | `grafana.lab.mateuseap.com` | Grafana | Ingress defined in the monitoring chart values; behind Google sign-in |
 | `livekit.lab.mateuseap.com` | LiveKit signaling | `wss` signaling only; media bypasses Traefik (see below) |
 | `core.lab.mateuseap.com` | Core, the private portal to the homelab | `core-tls`; behind Google sign-in, only its login page is open |
+| `halden.lab.mateuseap.com` | Halden, the page and the relay to my own computers | `halden-tls`; behind Google sign-in; `/machine` is open, and asks for the signature of a known computer; everything over WebSockets |
 | `mixtape.lab.mateuseap.com` | Mixtape service | `mixtape-tls` |
 | `sotto.lab.mateuseap.com` | Sotto client and API | `sotto-tls`; app-level bcrypt login; meetings written down while they happen, over a WebSocket |
 | `tcc.lab.mateuseap.com` | TCC site (thesis PDF, slides, notebooks) | `tcc-tls`; app-level bcrypt login, same model as Sotto; `noindex` headers |

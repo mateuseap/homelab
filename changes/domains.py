@@ -13,7 +13,7 @@ HOST = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,
 WAYS = "traefik.ingress.kubernetes.io/router.middlewares"
 GATE = "sso-google@kubernetescrd"
 # Their sign-in is registered at Google, or in themselves, under the address they have.
-FIXED = {"core": "Core itself lives here.", "9router": "Claude Code and the summaries call it by this address.", "media": "The streaming apps have routes of their own, tied to their sign-in.",
+FIXED = {"core": "Core itself lives here.", "halden": "The passkeys of the devices are tied to this address.", "9router": "Claude Code and the summaries call it by this address.", "media": "The streaming apps have routes of their own, tied to their sign-in.",
          "argocd": "Its sign-in is registered at Google with this address.", "monitoring": "Grafana's sign-in is registered at Google with this address."}
 MENTIONS = ("apps/**/*.yaml", "platform/**/*.yaml", "updates/release.py", "README.md", "docs/networking.md", "projects/*.json")
 

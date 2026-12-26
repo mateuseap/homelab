@@ -23,6 +23,7 @@ configMapGenerator:
       - Apps/app-sotto.json
       - Apps/app-9router.json
       - Apps/app-core.json
+      - Apps/app-halden.json
       - Apps/app-media.json
       - Apps/app-gabarito.json
       - Apps/app-mixtape.json
