@@ -88,3 +88,22 @@ spec:
         - name: router
           port: 80
   tls: {} # the certificate comes from the Ingress above
+---
+# The usage page of Halden reads from here (apps/halden/meter.yaml). Policies add up: this one only lets that pod in.
+# The meter does not skip the Google gate for anybody: it has its own token, and answers only the signed questions of a computer.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: router-meter
+  namespace: 9router
+spec:
+  podSelector:
+    matchLabels: { app: 9router }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: halden }
+          podSelector:
+            matchLabels: { app: halden-meter }
+      ports: [{ port: 20128, protocol: TCP }]
