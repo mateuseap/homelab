@@ -1,0 +1,112 @@
+# The meter of Halden: reads the usage of 9Router (plans, calls, tokens) for the computers that Halden knows. The token that it
+# holds could also administer 9Router, so it has a pod of its own, that nobody but Traefik reaches and that reaches nothing but
+# 9Router, and it only knows four questions, all of reading.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: halden-meter
+  namespace: halden
+spec:
+  replicas: 1 # the limits of what 9Router is asked, and the signatures already used, are in the memory of one pod
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: halden-meter }
+  template:
+    metadata:
+      labels: { app: halden-meter }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      imagePullSecrets:
+        - name: ghcr-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: meter
+          image: ghcr.io/mateuseap/halden:latest
+          imagePullPolicy: Always
+          command: ["node", "relay/meter.mjs"]
+          env:
+            - { name: SITE, value: "https://halden.lab.mateuseap.com" }
+            # The same list of halden.yaml. A computer that is added there is added here too.
+            - { name: MACHINES, value: '{"laptop":"MCowBQYDK2VwAyEAzoEbsiONhBK5cEMmNKkySX0lHaiT8kPQvb-jmUjz0ik"}' }
+            - { name: ROUTER_URL, value: "http://router.9router.svc" }
+            - name: ROUTER_TOKEN
+              valueFrom:
+                secretKeyRef: { name: halden-meter, key: token }
+          ports: [{ name: http, containerPort: 8080 }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 5m, memory: 20Mi }
+            limits: { memory: 64Mi }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: halden-meter
+  namespace: halden
+  labels: { app: halden-meter }
+spec:
+  selector: { app: halden-meter }
+  ports: [{ name: http, port: 80, targetPort: http }]
+---
+# Where the computers ask, without the Google gate as /machine: the meter asks each one for the signature of its own key.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: meter
+  namespace: halden
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      match: Host(`halden.lab.mateuseap.com`) && Method(`GET`) && PathPrefix(`/meter`)
+      priority: 500
+      services:
+        - name: halden-meter
+          port: 80
+  tls: {} # the certificate comes from the Ingress of Halden
+---
+# In: only Traefik. Out: only 9Router, and the DNS to find it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: halden-meter
+  namespace: halden
+spec:
+  podSelector:
+    matchLabels: { app: halden-meter }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: traefik }
+      ports: [{ port: 8080, protocol: TCP }]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { k8s-app: kube-dns }
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: 9router }
+          podSelector:
+            matchLabels: { app: 9router }
+      ports: [{ port: 20128, protocol: TCP }] # the port of the pod, behind the 80 of its service

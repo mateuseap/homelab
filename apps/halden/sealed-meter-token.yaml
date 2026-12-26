@@ -1,0 +1,15 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  creationTimestamp: null
+  name: halden-meter
+  namespace: halden
+spec:
+  encryptedData:
+    token: AgB2GmPddlPySo4YESk736m7GL0b7KwCOq1uHiAtqfq2BzHtejvH3ycxg5bJpyCStgvnXcglH8eeE40id5gXJK4Tb0Vh8uZVBOKM/PP1uj4SVAglVn4IsarzKhEelORxLyLwhjOnZFxS1uaySKy3FluVW6SXqG1x6uNd6V0jyok25u0XIZgHdjyFfY1QuK3IkktRuRrzvQNFoRMo2Tjqr7Uxofi59nwoAeJ5GOBX4e7dikqv2zUNy+wM+qmhuf948SwFmFWNpub+5lMlkWRpYemDQl/s+vL2ewmzH88C2XqS6hSpLP6NlY0n220uGzYtXQMswP3umtumr6AhjsIQ85WjiO9JQ1zmysNM1UtWub+lhYAVaNmO9dqPm8CVrRekK9gIqfL0kv/vhj8aM/ZEfHADr85e8SrsxH2hy8PvjWL/vrs16OTKuHj0/iRPu/6ptguqXRGJnT3aDDHmtxBZy8+t/vEJcf525i0iZ0BFXnlcOkAxoa9c1rP/07s+8b62Th07JGr4LuYIrBYlEN8A60m0KmDsT4BqaZ0Hvaeadk5+1Neux6UPWKM3Ib1IQLlaN3LGWAuUJaRIOVSybwOKdOEGyIEwxX0k91ahebnVsRXT2wVad9iURteSZkVw7v3oTaPbBSfcmTjiJVQqNthcYmw2EnQCeaR6j3BTt9k/6y4Uvq8Km8Sg3vO7NZc1UGCiMqvYOZAyXA3xUj1O+BfXteBo
+  template:
+    metadata:
+      creationTimestamp: null
+      name: halden-meter
+      namespace: halden
