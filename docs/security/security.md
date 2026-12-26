@@ -75,6 +75,16 @@ Sotto and TCC are shared with other people and keep their own login.
 - **What it keeps is private:** the volume is read only by the pod, the nightly copy goes to the private bucket, and the pod runs as user 1000 with no capabilities.
 - The rest is in the [Sotto guide](../operations/sotto-guide.md) and in the security page of its repository.
 
+## Halden: who enters my computers
+
+Its agents run on my own computers with every permission given, so this is the most sensitive door here.
+
+- **Google first.** Only the owner's account, as in the other tools. Without it neither the page nor the socket answers.
+- **Then a passkey, checked by the computer**, not by the server. A device is added only with a code that the computer shows, valid once and for ten minutes.
+- **The server cannot read or write the messages.** The browser and the computer agree on a key that never passes here. The pod has no secret besides the one that pulls its image, no volume and no way out.
+- **`/machine` has no Google sign-in**, because a computer cannot use it. Each computer signs with its own key, and only the public halves are in this repository.
+- **What stays open:** whoever takes over the whole server could change the page it delivers. `halden lock`, typed in the computer, ends every access at any time.
+
 ## Namespace isolation and Prune=false
 
 Each workload lives in its own namespace (`chesskernel`, `pixelhub`, `monitoring`, `cert-manager`, `argocd`), which bounds blast radius and scopes RBAC. Every managed namespace carries `argocd.argoproj.io/sync-options: Prune=false` (`platform/config/namespaces.yaml`), so ArgoCD's automated prune can never delete a live namespace and everything in it, even if its declaration is removed. This is a deliberate guardrail against a destructive one-line change (see [ADR-002](../adr/002-argocd-app-of-apps-sync-waves.md)).

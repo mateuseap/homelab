@@ -9,7 +9,7 @@ spec:
   tls: {}
   routes:
     - kind: Rule
-      match: (Host(`nothing.invalid`)) && PathPrefix(`/oauth2/`)
+      match: (Host(`halden.lab.mateuseap.com`)) && PathPrefix(`/oauth2/`)
       priority: 1000
       services:
         - name: oauth2-proxy

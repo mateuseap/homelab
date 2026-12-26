@@ -19,7 +19,7 @@ import images  # noqa: E402
 
 OWNER = "mateuseap"
 PARTS = re.compile(r"-(server|client|api|web|site)$")
-PRIVATE = {"bemcasado", "core", "sotto", "tcc"}  # they have fix.yml too, and only the public ones can be looked at from here
+PRIVATE = {"bemcasado", "core", "halden", "sotto", "tcc"}  # they have fix.yml too, and only the public ones can be looked at from here
 
 def bare(image):
     """docker.io/library/redis:7@sha256:... is redis."""
