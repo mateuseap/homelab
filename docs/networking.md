@@ -57,7 +57,7 @@ flowchart LR
 | `grafana.lab.mateuseap.com` | Grafana | Ingress defined in the monitoring chart values; behind Google sign-in |
 | `livekit.lab.mateuseap.com` | LiveKit signaling | `wss` signaling only; media bypasses Traefik (see below) |
 | `core.lab.mateuseap.com` | Core, the private portal to the homelab | `core-tls`; behind Google sign-in, only its login page is open |
-| `halden.lab.mateuseap.com` | Halden, the page and the relay to my own computers | `halden-tls`; behind Google sign-in; `/machine` is open, and asks for the signature of a known computer; everything over WebSockets |
+| `halden.lab.mateuseap.com` | Halden, the page and the relay to my own computers | `halden-tls`; behind Google sign-in; `/machine` and `/meter` are open, and ask for the signature of a known computer; everything over WebSockets, except the usage of 9Router |
 | `mixtape.lab.mateuseap.com` | Mixtape service | `mixtape-tls` |
 | `sotto.lab.mateuseap.com` | Sotto client and API | `sotto-tls`; app-level bcrypt login; meetings written down while they happen, over a WebSocket |
 | `tcc.lab.mateuseap.com` | TCC site (thesis PDF, slides, notebooks) | `tcc-tls`; app-level bcrypt login, same model as Sotto; `noindex` headers |

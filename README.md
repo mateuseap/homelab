@@ -79,7 +79,7 @@ Twenty-five applications are self-hosted on the 2 vCPU / 8 GB VPS. Nineteen run 
 | 🎙 **Sotto** | Writes down meetings while they happen, keeps words and sound to search and play again, and summarizes them through 9Router ([sotto.lab.mateuseap.com](https://sotto.lab.mateuseap.com)) |
 | 🎓 **TCC** | Private site for my undergraduate thesis behind an app-level login ([tcc.lab.mateuseap.com](https://tcc.lab.mateuseap.com)) |
 | 🧩 **Core** | The first page and the control plane of this homelab, behind Google sign-in: what needs attention, and the button that takes care of it. [More below](#core-where-it-is-run-from) ([core.lab.mateuseap.com](https://core.lab.mateuseap.com)) |
-| 🎛 **Halden** | Claude Code, Kiro and Antigravity of my own computers, commanded from any device, with a code editor and notices on the phone: Google, then a passkey that the computer itself checks, and messages the server cannot read ([halden.lab.mateuseap.com](https://halden.lab.mateuseap.com)) |
+| 🎛 **Halden** | Claude Code, Kiro and Antigravity of my own computers, commanded from any device: conversations, missions shared by several agents, a workbench with editor, Git and terminals, the usage of 9Router, and notices on the phone. Google, then a passkey that the computer itself checks, and messages the server cannot read ([halden.lab.mateuseap.com](https://halden.lab.mateuseap.com)) |
 | 🧭 **9Router** | Self-hosted AI gateway providing authenticated rate-limit fallback for Claude Code ([9router.lab.mateuseap.com](https://9router.lab.mateuseap.com)) |
 | 🎪 **Capo Aberto** | Production web app and API at [capoaberto.com.br](https://capoaberto.com.br) |
 | 🎪 **Capo Aberto staging** | Separate staging environment at [staging.capoaberto.com.br](https://staging.capoaberto.com.br) |
