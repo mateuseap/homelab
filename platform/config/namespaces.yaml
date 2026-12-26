@@ -194,3 +194,16 @@ metadata:
       mateuseap/core repo.
   labels:
     app.kubernetes.io/part-of: homelab
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: halden
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+    homelab.mateuseap.com/description: >-
+      Halden, the page that commands the coding agents of my own computers
+      from any device. Only carries sealed messages. Image from the private
+      mateuseap/halden repo.
+  labels:
+    app.kubernetes.io/part-of: homelab

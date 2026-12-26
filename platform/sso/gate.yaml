@@ -121,7 +121,7 @@ spec:
   entryPoints: [web]
   routes:
     - kind: Rule
-      match: (Host(`argo.lab.mateuseap.com`) || Host(`grafana.lab.mateuseap.com`) || Host(`9router.lab.mateuseap.com`) || Host(`core.lab.mateuseap.com`) || Host(`sotto.lab.mateuseap.com`) || Host(`tcc.lab.mateuseap.com`)) && !PathPrefix(`/.well-known/acme-challenge/`)
+      match: (Host(`argo.lab.mateuseap.com`) || Host(`grafana.lab.mateuseap.com`) || Host(`9router.lab.mateuseap.com`) || Host(`core.lab.mateuseap.com`) || Host(`sotto.lab.mateuseap.com`) || Host(`tcc.lab.mateuseap.com`) || Host(`halden.lab.mateuseap.com`)) && !PathPrefix(`/.well-known/acme-challenge/`)
       priority: 900
       middlewares:
         - name: https-redirect

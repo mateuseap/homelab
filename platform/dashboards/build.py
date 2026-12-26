@@ -12,7 +12,7 @@ GOOD, LIME, WARN, BAD = "#2fae74", "#93c45e", "#e69a12", "#e5484d"   # never a h
 # What tells one series from another, always in this order. Checked for color blindness, on both themes.
 BLUE, VIOLET, TEAL, GRAY, INK = "#4385f5", "#b266e8", "#0fa697", "#8a8d98", "text"
 PROM, LOKI = {"type": "prometheus", "uid": "prometheus"}, {"type": "loki", "uid": "loki"}
-APPS = {"capoaberto": "Capô Aberto", "capoaberto-staging": "Capô Aberto staging", "bemcasado": "Bem-casado", "chesskernel": "ChessKernel", "pixelhub": "PixelHub", "sotto": "Sotto", "9router": "9Router", "core": "Core", "media": "Streaming server",
+APPS = {"capoaberto": "Capô Aberto", "capoaberto-staging": "Capô Aberto staging", "bemcasado": "Bem-casado", "chesskernel": "ChessKernel", "pixelhub": "PixelHub", "sotto": "Sotto", "9router": "9Router", "core": "Core", "halden": "Halden", "media": "Streaming server",
         "gabarito": "Gabarito", "mixtape": "Mixtape", "halora": "Halora", "landing": "Landing page", "originlabs-landing": "Origin Labs", "tcc": "TCC", "compilers-showcase": "Compilers", "bichos": "Bichos", "rabisco": "Rabisco", "testemunha": "Testemunha", "monitoring": "Monitoring", "argocd": "ArgoCD"}
 APPS |= {f.parent.name: re.search(r"^title: *[\"']?(.+?)[\"']?$", f.read_text(), re.M)[1] for f in sorted(HERE.parent.parent.glob("apps/*/app.yaml"))}   # created from Core
 NAMES = {**APPS, "ops": "Operations", "logging": "Logging", "sso": "Google sign-in", "kube-system": "Kubernetes", "cert-manager": "cert-manager"}

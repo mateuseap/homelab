@@ -1,0 +1,40 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: halden
+  namespace: halden
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.middlewares: sso-google@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: halden.lab.mateuseap.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: halden
+                port: { number: 80 }
+  tls:
+    - hosts: [halden.lab.mateuseap.com]
+      secretName: halden-tls
+---
+# Where the computers call. They have no Google account to show: the relay asks each one for the signature of its own key.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: machines
+  namespace: halden
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      match: Host(`halden.lab.mateuseap.com`) && Method(`GET`) && Path(`/machine`)
+      priority: 500
+      services:
+        - name: halden
+          port: 80
+  tls: {} # the certificate comes from the Ingress above

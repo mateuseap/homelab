@@ -122,6 +122,7 @@ flowchart LR
     Traefik -- "sotto.lab" --> SClient["sotto client"]
     Traefik -- "9router.lab" --> R9C["9router"]
     Traefik -- "core.lab" --> COREC["core"]
+    Traefik -- "halden.lab (wss)" --> HALD["halden"]
     Traefik -- "argo.lab" --> Argo["argocd-server"]
     Traefik -- "grafana.lab" --> Graf["grafana"]
     Traefik -- "livekit.lab (wss signaling)" --> LK["livekit :7880"]
@@ -187,6 +188,7 @@ Credentials come from the sealed `r2-backup-credentials`. Restore is a manual `g
 | `gabarito` | Static Vite site behind nginx, no backend; student progress lives in the browser |
 | `sotto` | Client (nginx) + Node server; writes down meetings with Deepgram, keeps words and sound in SQLite and Opus on a PVC, summarizes through 9Router |
 | `core` | Core, the private portal to the homelab: one small Node server that reads availability, load and history from Prometheus, and tells it whether the streaming server answers; no Kubernetes token, no PVC. Its page is also where the homelab is run from, through `ops` |
+| `halden` | Halden: delivers its page and carries sealed messages between a browser and the agents of my own computers, which call it from outside; no key, no PVC, no way out |
 | `ops` | Schedule, history and live progress of the routines and requests, for Core and for `homelab-agent` on the host: see [operations](../operations/operations.md). SQLite on a small PVC, reads the cluster without permission for secrets, no way out to the internet |
 | `sso` | oauth2-proxy and the service that knows who may open which app |
 | `9router` | Authenticated self-hosted AI gateway (Deployment + PVC); holds subscription OAuth tokens and issued API keys on its PVC |
