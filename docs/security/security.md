@@ -82,7 +82,9 @@ Its agents run on my own computers with every permission given, so this is the m
 - **Google first.** Only the owner's account, as in the other tools. Without it neither the page nor the socket answers.
 - **Then a passkey, checked by the computer**, not by the server. A device is added only with a code that the computer shows, valid once and for ten minutes.
 - **The server cannot read or write the messages.** The browser and the computer agree on a key that never passes here. The pod has no secret besides the one that pulls its image, no volume and no way out.
+- **Files, Git and terminals only below the authorized folders**, a list kept on the computer. Links are followed before the check, what is deleted goes to the trash, and every order is in the log of the computer.
 - **`/machine` has no Google sign-in**, because a computer cannot use it. Each computer signs with its own key, and only the public halves are in this repository.
+- **`/meter` reads the usage of 9Router**, in a pod of its own with the token of the dashboard (sealed). It knows four questions, all of reading, answers only a signed computer, and reaches nothing but 9Router.
 - **What stays open:** whoever takes over the whole server could change the page it delivers. `halden lock`, typed in the computer, ends every access at any time.
 
 ## Namespace isolation and Prune=false
