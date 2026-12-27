@@ -259,13 +259,13 @@ assert runner.perform({**want, "id": "abcd1241", "build": ["core"]}, 16)["state"
 
 # The ones that run a fixed image: repaired, moved to the new one, staging before production, and nothing else goes along.
 SHA, NEW, W = "a" * 40, "b" * 40, "ghcr.io/originlabsbr/"
-trees, main = {SHA: (10, "t1")}, [10, SHA, "t1"]  # the runs that published each commit, and the newest one of main
+trees, main, person = {SHA: (10, "t1")}, [10, SHA, "t1"], [10, SHA, "t1"]  # the runs that published each commit, the newest one of main, and the newest that a person released
 def actions(*args, ok=True, env=None):
     if args[:2] != ("gh", "api") or "originlabsbr" not in args[-1]:
         return check_run(*args, ok=ok)
     assert env["GH_TOKEN"] == "org", "each owner has a key of its own"
     which = re.search(r"head_sha=(\w+)", args[-1])
-    id, sha, tree = (*(trees.get(which[1], (0,))[:1]), which[1], trees.get(which[1], (0, ""))[1]) if which else main
+    id, sha, tree = (*(trees.get(which[1], (0,))[:1]), which[1], trees.get(which[1], (0, ""))[1]) if which else person if "event=push" in args[-1] else main
     return Said(stdout=json.dumps({"workflow_runs": [{"id": id, "head_sha": sha, "head_commit": {"tree_id": tree}}] if id else []}))
 def pin(**tags):
     git("fetch", "-q", "origin")
@@ -290,6 +290,10 @@ fixes.os.environ["REBUILD_TOKEN_ORIGINLABS"], runner.run, fixes.build = "org", a
 pin(halora=SHA, capoaberto=SHA, capoaberto_staging=SHA)
 said = runner.perform({**want, "id": "abcd1250", "build": ["halora"], "promote": []}, 20, watch=well)
 assert said["state"] == "done" and pinned()["halora"] == f"{NEW}-11" and pinned()["capoaberto"] == SHA and "deploy the repaired halora" in said["summary"] and len(said["pulls"]) == 2, said
+said = runner.perform({**want, "id": "abcd1249", "build": ["halora"]}, 20, watch=lambda up, others: ({}, "designsystem.lab.mateuseap.com/"))
+assert said["state"] == "undone" and pinned()["halora"] == f"{NEW}-11", said
+said = runner.perform({**want, "id": "abcd1248", "build": ["halora"]}, 20, watch=well)
+assert said["state"] == "done" and pinned()["halora"] == f"{NEW}-13", "after an undo it can be asked for again"
 main[:] = [11, SHA, "t1"]
 said = runner.perform({**want, "id": "abcd1251", "build": ["capoaberto-staging"]}, 21, watch=well)
 now = pinned()
@@ -306,9 +310,13 @@ stays("no repaired version", "abcd1254", promote=["capoaberto"])  # it has it al
 stays("does not come after", "abcd1255", promote=["halora"])
 stays("only receives", "abcd1256", build=["capoaberto"])
 trees["c" * 40] = (99, "t3")
+person[:] = [99, "c" * 40, "t3"]
 pin(capoaberto="c" * 40)
 stays("something newer", "abcd1257", promote=["capoaberto"])
-stays("capoaberto does not run what is in the main branch", "abcd1258", build=["capoaberto-staging"])
+stays("capoaberto-staging does not run what is in the main branch", "abcd1258", build=["capoaberto-staging"])
+pin(capoaberto=f"{NEW}-12", capoaberto_staging="c" * 40)
+stays("capoaberto does not run what is in the main branch", "abcd1247", build=["capoaberto-staging"])
+person[:] = [10, SHA, "t1"]
 pin(capoaberto=f"{NEW}-12", capoaberto_staging=f"{NEW}-15")
 assert fixes.promoted("capoaberto", fixes.pins(work), actions) == (f"{NEW}-15", None), "the same code, with an image built again"
 fixes.build = lambda apps, run, tell: dict.fromkeys(apps, True)
