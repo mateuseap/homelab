@@ -20,6 +20,7 @@
  "log": "https://github.com/mateuseap/homelab/actions/runs/52154360424",
  "built": {
   "halora": true,
-  "originlabs-landing": true
+  "originlabs-landing": true,
+  "capoaberto-staging": true
  }
 }
