@@ -17,5 +17,8 @@
  "pulls": [],
  "summary": null,
  "issue": 635,
- "log": "https://github.com/mateuseap/homelab/actions/runs/52152340356"
+ "log": "https://github.com/mateuseap/homelab/actions/runs/52152340356",
+ "built": {
+  "originlabs-landing": true
+ }
 }
