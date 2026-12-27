@@ -30,7 +30,8 @@
   }
  ],
  "pulls": [
-  "https://github.com/mateuseap/homelab/pull/645"
+  "https://github.com/mateuseap/homelab/pull/645",
+  "https://github.com/mateuseap/homelab/pull/646"
  ],
  "summary": null,
  "issue": 644,
@@ -39,5 +40,6 @@
   "halora": true,
   "originlabs-landing": true,
   "capoaberto-staging": true
- }
+ },
+ "released": "1cb3d2a34a1b37493ce513299a3a69bbf9c4f594"
 }
