@@ -12,6 +12,11 @@
    "id": "build",
    "name": "Repairing each app in its own repository, with its own tests",
    "at": 1798397039
+  },
+  {
+   "id": "test",
+   "name": "Testing the whole repository with it",
+   "at": 1798397226
   }
  ],
  "pulls": [],
