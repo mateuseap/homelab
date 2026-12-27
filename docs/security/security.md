@@ -60,7 +60,7 @@ ArgoCD, Grafana, the 9Router panel, Core and the streaming server open with a Go
 - **Only the owner changes the list**, and only from Core's own page (the request's origin is checked). Core's pod has no part in it.
 - **The cookie** is `__Host-`, `Secure`, `HttpOnly` and valid for one host only. A second gate, with its own cookie key, serves the `media` namespace, so a cookie from one never opens the other.
 - **Behind the gate the apps still check the user**: ArgoCD and Grafana through their own Google login, where the owner is an administrator and anyone else only reads, 9Router and Core through a NetworkPolicy that accepts only Traefik (and, for 9Router, the pod that starts its Google sign-in; for Core, Prometheus).
-- **HTTPS only:** the gated hosts redirect plain HTTP, because the session cookie never travels over it. Sotto and TCC redirect too, because their login sends a password.
+- **HTTPS only:** the gated hosts redirect plain HTTP, because the session cookie never travels over it. Sotto and TCC redirect too, because their login sends a password, and Drop because of its session.
 - **Open on purpose:** `/v1` and `/api/health` of 9Router. API clients cannot follow a Google redirect; `/v1` requires an API key.
 - **No password login:** ArgoCD's `admin` user is disabled, Grafana and 9Router accept only Google, and Traefik refuses the password endpoints of the streaming server.
 - **If Google is down:** `kubectl` over SSH still works, and `kubectl port-forward` reaches every tool without the gate.
@@ -86,6 +86,14 @@ Its agents run on my own computers with every permission given, so this is the m
 - **`/machine` has no Google sign-in**, because a computer cannot use it. Each computer signs with its own key, and only the public halves are in this repository.
 - **`/meter` reads the usage of 9Router**, in a pod of its own with the token of the dashboard (sealed). It knows four questions, all of reading, answers only a signed computer, and reaches nothing but 9Router.
 - **What stays open:** whoever takes over the whole server could change the page it delivers. `halden lock`, typed in the computer, ends every access at any time.
+
+## Drop: files that the server cannot read
+
+- **Who may create:** the owner and the addresses given `drop` in Core. They sign in with Google at `core.lab.mateuseap.com/enter/drop`, which leads to a port of Drop that only Traefik reaches, and Drop asks the access service if that address may. It asks again while the session lasts, so removing someone ends it in about ten minutes.
+- **Who may download:** anyone with the link and, if there is one, the password. No account.
+- **What the server cannot see:** file contents, names, messages and passwords. They are encrypted in the browser, and what opens them never reaches the server. It does see sizes, times, how many downloads and the address of whoever made a share by signing in.
+- **What stays open:** `drop.lab` is on the internet without the gate. Whoever gets a link without a password gets the files. Whoever took over the server could change the page it delivers and capture what is typed or chosen from then on.
+- **Gone means gone:** the volume has no backup, on purpose. The limits and how to close or empty it are in the [Drop guide](../operations/drop-guide.md).
 
 ## Namespace isolation and Prune=false
 

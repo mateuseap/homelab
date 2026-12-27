@@ -1,6 +1,6 @@
 # Platform Overview
 
-This homelab is one VPS (2 vCPU, 8 GB, 179.197.71.43) running single-node k3s, declared entirely in this git repo. ArgoCD watches the repo and makes the cluster match it. Eighteen applications are self-hosted on top: ChessKernel, PixelHub, Mixtape, Gabarito, Sotto, 9Router, Core, TCC, Capo Aberto (production and staging), Origin Labs Landing, the Halora design system site, Bichos, Rabisco, Bem-casado (wedding photo walls), Testemunha, the Compilers showcase, and HomeLab Landing. ArgoCD, Traefik, cert-manager, sealed-secrets, Prometheus, Grafana, exporters, data stores, and backup jobs are supporting infrastructure.
+This homelab is one VPS (2 vCPU, 8 GB, 179.197.71.43) running single-node k3s, declared entirely in this git repo. ArgoCD watches the repo and makes the cluster match it. Twenty applications are self-hosted on top: ChessKernel, PixelHub, Mixtape, Gabarito, Sotto, 9Router, Core, Halden, Drop, TCC, Capo Aberto (production and staging), Origin Labs Landing, the Halora design system site, Bichos, Rabisco, Bem-casado (wedding photo walls), Testemunha, the Compilers showcase, and HomeLab Landing. ArgoCD, Traefik, cert-manager, sealed-secrets, Prometheus, Grafana, exporters, data stores, and backup jobs are supporting infrastructure.
 
 For the decisions behind this design, see the [ADRs](../adr/). For the original design note, see [docs/specs](../specs/). For step-by-step operations, see the [runbook](../RUNBOOK.md).
 
@@ -44,6 +44,9 @@ graph TB
             SClient["client (nginx)"]
             SServer["server (Node)<br/>English/Portuguese transcription<br/>AI summary via 9Router"]
         end
+        subgraph drop["ns: drop"]
+            DropApp["drop (node)<br/>sealed files, SQLite"]
+        end
         subgraph router["ns: 9router"]
             R9["9router<br/>authenticated AI gateway"]
             R9PVC["PVC"]
@@ -55,11 +58,13 @@ graph TB
     ArgoCD -. reconciles .-> mix
     ArgoCD -. reconciles .-> sotto
     ArgoCD -. reconciles .-> router
+    ArgoCD -. reconciles .-> drop
     ArgoCD -. reconciles .-> mon
     CertMgr -. issues certs .-> Traefik
     Prom -. scrapes .-> CServer
     Prom -. scrapes .-> PServer
     Prom -. scrapes .-> LiveKit
+    Prom -. scrapes .-> DropApp
     Prom -. scrapes .-> KSM
     CBackup -. pg_dump .-> R2["Cloudflare R2"]
 ```
@@ -95,6 +100,7 @@ graph LR
         MIX["mixtape"]
         SOT["sotto"]
         R9R["9router"]
+        DRP["drop"]
     end
 
     Root --> w0 --> w1 --> w2
@@ -121,6 +127,8 @@ flowchart LR
     Traefik -- "mixtape.lab" --> MClient["mixtape"]
     Traefik -- "sotto.lab" --> SClient["sotto client"]
     Traefik -- "9router.lab" --> R9C["9router"]
+    Traefik -- "drop.lab" --> DROPC["drop"]
+    Traefik -- "core.lab/enter/drop (Google)" --> DROPC
     Traefik -- "core.lab" --> COREC["core"]
     Traefik -- "halden.lab (wss)" --> HALD["halden"]
     Traefik -- "halden.lab/meter (signed)" --> HALM["halden-meter"]
@@ -189,6 +197,7 @@ Credentials come from the sealed `r2-backup-credentials`. Restore is a manual `g
 | `mixtape` | Single node/express service, PVC-backed storage, multiple 3D sound-equipment UIs |
 | `gabarito` | Static Vite site behind nginx, no backend; student progress lives in the browser |
 | `sotto` | Client (nginx) + Node server; writes down meetings with Deepgram, keeps words and sound in SQLite and Opus on a PVC, summarizes through 9Router |
+| `drop` | Drop: one Node server that keeps sealed pieces of files in SQLite and on a PVC that is not backed up, and asks `sso` who may create; no key, no way out besides that question |
 | `core` | Core, the private portal to the homelab: one small Node server that reads availability, load and history from Prometheus, and tells it whether the streaming server answers; no Kubernetes token, no PVC. Its page is also where the homelab is run from, through `ops` |
 | `halden` | Halden: delivers its page and carries sealed messages between a browser and the agents of my own computers, which call it from outside; no key, no PVC, no way out. `halden-meter`, beside it: reads from 9Router what is left of each plan and the calls of now, and answers only a signed computer |
 | `ops` | Schedule, history and live progress of the routines and requests, for Core and for `homelab-agent` on the host: see [operations](../operations/operations.md). SQLite on a small PVC, reads the cluster without permission for secrets, no way out to the internet |
@@ -199,7 +208,7 @@ Each application and platform namespace carries a `homelab.mateuseap.com/descrip
 
 ## Monitoring model
 
-kube-prometheus-stack (chart 96.9.5) is trimmed for the node: 5-day / 2 GB retention, Alertmanager disabled (Core shows what fires), the chart's dashboards and rules replaced by our own, and nothing collected twice. Traefik gives requests, failures and speed for every app, cert-manager the certificates, ArgoCD what is away from Git. ChessKernel, PixelHub and Capô Aberto expose `/metrics` on their cluster-internal Service ports, never through public ingress, and `ServiceMonitor`s scrape them every 60 seconds. LiveKit exposes its native endpoint on port 6789, also cluster-internal. Loki keeps the logs of every app for three days.
+kube-prometheus-stack (chart 96.9.5) is trimmed for the node: 5-day / 2 GB retention, Alertmanager disabled (Core shows what fires), the chart's dashboards and rules replaced by our own, and nothing collected twice. Traefik gives requests, failures and speed for every app, cert-manager the certificates, ArgoCD what is away from Git. ChessKernel, PixelHub, Capô Aberto and Drop expose `/metrics` on their cluster-internal Service ports, never through public ingress, and `ServiceMonitor`s scrape them every 60 seconds. LiveKit exposes its native endpoint on port 6789, also cluster-internal. Loki keeps the logs of every app for three days.
 
 Grafana has seven dashboards about the homelab and one page per app, all drawn by `platform/dashboards/build.py`: see [dashboards](../operations/dashboards.md).
 

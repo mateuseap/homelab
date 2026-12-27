@@ -207,3 +207,16 @@ metadata:
       mateuseap/halden repo.
   labels:
     app.kubernetes.io/part-of: homelab
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: drop
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+    homelab.mateuseap.com/description: >-
+      Drop: shares files for a short time, sealed in the browser. The server
+      cannot read them. Public at drop.lab.mateuseap.com, only invited
+      accounts create. Image from the private mateuseap/drop repo.
+  labels:
+    app.kubernetes.io/part-of: homelab

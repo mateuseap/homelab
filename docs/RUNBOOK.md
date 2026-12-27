@@ -63,7 +63,7 @@ a warning is logged. Losing one night's backup is preferred over exceeding the
 free tier. Dumps are tiny today (kilobytes), so this only matters if the
 database grows by orders of magnitude.
 
-Sotto and the projects created from Core are saved by the agent instead, at 00:30: one file a day in the folder of each one, for 14 days ([Sotto guide](operations/sotto-guide.md) has how to restore its own).
+Sotto and the projects created from Core are saved by the agent instead, at 00:30: one file a day in the folder of each one, for 14 days ([Sotto guide](operations/sotto-guide.md) has how to restore its own). Drop is left out on purpose: a copy would keep the files it promises to delete ([Drop guide](operations/drop-guide.md)).
 
 ## Bem-casado backup
 

@@ -1,6 +1,6 @@
 # Networking
 
-One node, one IP, many cluster hostnames. This document describes how names reach the node, how the node routes them, how certificates are issued, and the single exception to host-based routing (LiveKit media). Eighteen applications are self-hosted through this cluster: ChessKernel, PixelHub, Mixtape, Gabarito, Sotto, 9Router, Core, TCC, Capo Aberto (production and staging), Origin Labs Landing, the Halora design system site, Bichos, Rabisco, Bem-casado (wedding photo walls), Testemunha, the Compilers showcase, and HomeLab Landing. Supporting hosts expose infrastructure services such as ArgoCD and Grafana. For the decisions behind this design, see [ADR-005](adr/005-wildcard-dns-traefik-sni-routing.md) and [ADR-004](adr/004-cert-manager-http01-vs-dns01.md).
+One node, one IP, many cluster hostnames. This document describes how names reach the node, how the node routes them, how certificates are issued, and the single exception to host-based routing (LiveKit media). Twenty applications are self-hosted through this cluster: ChessKernel, PixelHub, Mixtape, Gabarito, Sotto, 9Router, Core, Halden, Drop, TCC, Capo Aberto (production and staging), Origin Labs Landing, the Halora design system site, Bichos, Rabisco, Bem-casado (wedding photo walls), Testemunha, the Compilers showcase, and HomeLab Landing. Supporting hosts expose infrastructure services such as ArgoCD and Grafana. For the decisions behind this design, see [ADR-005](adr/005-wildcard-dns-traefik-sni-routing.md) and [ADR-004](adr/004-cert-manager-http01-vs-dns01.md).
 
 ## Wildcard DNS
 
@@ -35,6 +35,8 @@ flowchart LR
     Traefik -->|9router.lab| R9R["9router"]
     Traefik -->|core.lab| CORE["core"]
     Traefik -->|halden.lab| HAL["halden"]
+    Traefik -->|drop.lab| DRP["drop"]
+    Traefik -->|core.lab/enter/drop| DRP
     Traefik -->|argo.lab| ARG["argocd-server"]
     Traefik -->|grafana.lab| GRAF["grafana"]
     Traefik -->|jellyfin.lab, seerr.lab| MED["streaming server<br/>(Docker Compose on the host)"]
@@ -58,6 +60,7 @@ flowchart LR
 | `livekit.lab.mateuseap.com` | LiveKit signaling | `wss` signaling only; media bypasses Traefik (see below) |
 | `core.lab.mateuseap.com` | Core, the private portal to the homelab | `core-tls`; behind Google sign-in, only its login page is open |
 | `halden.lab.mateuseap.com` | Halden, the page and the relay to my own computers | `halden-tls`; behind Google sign-in; `/machine` and `/meter` are open, and ask for the signature of a known computer; everything over WebSockets, except the usage of 9Router |
+| `drop.lab.mateuseap.com` | Drop, temporary file sharing | `drop-tls`; open, because who receives has no account; who creates signs in with Google at `core.lab.mateuseap.com/enter/drop`, a path on the host that Google already knows |
 | `mixtape.lab.mateuseap.com` | Mixtape service | `mixtape-tls` |
 | `sotto.lab.mateuseap.com` | Sotto client and API | `sotto-tls`; app-level bcrypt login; meetings written down while they happen, over a WebSocket |
 | `tcc.lab.mateuseap.com` | TCC site (thesis PDF, slides, notebooks) | `tcc-tls`; app-level bcrypt login, same model as Sotto; `noindex` headers |
