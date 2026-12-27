@@ -52,11 +52,15 @@ Every night the agent reads the packages inside every running image with Trivy a
 | Of another project | The robot repairs it without waiting for the project, with the same version, and tries it ([how](updates.md#repaired-images)). The agent puts it to work | In Core |
 | Of another project, with a newer version that has fewer | It moves to that version, like any update | On GitHub |
 | Ours, on `latest` | Its own `fix.yml` runs `repair.yml` of this repository there: the packages move to the versions with the fix, inside the ranges the project accepts, its tests run, it is released, and the image is built from nothing on a base of today | On GitHub |
+| Ours, on a fixed image (`PINNED` in `changes/fixes.py`) | The same repair. Then a pull request here moves the app to the new image, and it is reverted if an address stops answering | On GitHub |
+| Ours, with a staging | The repair only goes to staging. A second request takes the same image to production, with a backup of today | On GitHub, twice |
 | Any of them, with nothing left that has a fix | It stays, and the page says why it can | |
 
 The new images are started, read again, and the run ends with the numbers of before and after. What only a new major version fixes is a change in the code: it stays, and the page stops offering it.
 
 The first repair asks for a key, once: a fine-grained token with **Actions: write** and nothing else, kept as the secret `REBUILD_TOKEN` of this repository. It can press a button in each repository and cannot write code. What a repair may do is decided by the `permissions` of each `fix.yml`.
+
+A key covers one owner, so the organization has its own: `REBUILD_TOKEN_ORIGINLABS`, limited to the repositories that are repaired from here. GitHub ends it after a year at most, and a repair says so when it happens: make another, and keep it under the same name. `KEYS` in `changes/fixes.py` says which key opens which owner.
 
 A repository joins with that file, `workflow_dispatch` in its tests, and `no-cache` when its image is published by hand:
 
@@ -71,7 +75,9 @@ jobs:
     with: { publish: publish-images.yml, tests: ci.yml }
 ```
 
-It also needs **Settings, Actions, Allow GitHub Actions to create pull requests**. The projects made from the templates have the file already.
+An app on a fixed image also publishes a tag of its own for each run, `${{ github.sha }}-${{ github.run_id }}`, and has a line in `PINNED`. A repair only goes in when what runs is what is in `main`, so it never carries other work with it.
+
+It also needs **Settings, Actions, Allow GitHub Actions to create pull requests**, in the organization too when there is one. The projects made from the templates have the file already.
 
 ### Putting a repaired image to work
 
