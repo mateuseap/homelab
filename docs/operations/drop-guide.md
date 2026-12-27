@@ -24,9 +24,9 @@ Set in `apps/drop/drop.yaml`.
 
 | Variable | Here | What it limits |
 |--|--|--|
-| `MAX_SHARE_MB` | 5120 | One share |
-| `STORE_MB` | 20480 | All shares together. The size counts from the first byte of the upload |
-| `MIN_FREE_MB` | 12288 | What stays free on the disk for everything else |
+| `MAX_SHARE_MB` | 5000 | One share |
+| `STORE_MB` | 20000 | All shares together. The size counts from the first byte of the upload |
+| `MIN_FREE_MB` | 12000 | What stays free on the disk for everything else |
 
 A share lasts at most 30 days and 100 downloads, and an upload without news for 90 minutes is thrown away. These are the defaults of the app, like the rest of `server/config.ts`.
 

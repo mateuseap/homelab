@@ -48,9 +48,9 @@ spec:
             # Where who creates signs in with Google (ingress.yaml), and who says if that address may.
             - { name: GATE_URL, value: "https://core.lab.mateuseap.com/enter/drop" }
             - { name: ACCESS_URL, value: "http://access.sso.svc:8080/check" }
-            - { name: MAX_SHARE_MB, value: "5120" }
-            - { name: STORE_MB, value: "20480" } # everything together. 0 closes new uploads
-            - { name: MIN_FREE_MB, value: "12288" } # what the disk keeps for the others
+            - { name: MAX_SHARE_MB, value: "5000" }
+            - { name: STORE_MB, value: "20000" } # everything together. 0 closes new uploads
+            - { name: MIN_FREE_MB, value: "12000" } # what the disk keeps for the others
             - { name: NODE_OPTIONS, value: "--max-old-space-size=128" }
           ports:
             - { name: http, containerPort: 8080 }
