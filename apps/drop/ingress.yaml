@@ -1,0 +1,59 @@
+# Public, without the Google gate: who receives a file has no account. The link and the password are what open it.
+# A visitor may send X-Auth-Request-Email here, and it means nothing: Drop only reads it on port 8081, which this never reaches.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: drop
+  namespace: drop
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: drop.lab.mateuseap.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: drop
+                port: { number: 80 }
+  tls:
+    - hosts: [drop.lab.mateuseap.com]
+      secretName: drop-tls
+---
+# The `session` of platform/sso/gate.yaml, written again: an IngressRoute may not name a middleware of another namespace.
+# It overwrites X-Auth-Request-Email with what Google answered. Any account passes it, and that is enough here, because
+# Drop then asks access.py whether that address may open drop.lab.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: session
+  namespace: drop
+spec:
+  forwardAuth:
+    address: http://oauth2-proxy.sso:4180/
+    trustForwardHeader: false
+    maxResponseBodySize: 65536
+    authResponseHeaders: [X-Auth-Request-Email]
+---
+# The way in for who creates. It is on the host of Core because that one is already registered at Google.
+# Above the 900 of the to-login rule, which would otherwise send a visitor without a session to the login of Core.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: enter
+  namespace: drop
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      match: Host(`core.lab.mateuseap.com`) && Method(`GET`) && Path(`/enter/drop`)
+      priority: 950
+      middlewares:
+        - name: session
+      services:
+        - name: gate
+          port: 8081
+  tls: {} # the certificate comes from the Ingress of Core

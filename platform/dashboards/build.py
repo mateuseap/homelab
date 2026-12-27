@@ -12,7 +12,7 @@ GOOD, LIME, WARN, BAD = "#2fae74", "#93c45e", "#e69a12", "#e5484d"   # never a h
 # What tells one series from another, always in this order. Checked for color blindness, on both themes.
 BLUE, VIOLET, TEAL, GRAY, INK = "#4385f5", "#b266e8", "#0fa697", "#8a8d98", "text"
 PROM, LOKI = {"type": "prometheus", "uid": "prometheus"}, {"type": "loki", "uid": "loki"}
-APPS = {"capoaberto": "Capô Aberto", "capoaberto-staging": "Capô Aberto staging", "bemcasado": "Bem-casado", "chesskernel": "ChessKernel", "pixelhub": "PixelHub", "sotto": "Sotto", "9router": "9Router", "core": "Core", "halden": "Halden", "media": "Streaming server",
+APPS = {"capoaberto": "Capô Aberto", "capoaberto-staging": "Capô Aberto staging", "bemcasado": "Bem-casado", "chesskernel": "ChessKernel", "pixelhub": "PixelHub", "sotto": "Sotto", "9router": "9Router", "core": "Core", "halden": "Halden", "drop": "Drop", "media": "Streaming server",
         "gabarito": "Gabarito", "mixtape": "Mixtape", "halora": "Halora", "landing": "Landing page", "originlabs-landing": "Origin Labs", "tcc": "TCC", "compilers-showcase": "Compilers", "bichos": "Bichos", "rabisco": "Rabisco", "testemunha": "Testemunha", "monitoring": "Monitoring", "argocd": "ArgoCD"}
 APPS |= {f.parent.name: re.search(r"^title: *[\"']?(.+?)[\"']?$", f.read_text(), re.M)[1] for f in sorted(HERE.parent.parent.glob("apps/*/app.yaml"))}   # created from Core
 NAMES = {**APPS, "ops": "Operations", "logging": "Logging", "sso": "Google sign-in", "kube-system": "Kubernetes", "cert-manager": "cert-manager"}
@@ -254,7 +254,14 @@ def capoaberto(n, y):
 def monitoring(n, y):
     return [ranking("Series, by who is scraped", (0, y, 12, 8), [now("topk(8, sum by (job) (scrape_samples_post_metric_relabeling))", "{{job}}")], defaults={"min": 0}),
             lines("Series in memory", (12, y, 12, 8), [q("max(prometheus_tsdb_head_series)", "Series")], legend=False, defaults={"min": 0})]
-OWN = {"chesskernel": chesskernel, "pixelhub": pixelhub, "media": media, "capoaberto": capoaberto, "capoaberto-staging": capoaberto, "monitoring": monitoring}
+def drop(n, y):
+    w = f'namespace="{n}"'
+    ended = [("spent", "Downloaded", GOOD), ("expired", "Expired", BLUE), ("revoked", "Revoked", VIOLET), ("abandoned", "Abandoned", GRAY)]
+    return [lines("Shares and transfers now", (0, y, 8, 6), [q(f"sum(drop_shares{{{w}}})", "Shares"), q(f'sum(drop_streams{{{w}, way="in"}})', "Pieces coming in"), q(f'sum(drop_streams{{{w}, way="out"}})', "Pieces going out")], defaults={"min": 0, "decimals": 0}, overrides=[color("Shares", BLUE), color("Pieces coming in", VIOLET), color("Pieces going out", TEAL)]),
+            bars("Sealed bytes per hour", (8, y, 8, 6), [q(f'sum(increase(drop_bytes_total{{{w}, way="in"}}[1h]))', "Received"), q(f'sum(increase(drop_bytes_total{{{w}, way="out"}}[1h]))', "Sent")], unit="bytes", interval="1h", overrides=[color("Received", BLUE), color("Sent", VIOLET)]),
+            bars("How shares ended, and space used", (16, y, 8, 6), [*(q(f'sum(round(increase(drop_gone_total{{{w}, why="{why}"}}[1h])))', name) for why, name, _ in ended), q(f"max(drop_stored_bytes{{{w}}} / drop_budget_bytes{{{w}}})", "Space used")], interval="1h",
+                 overrides=[*(color(name, c) for _, name, c in ended), color("Space used", WARN, unit="percentunit", min=0, max=1, custom__axisPlacement="right", custom__drawStyle="line", custom__lineWidth=2, custom__fillOpacity=0, custom__stacking={"mode": "none"})], about="Space used is what was promised to the shares that exist, of the budget of Drop.")]
+OWN = {"drop": drop, "chesskernel": chesskernel, "pixelhub": pixelhub, "media": media, "capoaberto": capoaberto, "capoaberto-staging": capoaberto, "monitoring": monitoring}
 
 def sales():
     w = 'namespace="capoaberto"'

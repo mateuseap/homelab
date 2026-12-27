@@ -86,7 +86,7 @@ spec:
     - { name: list, port: 8081 }
 ---
 # It believes the address it is told, so only Traefik may tell it. The login service of the streaming server
-# also asks, but cannot reach the port that changes the list.
+# and Drop also ask, but cannot reach the port that changes the list.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -107,4 +107,10 @@ spec:
             matchLabels: { kubernetes.io/metadata.name: media }
           podSelector:
             matchLabels: { app: login }
+      ports: [{ port: 8080, protocol: TCP }]
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: drop }
+          podSelector:
+            matchLabels: { app: drop }
       ports: [{ port: 8080, protocol: TCP }]

@@ -29,6 +29,15 @@ additionalPrometheusRulesMap:
             expr: sum by (namespace) (increase(capoaberto_events_total{namespace="capoaberto", event="supplier_balance_blocked"}[15m])) > 0
             keep_firing_for: 3h
             labels: { severity: critical, page: app-capoaberto }
+          - alert: DropKeptAfterItEnded
+            expr: max by (namespace) (drop_overdue_seconds{namespace="drop"}) > 300
+            for: 5m
+            keep_firing_for: 1h
+            labels: { severity: critical, page: app-drop }
+          - alert: DropNearlyFull
+            expr: max by (namespace) (drop_stored_bytes{namespace="drop"} / drop_budget_bytes{namespace="drop"}) > 0.9
+            for: 15m
+            labels: { severity: warning, page: app-drop }
           - alert: SystemDiskFillsInFiveDays
             expr: max(predict_linear(node_filesystem_avail_bytes{mountpoint="/", fstype!~"tmpfs|overlay"}[1d], 5 * 86400)) < 0
             for: 2h
