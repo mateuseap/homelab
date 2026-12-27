@@ -26,6 +26,11 @@ spec:
           resources:
             requests: { cpu: 10m, memory: 32Mi }
             limits: { memory: 96Mi }
+          # Keep answering while Traefik drops this pod, or a deploy returns 502.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
           readinessProbe:
             httpGet: { path: /, port: 8080 }
             initialDelaySeconds: 5
