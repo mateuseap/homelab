@@ -33,6 +33,7 @@ jobs:
         env:
           # Can start workflows in our repositories and nothing else. Only the requests that build our apps again use it.
           REBUILD_TOKEN: ${{ secrets.REBUILD_TOKEN }}
+          REBUILD_TOKEN_ORIGINLABS: ${{ secrets.REBUILD_TOKEN_ORIGINLABS }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
