@@ -89,11 +89,11 @@ jobs:
                 say "Packages: from $was known vulnerabilities to $is ($names). The image has them."
                 exit
               else
-                one=$(gh pr create --base develop --head fix/known-vulnerabilities --assignee "$GITHUB_REPOSITORY_OWNER" --title "fix: update the packages with known vulnerabilities" \
+                one=$(gh pr create --base develop --head fix/known-vulnerabilities --assignee "$GITHUB_ACTOR" --title "fix: update the packages with known vulnerabilities" \
                   --body $'#### Changes made\n\n'"- Update $names inside the accepted versions: from $was known vulnerabilities to $is. Asked for in Core, and the tests passed.") ||
                   { say "The pull request could not be opened. In this repository, turn on Settings, Actions, General, Allow GitHub Actions to create pull requests, and ask again."; exit 1; }
                 gh pr merge "$one" --merge --delete-branch
-                two=$(gh pr create --base main --head develop --assignee "$GITHUB_REPOSITORY_OWNER" --title "release: packages without known vulnerabilities" \
+                two=$(gh pr create --base main --head develop --assignee "$GITHUB_ACTOR" --title "release: packages without known vulnerabilities" \
                   --body $'#### Changes made\n\n'"- Packages: update the ones with known vulnerabilities ($one)")
                 gh pr merge "$two" --merge
               fi

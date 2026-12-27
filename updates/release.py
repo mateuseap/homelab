@@ -15,6 +15,7 @@ ADDRESSES = {
     "core.lab.mateuseap.com/login": 200, "core.lab.mateuseap.com/": 302, "argo.lab.mateuseap.com/": 302,
     "grafana.lab.mateuseap.com/login": 200, "9router.lab.mateuseap.com/api/health": 200, "chesskernel.lab.mateuseap.com/": 200,
     "pixelhub.lab.mateuseap.com/": 200, "bichos.lab.mateuseap.com/": 200, "homelab.mateuseap.com/": 200,
+    "originlabs.lab.mateuseap.com/": 200, "designsystem.lab.mateuseap.com/": 200, "staging.capoaberto.com.br/": 200, "capoaberto.com.br/": 200,
 }
 EVERY, WATCH, BROKEN = 20, 12 * 60, 4 * 60  # ArgoCD looks every 3 minutes, and a restart takes less than 4
 

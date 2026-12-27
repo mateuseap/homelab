@@ -341,16 +341,21 @@ book = {"nginx:1.30.6@sha256:00": knows("nginx", after=(1, 9)), "docker.io/grafa
 listed = {"redis_7.4.12": "safe:r@sha256:03", "postgres_16.16": "safe:p@sha256:04"}
 report = {"nginx": {"state": "ready", "name": "nginx", "newest": "1.31.7", "safety": {"now": [1, 9], "then": [0, 0]}}, "monitoring": {"state": "ready", "name": "Grafana and Prometheus", "newest": "90.1", "safety": {"now": [0, 0], "then": [0, 0]}}}
 how = lambda i: (lambda w: (w["how"], w.get("id")))(fixes.way(i, report, book, listed, {"notes-api"}, lambda app: app != "gabarito", {"sha256:04": "it did not start"}))
-for image, good in (("ghcr.io/mateuseap/pixelhub-server:latest", ("build", "pixelhub")), ("ghcr.io/mateuseap/notes-api:latest", ("build", "notes-api")), ("ghcr.io/mateuseap/gabarito:latest", ("setup", "gabarito")), ("ghcr.io/originlabsbr/halora-site:551e99", ("release", "halora")), ("local/media-guard-worker:0.4.0", ("here", "media-guard")),
+for image, good in (("ghcr.io/mateuseap/pixelhub-server:latest", ("build", "pixelhub")), ("ghcr.io/mateuseap/notes-api:latest", ("build", "notes-api")), ("ghcr.io/mateuseap/gabarito:latest", ("setup", "gabarito")), ("local/media-guard-worker:0.4.0", ("here", "media-guard")),
                     ("nginx:1.30.6", ("update", "nginx")), ("docker.io/grafana/grafana:13.4.1", ("patch", "monitoring")), ("quay.io/argoproj/argocd:v3.6.7", ("patch", "argocd")), ("redis:7.4.12", ("soon", "redis")),
                     ("postgres:16.16", ("none", "postgres")), ("k/lb:1", ("none", "k3s")), ("example.com/unknown:1", ("wait", None))):
     assert how(img(image)) == good, (image, how(img(image)))
 assert how(img("ghcr.io/mateuseap/mixtape:latest", 7, 0, left=7)) == ("code", "mixtape") and how(img("ghcr.io/mateuseap/mixtape:latest", 8, 0, left=7)) == ("build", "mixtape")
+old, new, own = "a" * 40, f"{'b' * 40}-12", lambda *apps, **more: img("ghcr.io/originlabsbr/capoaberto-web:x", **{"apps": list(apps), **more})
+for i, pins, good in ((own("halora"), {}, ("build", "halora")), (own("halora", left=10), {}, ("code", "halora")), (own("capoaberto", "capoaberto-staging"), {"capoaberto": old, "capoaberto-staging": old}, ("build", "capoaberto-staging")),
+                      (own("capoaberto"), {"capoaberto": old, "capoaberto-staging": "c" * 40}, ("after", "capoaberto")), (own("capoaberto"), {"capoaberto": old, "capoaberto-staging": new}, ("promote", "capoaberto"))):
+    w = fixes.way(i, report, book, listed, pins=pins)
+    assert (w["how"], w["id"]) == good, (i, pins, w)
 assert how(img("local/media-guard:0.5.0", 2, 0, left=2)) == how(img("local/media-guard:0.5.0", 2, 0, fixable=0)) == ("none", "media-guard")
 
 with tempfile.TemporaryDirectory() as folder:
     tasks.KNOWN, gitops.PRESSED, able, waiting = Path(folder, "known.json"), Path(folder, "pressed"), fixes.able, [True]
-    fixes.way.__defaults__ = ((), lambda app: True, {})
+    fixes.way.__defaults__ = ((), lambda app: True, {}, {})
     images.last_book, repairs.listing = lambda: book, lambda: listed
     check.last_report, told = lambda: report, {}
     gitops.learn = lambda name, value: told.update({name: value})
@@ -371,6 +376,24 @@ with tempfile.TemporaryDirectory() as folder:
     left = {i["image"]: i["way"]["how"] for i in told["vulnerabilities"]["images"]}
     assert left["ghcr.io/mateuseap/mixtape:latest"] == "code" and left["redis:7.4.12"] == "none" and left["docker.io/grafana/grafana:13.4.1"] == "patch" and len(left) == 6
     assert perform("fix", {"what": "mixtape"})["state"] == "failed"
+
+    # Staging was repaired, and production waits for its own yes: asked for only with a backup of today, and read apart from the other one.
+    web, crons = "ghcr.io/originlabsbr/capoaberto-web:", [{"metadata": {"namespace": "db"}, "status": {"lastSuccessfulTime": "2020-01-01T00:00:00Z"}}]
+    fixes.pins, tasks.backup_jobs = lambda root: {"capoaberto": old, "capoaberto-staging": new}, lambda: crons
+    tasks.tell_known([img(web + old, apps=["capoaberto"])])
+    got = perform("fix", {"what": "capoaberto"})
+    assert got["state"] == "failed" and "backup of db is not from today" in got["summary"], got
+    crons[0]["status"]["lastSuccessfulTime"] = gitops.time.strftime("%Y-%m-%dT%H:%M:%SZ", gitops.time.gmtime())
+    got = perform("fix", {"what": "capoaberto"})
+    request = runner.read(dict(urllib.parse.parse_qsl(urllib.parse.urlparse(got["result"]["issue"]).query))["body"])
+    assert request["promote"] == ["capoaberto"] and not request["build"] and any("before you say yes" in n for n in got["result"]["notes"]), got
+    tasks.tell_known([img(web + old, apps=["capoaberto", "capoaberto-staging"])])
+    tasks.scan = lambda job, only: [img(web + new, 0, 0, apps=["capoaberto-staging"]), img(web + old, apps=["capoaberto"])]
+    job = agent.Job({"id": 1, "params": {}, "preview": False}, lambda s: {})
+    job.seen = []
+    assert gitops.repaired(job, {"build": ["capoaberto-staging"]}, {"images": [web[:-1]]})["summary"] == "10 known vulnerabilities before, 0 now" and [r["name"] for r in job.seen] == ["capoaberto-staging"], job.seen
+    left = {i["image"]: i["way"]["how"] for i in told["vulnerabilities"]["images"]}
+    assert left[web + old] == "promote", left
 
 # The repaired images: only what was chosen, one app at a time, and back to the original when one does not work.
 # What runs goes by the name that the lists have, even when Docker only knows its digest, and a repaired one by the name of the original.

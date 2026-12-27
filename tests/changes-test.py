@@ -257,6 +257,71 @@ said = runner.perform({**want, "id": "abcd1240", "build": ["core", "mixtape"]}, 
 assert said["state"] == "done" and said["summary"] == "Repaired: mixtape" and said["built"] == {"core": False, "mixtape": True} and not said["pulls"], said
 assert runner.perform({**want, "id": "abcd1241", "build": ["core"]}, 16)["state"] == "refused"
 
+# The ones that run a fixed image: repaired, moved to the new one, staging before production, and nothing else goes along.
+SHA, NEW, W = "a" * 40, "b" * 40, "ghcr.io/originlabsbr/"
+trees, main = {SHA: (10, "t1")}, [10, SHA, "t1"]  # the runs that published each commit, and the newest one of main
+def actions(*args, ok=True, env=None):
+    if args[:2] != ("gh", "api") or "originlabsbr" not in args[-1]:
+        return check_run(*args, ok=ok)
+    assert env["GH_TOKEN"] == "org", "each owner has a key of its own"
+    which = re.search(r"head_sha=(\w+)", args[-1])
+    id, sha, tree = (*(trees.get(which[1], (0,))[:1]), which[1], trees.get(which[1], (0, ""))[1]) if which else main
+    return Said(stdout=json.dumps({"workflow_runs": [{"id": id, "head_sha": sha, "head_commit": {"tree_id": tree}}] if id else []}))
+def pin(**tags):
+    git("fetch", "-q", "origin")
+    git("checkout", "-qf", "--detach", "origin/develop")
+    (work / "tests/all.sh").write_text("exit 0\n")  # it was broken on purpose
+    for app, tag in tags.items():
+        fixes.move(work, app.replace("_", "-"), tag)
+    if git("status", "--porcelain"):
+        git("commit", "-qam", "chore: pin")
+        git("push", "-qf", "origin", "HEAD:main", "HEAD:develop")
+well = lambda up, others: ({}, None)
+def pinned():
+    git("fetch", "-q", "origin")
+    git("checkout", "-qf", "--detach", "origin/main")
+    return fixes.pins(work)
+def repaired(apps, run, tell):
+    main[0] += 1
+    main[1:] = [NEW, "t2"]
+    trees[NEW] = (main[0], "t2")
+    return dict.fromkeys(apps, True)
+fixes.os.environ["REBUILD_TOKEN_ORIGINLABS"], runner.run, fixes.build = "org", actions, repaired
+pin(halora=SHA, capoaberto=SHA, capoaberto_staging=SHA)
+said = runner.perform({**want, "id": "abcd1250", "build": ["halora"], "promote": []}, 20, watch=well)
+assert said["state"] == "done" and pinned()["halora"] == f"{NEW}-11" and pinned()["capoaberto"] == SHA and "deploy the repaired halora" in said["summary"] and len(said["pulls"]) == 2, said
+main[:] = [11, SHA, "t1"]
+said = runner.perform({**want, "id": "abcd1251", "build": ["capoaberto-staging"]}, 21, watch=well)
+now = pinned()
+assert said["state"] == "done" and now["capoaberto-staging"] == f"{NEW}-12" and now["capoaberto"] == SHA, said
+assert (work / "apps/capoaberto-staging/api.yaml").read_text().count(f"{W}capoaberto-api:{NEW}-12") == 2, "the one that migrates goes with the one that answers"
+said = runner.perform({**want, "id": "abcd1252", "build": [], "promote": ["capoaberto"]}, 22, watch=lambda up, others: ({}, "capoaberto.com.br/"))
+assert said["state"] == "undone" and pinned()["capoaberto"] == SHA and pinned()["capoaberto-staging"] == f"{NEW}-12", said
+said = runner.perform({**want, "id": "abcd1253", "build": [], "promote": ["capoaberto"]}, 23, watch=well)
+assert said["state"] == "done" and pinned()["capoaberto"] == f"{NEW}-12", said
+def stays(words, id, **asked):
+    before, said = pinned(), runner.perform({**want, "id": id, "build": [], **asked}, 24, watch=well)
+    assert said["state"] == "refused" and words in said["summary"] and pinned() == before, said
+stays("no repaired version", "abcd1254", promote=["capoaberto"])  # it has it already
+stays("does not come after", "abcd1255", promote=["halora"])
+stays("only receives", "abcd1256", build=["capoaberto"])
+trees["c" * 40] = (99, "t3")
+pin(capoaberto="c" * 40)
+stays("something newer", "abcd1257", promote=["capoaberto"])
+stays("capoaberto does not run what is in the main branch", "abcd1258", build=["capoaberto-staging"])
+pin(capoaberto=f"{NEW}-12", capoaberto_staging=f"{NEW}-15")
+assert fixes.promoted("capoaberto", fixes.pins(work), actions) == (f"{NEW}-15", None), "the same code, with an image built again"
+fixes.build = lambda apps, run, tell: dict.fromkeys(apps, True)
+stays("None of the repairs worked", "abcd1259", build=["capoaberto-staging"])  # it says yes, and published nothing
+def expired(*args, ok=True, env=None):
+    raise RuntimeError("gh: Bad credentials (HTTP 401)")
+try:
+    fixes.published("halora", expired, "branch=main")
+    sys.exit("an old key has to say so")
+except fixes.NoKey:
+    pass
+runner.run, fixes.build = check_run, real
+
 # An update that brings more known vulnerabilities than what runs is refused, also when it was asked for.
 import images  # noqa: E402
 images.asked = lambda id, version=None: [f"nginx:{version or '1.0.0'}"]

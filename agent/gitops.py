@@ -215,7 +215,8 @@ def ways():
             critical, high = e["after" if safe else "before"]
             if critical + high:
                 found.append({"image": image.split("@")[0], "apps": [], "critical": critical, "high": high, "fixable": critical + high - sum(e["after"]), "worst": [], "repaired": safe, "asleep": True})
-    return [{**i, "way": fixes.way(i, report, book, listed, projects, refused=refused)} for i in found]
+    pins = fixes.pins(ROOT)
+    return [{**i, "way": fixes.way(i, report, book, listed, projects, refused=refused, pins=pins)} for i in found]
 
 def tell_ways():
     if found := ways():
@@ -262,7 +263,7 @@ KEY = [{"text": "Only this first time: make a key that can start workflows in yo
 def fix(job):
     if not job.preview:
         raise Failed("Show it first. The request that comes with it is what is carried out.")
-    does = {"build": "repaired and built again", "update": "moves to {to}"}
+    does = {"build": "repaired and built again", "update": "moves to {to}", "promote": "receives what already runs in staging"}
     chosen, found = set(job.params["what"].split(",")), {}
     for i in ways():
         if i["critical"] + i["high"] and i["way"]["how"] in does and i["way"]["id"] in chosen:
@@ -271,16 +272,36 @@ def fix(job):
         raise Failed(f"There is nothing to fix in {', '.join(sorted(lost))} now. Look at the page again.")
     first = {k: group[0]["way"] for k, group in found.items()}
     by = lambda how: sorted(k for k, way in first.items() if way["how"] == how)
-    build, name = by("build"), lambda k: found[k][0]["way"].get("name", k)
+    build, promote, name = by("build"), by("promote"), lambda k: found[k][0]["way"].get("name", k)
     said = {"title": "fix the known vulnerabilities of " + ", ".join(name(k) for k in sorted(found)), "steps": KEY if build and not PRESSED.exists() else [], "up": [], "down": [],
             "images": sorted({fixes.bare(i["image"]) for group in found.values() for i in group}),
             "notes": (["Each app is repaired in its own repository: its packages move to the versions that have the fix, inside what it accepts, and its own tests run. If they fail, that app stays as it is."] if build else [])
-                     + (["What only a new major version fixes needs a change in the code. It stays, and the page says so."] if build else [])}
-    out = write("fix", {"build": build, "versions": {k: first[k]["to"] for k in by("update")}}, said, ready=True)
+                     + (["What only a new major version fixes needs a change in the code. It stays, and the page says so."] if build else [])
+                     + ([f"Look at {', '.join(fixes.PINNED[k]['after'] for k in promote)} before you say yes: the same image goes to whoever uses the app."] if promote else [])
+                     + (["If an address stops answering, the image of before comes back by itself."] if promote or set(build) & set(fixes.PINNED) else [])}
+    if promote:
+        fresh_backup()
+    out = write("fix", {"build": build, "versions": {k: first[k]["to"] for k in by("update")}, "promote": promote}, said, ready=True)
     out["items"] = [{"name": name(k), "detail": f"{repairs.count(*repairs.sums(group))} now, {does[first[k]['how']].format(**first[k])}"} for k, group in sorted(found.items(), key=lambda x: -sum(i["critical"] * 1000 + i["high"] for i in x[1]))]
     return {"summary": out["title"], "result": out}
 
-def repaired(job, request, said):
+def fresh_backup():
+    """A new image does not touch the data. Even so, production only moves with a backup of today."""
+    for cron in tasks.backup_jobs():
+        last = cron["status"].get("lastSuccessfulTime")
+        if not last or time.time() - facts.when(last) > 26 * 3600:
+            raise Failed(f"The backup of {cron['metadata']['namespace']} is not from today. Run the backup first, and ask again.")
+
+def started(apps):
+    """Whether the new version of each app is up. The old one keeps answering until it is, so from outside nobody notices one that does not start."""
+    for app in apps:
+        for d in kubectl("get", "deployments", "-n", app)["items"]:
+            try:
+                sh("k3s", "kubectl", "-n", app, "rollout", "status", f"deployment/{d['metadata']['name']}", "--timeout=240s", timeout=260)
+            except (Failed, subprocess.TimeoutExpired):
+                raise Failed(f"The new image of {app} did not start, and the one of before keeps answering. Revert its pull request to go back.") from None
+
+def repaired(job, request, said, commit=None):
     """Puts the new images to work, and reads them again. The numbers of before and after are the proof."""
     names = set(said["images"])
     if request.get("build"):
@@ -290,10 +311,16 @@ def repaired(job, request, said):
             job.say(f"Starting the new {a['image'].split('/')[-1]}")
             restart(a)
             sh("k3s", "kubectl", "-n", a["namespace"], "rollout", "status", f"deployment/{a['name']}", "--timeout=240s", timeout=260)
+    pinned = sorted({*request.get("build", []), *request.get("promote", [])} & set(fixes.PINNED))
+    if pinned and commit:
+        applied(job, commit)
+        started(pinned)
     until = time.monotonic() + 300
     while unready() and time.monotonic() < until:
         time.sleep(10)
-    rows, then, now = repairs.proof(job, lambda image: name.split("/")[-1] if (name := fixes.bare(image)) in names else None)
+    label = lambda image: name.split("/")[-1] if (name := fixes.bare(image)) in names else None
+    # Staging and production share the names of their images, and only one of them was repaired.
+    rows, then, now = repairs.proof(job, label, lambda i: next((a for a in fixes.PINNED if a in i["apps"] and a in pinned), None) if "/originlabsbr/" in i["image"] else label(i["image"]))
     job.seen = [r for r in job.seen if r["state"] != "ok"] + rows
     return {"summary": f"{many(then, 'known vulnerability', 'known vulnerabilities')} before, {now} now"}
 
@@ -404,7 +431,7 @@ def verify(job, request, said, commit=None):
         job.seen = repairs.move(job, {i: e["given"] for i, e in images.last_book().items() if e["id"] in request["versions"] and e["given"] and listed.get(images.key(i)) == e["given"]})
     job.progress(.85)
     if request.get("kind") == "fix":
-        return repaired(job, request, said)
+        return repaired(job, request, said, commit)
     for host in said.get("up", []):
         gated = request.get("access") == "google"
         found = settle(host, lambda p: p["secure"] and p["status"] not in (None, 404) and p["status"] < 500 and not (gated and p["status"] == 200))

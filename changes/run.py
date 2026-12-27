@@ -79,6 +79,35 @@ def update(request):
         raise No("Nothing was chosen.")
     return {"title": "update " + ", ".join(names), "notes": [], "up": [], "down": []}
 
+def repair(request, status):
+    """({app: whether it was repaired}, {app that runs a fixed image: the one it goes to})"""
+    here, tags, before = fixes.pins(ROOT), {}, {}
+    for app in sorted(request.get("promote", [])):
+        if not fixes.PINNED.get(app, {}).get("after"):
+            raise No(f"{app} does not come after another one.")
+        tags[app], why = fixes.promoted(app, here, run)
+        if why:
+            raise No(why)
+    if not request.get("build"):
+        return {}, tags
+    for app in sorted(set(request["build"]) & set(fixes.PINNED)):
+        if fixes.PINNED[app].get("after"):
+            raise No(f"{app} only receives what already runs in {fixes.PINNED[app]['after']}.")
+        if why := fixes.apart(app, here, run):
+            raise No(why)
+        before[app] = fixes.published(app, run, "branch=main")["id"]
+    status.step("build")
+    built = fixes.build(sorted(request["build"]), run, lambda done: status.tell(built=dict(done)))
+    for app, old in before.items():
+        if built[app] and (tag := fixes.new_tag(app, old, run)):
+            tags[app] = tag
+        else:
+            built[app] = False
+    status.tell(built=built)
+    if not any(built.values()):
+        raise No("None of the repairs worked, so nothing changed here. The logs are in each repository.")
+    return built, tags
+
 def closed(host):
     """Why an address does not open yet, or None when it opens something, with a good certificate. A page that asks to sign in counts."""
     try:
@@ -136,19 +165,21 @@ def perform(request, issue=None, watch=watch):
         run("git", "fetch", "-q", "origin", "main", "develop")
         if release.merged(run("git", "log", "--first-parent", "--format=%h %s", "origin/main..origin/develop").stdout) is None:
             raise No("There is other work waiting in develop. Release it first, then ask again.")
-        if request["kind"] == "fix" and request.get("build"):
-            status.step("build")
-            built = fixes.build(sorted(request["build"]), run, lambda done: status.tell(built=dict(done)))
-            status.tell(built=built)
-            if not any(built.values()):
-                raise No("None of the repairs worked, so nothing changed here. The logs are in each repository.")
-        if request["kind"] == "fix" and not request.get("versions"):
+        built, tags = {}, {}
+        if request["kind"] == "fix":
+            run("git", "checkout", "-qf", "--detach", "origin/develop")
+            built, tags = repair(request, status)
+        if request["kind"] == "fix" and not request.get("versions") and not tags:
             status.tell(state="done", summary="Repaired: " + ", ".join(sorted(a for a, good in built.items() if good)))
             return status.said
         branch = f"change/{request['id']}"
         run("git", "switch", "-qC", branch, "origin/develop")
         if request["kind"] in ("update", "fix"):
-            said = update(request)
+            said = update(request) if request.get("versions") or not tags else {"title": "", "notes": [], "up": [], "down": []}
+            for app, tag in tags.items():
+                fixes.move(ROOT, app, tag)
+            if tags:
+                said["title"] += (", and " if said["title"] else "") + "deploy the repaired " + ", ".join(sorted(tags))
         elif request["kind"] in KINDS:
             tree, said = plan(ROOT, request)
             tree.save()

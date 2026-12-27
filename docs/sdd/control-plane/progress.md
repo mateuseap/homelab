@@ -1,6 +1,6 @@
 # Control plane: progress
 
-Updated: 2026-12-25
+Updated: 2026-12-27
 
 | Front | State |
 |-------|-------|
@@ -24,9 +24,10 @@ Updated: 2026-12-25
 - 2026-12-25: the copy of the disk by the hosting company froze the server for seven hours. Its cause and its repair are in the [runbook](../../RUNBOOK.md).
 - 2026-12-25: metrics-server repaired with a newer Go spoiled the description of the Kubernetes API. Programs in Go are now built again with the line of Go of their own project.
 - 2026-12-25: an update that was asked for is no longer offered again, a phone changes pages at once, and the daily look for new versions no longer stops when there is nothing to repair.
+- 2026-12-27: Halora, Capô Aberto and Origin Labs are repaired from Core as well. They run fixed images, so a repair ends in a pull request here that moves them, and Capô Aberto passes through staging first.
 
 ## Next
 
-1. Halora, Capô Aberto and Origin Labs live in another organization. Their repairs are ready and wait for a key from the owner.
+1. The organization has to let GitHub Actions create pull requests. Until then a repair there renews the image, and stops when a package needs a new version.
 2. Google sign-in in Sotto, and with it a library for each person.
 3. Rules that protect `main` and `develop` of this repository, and a watch from outside that tells when the whole server is off.

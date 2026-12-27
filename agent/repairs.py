@@ -219,15 +219,16 @@ def count(critical, high):
 def sums(found):
     return sum(i["critical"] for i in found), sum(i["high"] for i in found)
 
-def proof(job, label):
-    """Reads again the images that have a name in `label`. Gives a row for each name, and how many there were and are."""
+def proof(job, label, name=None):
+    """Reads again the images that have a name in `label`. Gives a row for each name, and how many there were and are.
+    `name` looks at the whole image, for when two apps share one and only one of them changed."""
     job.say("Reading the new images")
-    name = lambda i: label(i["image"])
+    name = name or (lambda i: label(i["image"]))
     before, after = tasks.known(), tasks.scan(job, label)
     for i in after:
-        if i["fixable"]:
+        if i["fixable"] and name(i):
             i["left"] = i["fixable"]  # the repair had its chance: the rest is a change in the code
-    tasks.tell_known([i for i in before if not name(i)] + after)
+    tasks.tell_known([i for i in before if not label(i["image"])] + after)
     rows, then, now = [], [i for i in before if name(i)], [i for i in after if name(i)]
     for n in sorted({name(i) for i in now}):
         mine = [i for i in now if name(i) == n]
