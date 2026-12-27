@@ -1,0 +1,129 @@
+# Drop (mateuseap/drop): a page and an API to share files for a short time, sealed in the browser. The server keeps pieces that
+# it cannot open, and throws them away when the time or the downloads end.
+# No backup label here, on purpose: a copy of this volume would keep what Drop promises to delete.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data
+  namespace: drop
+  annotations: { argocd.argoproj.io/sync-options: Prune=false }
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources: { requests: { storage: 25Gi } } # STORE_MB of the app is 20 GB
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: drop
+  namespace: drop
+spec:
+  replicas: 1 # one writer of the database
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: drop }
+  template:
+    metadata:
+      labels: { app: drop }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      imagePullSecrets:
+        - name: ghcr-pull
+      terminationGracePeriodSeconds: 15
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: drop
+          image: ghcr.io/mateuseap/drop:latest
+          imagePullPolicy: Always
+          env:
+            - { name: MODE, value: private }
+            - { name: SITE, value: "https://drop.lab.mateuseap.com" }
+            - { name: DATA_DIR, value: /data }
+            # Where who creates signs in with Google (ingress.yaml), and who says if that address may.
+            - { name: GATE_URL, value: "https://core.lab.mateuseap.com/enter/drop" }
+            - { name: ACCESS_URL, value: "http://access.sso.svc:8080/check" }
+            - { name: MAX_SHARE_MB, value: "5120" }
+            - { name: STORE_MB, value: "20480" } # everything together. 0 closes new uploads
+            - { name: MIN_FREE_MB, value: "12288" } # what the disk keeps for the others
+            - { name: NODE_OPTIONS, value: "--max-old-space-size=128" }
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: gate, containerPort: 8081 }
+            - { name: metrics, containerPort: 9090 }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 20m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          volumeMounts: [{ name: data, mountPath: /data }]
+          # Keep answering while Traefik drops this pod, or a deploy returns 502.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 3
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 30
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: data }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: drop
+  namespace: drop
+  labels: { app: drop }
+spec:
+  selector: { app: drop }
+  ports: [{ name: http, port: 80, targetPort: http }]
+---
+# The port that believes who Google says is here. Only the route behind the sign-in points to it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: gate
+  namespace: drop
+  labels: { app: drop }
+spec:
+  selector: { app: drop }
+  ports: [{ name: gate, port: 8081, targetPort: gate }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: metrics
+  namespace: drop
+  labels: { app: drop }
+spec:
+  selector: { app: drop }
+  ports: [{ name: metrics, port: 9090, targetPort: metrics }]
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: drop
+  namespace: drop
+  labels:
+    release: monitoring
+spec:
+  selector:
+    matchLabels: { app: drop }
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 60s
+  namespaceSelector:
+    matchNames: [drop]

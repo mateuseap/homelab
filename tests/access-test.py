@@ -45,6 +45,10 @@ assert [check(FRIEND, h) for h in ("seerr", "grafana", "argo", "9router", "core"
 assert check(f"x{FRIEND}", "jellyfin") == check(FRIEND + ".br", "jellyfin") == 403
 assert json.loads(ask("GET", "/allowed/jellyfin")[1]) == [FRIEND] and json.loads(ask("GET", "/allowed/grafana")[1]) == []
 
+# Drop asks here too, with its own host: only who was let in creates there
+assert check(OWNER, "drop") == 200 and check(FRIEND, "drop") == 403
+assert put("eva@gmail.com", "drop") == ["drop"] and check("eva@gmail.com", "drop") == 200 and check("eva@gmail.com", "core") == 403
+
 # Seerr needs Jellyfin. Unknown and repeated names are dropped
 assert put(FRIEND, "seerr") == [] and put(FRIEND, "seerr", "jellyfin", "jellyfin", "root") == ["jellyfin", "seerr"]
 assert put(" Bia@Gmail.com ", "grafana") == ["grafana"] and check("bia@gmail.com", "grafana") == 200
