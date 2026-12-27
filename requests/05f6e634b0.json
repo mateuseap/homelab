@@ -1,7 +1,7 @@
 {
  "id": "05f6e634b0",
  "kind": "fix",
- "state": "working",
+ "state": "done",
  "steps": [
   {
    "id": "check",
@@ -38,7 +38,7 @@
   "https://github.com/mateuseap/homelab/pull/636",
   "https://github.com/mateuseap/homelab/pull/637"
  ],
- "summary": null,
+ "summary": "Done: deploy the repaired originlabs-landing",
  "issue": 635,
  "log": "https://github.com/mateuseap/homelab/actions/runs/52152340356",
  "built": {
