@@ -19,6 +19,7 @@
  "issue": 644,
  "log": "https://github.com/mateuseap/homelab/actions/runs/52154360424",
  "built": {
-  "halora": true
+  "halora": true,
+  "originlabs-landing": true
  }
 }
