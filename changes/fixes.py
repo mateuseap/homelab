@@ -114,11 +114,12 @@ def published(app, run, which):
     return found[0] if found else None
 
 def apart(app, pins, run):
-    """Why a repair of this app would carry other work with it, or None. What runs has to be what is in main, and the same in the one that comes after."""
-    main = published(app, run, "branch=main")
+    """Why a repair of this app would carry other work with it, or None. What runs, here and in the one that comes after, has to have the last release of a person.
+    A merge of a repair starts no workflow by itself, so a run of a push is always of a person."""
+    last = published(app, run, "branch=main&event=push")
     for a in (app, *(b for b, p in PINNED.items() if p.get("after") == app)):
-        here = published(a, run, f"head_sha={pins[a][:40]}")
-        if not main or not here or here["head_commit"]["tree_id"] != main["head_commit"]["tree_id"]:
+        made, here = MADE.fullmatch(pins[a]), published(a, run, f"head_sha={pins[a][:40]}")
+        if not last or not (made and int(made[2]) > last["id"] or here and here["head_commit"]["tree_id"] == last["head_commit"]["tree_id"]):
             return f"{a} does not run what is in the main branch of its repository. Release that first, and then ask again."
 
 def new_tag(app, old, run):
