@@ -1,7 +1,7 @@
 {
  "id": "365eccad62",
  "kind": "fix",
- "state": "working",
+ "state": "done",
  "steps": [
   {
    "id": "check",
@@ -38,7 +38,7 @@
   "https://github.com/mateuseap/homelab/pull/645",
   "https://github.com/mateuseap/homelab/pull/646"
  ],
- "summary": null,
+ "summary": "Done: deploy the repaired capoaberto-staging, halora, originlabs-landing",
  "issue": 644,
  "log": "https://github.com/mateuseap/homelab/actions/runs/52154360424",
  "built": {
