@@ -101,11 +101,25 @@ kubectl -n kube-system delete configmap safe-images
 ## Limits
 
 - Every value has a pattern, a list or a range. `ops` checks it, and the agent checks it again (`platform/ops/limits.py`).
+- `/api/devices/next` is open to the internet and limited to 120 requests a minute for each token. Without a token it answers 403, before anything else is looked at.
 - `/api/ops` answers only the addresses in `platform/ops/owner`. A person allowed to open Core gets "This part is the owner's".
 - `ops` reads the cluster without permission for secrets, and has no way out to the internet.
 - The agent opens no port. It asks for work, so nobody can call it.
 - No key of GitHub lives on the server. Whoever got in could not change this repository.
 - A request from any other GitHub account is ignored, and the workflow asks who sent it twice.
+
+## Devices at home
+
+`/api/devices/next` is the only address of `ops` outside the Google gate. What is at home has no Google account to show, so each device sends a token of its own, and the answer is yes (200) or no (204). See [ADR-011](../adr/011-devices-at-home.md).
+
+| Device | Asks | What it does with a yes |
+|--------|------|-------------------------|
+| `notebook` | Waits on the line for up to 20 seconds, again and again | `systemctl suspend` |
+| `gateway`, an ESP32 | Every 5 seconds | Sends the Wake-on-LAN packet |
+
+- **What a device does is written in the device**, in the folder `gateway/` of the private Core repository. Whoever took `ops` over could suspend a notebook, and nothing more.
+- **A run ends by what happened.** Asleep means that it went quiet after the order, awake means that it spoke again. An order to sleep that nobody takes in 10 seconds is dropped, or the notebook would sleep the moment it woke.
+- **The tokens** are in the secret `ops-devices`, one key each. Without the secret nothing at home gets in, and the rest of `ops` works. To change one, seal it again and put the same value in the device. `ops` reads them each time, so the old one stops working about a minute after the secret changes.
 
 ## A project created from Core
 

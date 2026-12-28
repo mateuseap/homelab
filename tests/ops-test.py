@@ -1,6 +1,7 @@
 """Checks platform/ops and agent/: who gets in, what a run may carry, schedules, live progress, and what a cleaning spares."""
 import importlib.util
 import json
+import socket
 import sys
 import tempfile
 import threading
@@ -136,6 +137,100 @@ assert http("agent", "PUT", "/facts/library", {"titles": []}, **key)[0] == 204 a
 assert http("agent", "PUT", "/files/film-1-ab.jpg", raw=b"jpeg", **key)[0] == 204 and http("browser", "GET", "/api/ops/files/film-1-ab.jpg", **me) == (200, b"jpeg")
 for path in ("/files/..%2Fops.db", "/files/a.db", "/files/%2e%2e/ops.db"):
     assert http("browser", "GET", "/api/ops" + path, **me)[0] == 404 and http("agent", "PUT", path, raw=b"x", **key)[0] == 404
+
+# What is at home: its own door, a token each, and an end that is proved instead of promised.
+moment = [now]
+home = ops.Device.store = ops.Store(f"{folder.name}/home.db", hub, lambda: moment[0])
+doors["device"] = s = ThreadingHTTPServer(("127.0.0.1", 0), ops.Device)
+s.daemon_threads, s.tokens = True, f"{folder.name}/devices"
+Path(s.tokens).mkdir()
+Path(s.tokens, "notebook").write_text("n0te\n")
+threading.Thread(target=s.serve_forever, daemon=True).start()
+assert http("device", "GET", "/api/devices/next", Authorization="Bearer g4te")[0] == 403, "a device without a token yet does not get in, nor stops the others"
+Path(s.tokens, "gateway").write_text("g4te")
+asks = lambda who, path="/api/devices/next": http("device", "GET", path, Authorization=f"Bearer {who}")
+state = lambda: {k: v["state"] for k, v in home.devices().items()}
+def later(seconds):
+    moment[0] += seconds
+    home.tick()
+for who in ({}, {"Authorization": "Bearer other"}, {"Authorization": ""}, key, me):
+    assert http("device", "GET", "/api/devices/next", **who)[0] == 403, who
+assert state() == {"notebook": "silent", "gateway": "silent"} and "not awake" in refused(home.start, "notebook-suspend", {}) and "ESP32" in refused(home.start, "notebook-wake", {})
+assert asks("n0te") == (204, b"") and asks("g4te") == (204, b"") and state() == {"notebook": "awake", "gateway": "awake"}
+for path in ("/api/devices/state", "/api/ops/state", "/next?lane=work", "/hello"):
+    assert asks("n0te", path)[0] == 404, path
+assert http("device", "POST", "/api/devices/next", {}, Authorization="Bearer n0te")[0] == 404 and "already awake" in refused(home.start, "notebook-wake", {})
+refused(home.start, "notebook-suspend", {"at": "now"})
+refused(home.start, "notebook-suspend", {}, True)
+
+sleep = home.start("notebook-suspend", {})["id"]
+assert asks("g4te")[0] == 204 and home.take("work", 0) is None, "each order only reaches its own device"
+assert asks("n0te") == (200, b"") and home.run(sleep)["state"] == "running" and asks("n0te")[0] == 204, "an order is given once"
+home.hello("abc", agent.known())
+assert "already has" in refused(home.cancel, sleep)
+assert home.run(sleep)["state"] == "running" and "notebook-wake" in home.tasks, "the agent of the server starting again is nothing to the devices"
+later(30)
+assert home.run(sleep)["state"] == "running"
+later(20)
+asks("g4te")
+assert home.run(sleep)["summary"] == "The notebook is asleep" and state() == {"notebook": "asleep", "gateway": "awake"}
+home.met = {}
+assert state()["notebook"] == "asleep", "ops starting again does not forget it"
+asks("g4te")
+wake = home.start("notebook-wake", {})["id"]
+assert asks("n0te")[0] == 204 and home.run(wake)["state"] == "queued" and asks("g4te")[0] == 200
+later(4)
+asks("n0te")
+assert home.run(wake)["state"] == "done" and home.run(wake)["summary"] == "The notebook is awake" and state()["notebook"] == "awake"
+
+stays = home.start("notebook-suspend", {})["id"]
+asks("n0te")
+for _ in range(2):
+    later(15)
+    asks("n0te")
+assert home.run(stays)["state"] == "failed" and "still awake" in home.run(stays)["summary"]
+old = home.start("notebook-suspend", {})["id"]
+moment[0] += 11
+assert asks("n0te")[0] == 204 and home.run(old)["state"] == "failed", "an order that nobody took does not wait for the next time it wakes"
+later(60)
+asks("g4te")
+assert state()["notebook"] == "silent", "a silence that was not asked for is not called sleep"
+deaf = home.start("notebook-wake", {})["id"]
+asks("g4te")
+later(91)
+assert home.run(deaf)["summary"] == "The notebook did not wake"
+begin = time.monotonic()
+assert asks("n0te", "/api/devices/next?wait=nan")[0] == 204 and time.monotonic() - begin < 1
+# A line that dropped does not take the order of the one that is there.
+got = {}
+lines = [threading.Thread(target=lambda n=n: got.update({n: asks("n0te", "/api/devices/next?wait=3")[0]})) for n in range(3)]
+for line in lines:
+    line.start()
+    time.sleep(0.15)
+home.start("notebook-suspend", {})
+for line in lines:
+    line.join()
+assert got == {0: 204, 1: 204, 2: 200}, got
+# Starting again in the middle of an order is not the silence of the notebook.
+moment[0] += 3
+again = ops.Store(f"{folder.name}/home.db", hub, lambda: moment[0])
+again.met = {}
+again.tick()
+assert again.active()[0]["state"] == "running"
+moment[0] += 46
+again.tick()
+assert not again.active() and again.devices()["notebook"]["state"] == "asleep"
+# What one device leaves in a shared connection does not become the answer of the other.
+with socket.create_connection(("127.0.0.1", doors["device"].server_port), timeout=5) as line:
+    left = b"GET /healthz HTTP/1.1\r\nX: "
+    line.sendall(b"GET /api/devices/next HTTP/1.1\r\nHost: a\r\nAuthorization: Bearer g4te\r\nContent-Length: %d\r\n\r\n" % len(left) + left)
+    first = line.recv(4096)
+    try:
+        line.sendall(b"GET /api/devices/next HTTP/1.1\r\nHost: a\r\nAuthorization: Bearer n0te\r\n\r\n")
+        rest = line.recv(4096)
+    except (BrokenPipeError, ConnectionResetError):
+        rest = b""
+assert b" 204" in first and rest == b"", (first, rest)
 
 # Live: what the agent says reaches the page at once, and a run asked for now wakes the agent.
 stream = urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{doors['browser'].server_port}/api/ops/stream", headers={"X-Auth-Request-Email": OWNER}), timeout=5)
