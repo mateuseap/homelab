@@ -39,6 +39,7 @@ Hand-configured servers rot: undocumented tweaks pile up, migrations become arch
 | 🌐 **Addresses** | Add, move or close one: DNS, certificate, who may enter, and whether search engines may list it |
 | ✨ **New project** | From a name to an address that opens, with repository, image, database, certificate, metrics and backups |
 | 🎬 **Library** | The films and series of the streaming server by the space they take, removed with their files, torrent and request |
+| 💻 **Devices at home** | Suspend my notebook and wake it, from anywhere. An ESP32 at home calls it over the Wi-Fi. Both ask for orders and get a yes or a no, so nothing at home is open to the outside ([ADR-011](docs/adr/011-devices-at-home.md)) |
 | 👥 **Access** | Which Google accounts open which apps |
 
 ```mermaid
@@ -47,6 +48,7 @@ flowchart LR
     core -->|"clean, back up, check"| ops["<b>ops</b><br/>schedule and history"]
     agent["<b>homelab-agent</b><br/>closed list"] -->|asks for work| ops
     agent --> server["server and cluster"]
+    home["<b>notebook and ESP32</b><br/>at home"] -->|"ask for a yes or a no"| ops
     core -->|"add, move, fix, update"| issue["request on GitHub<br/>I press Create"]
     issue --> actions["GitHub Actions<br/>test, release, watch, undo"]
     actions --> main[("main")] -->|ArgoCD| server
