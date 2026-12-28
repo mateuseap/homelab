@@ -1,0 +1,20 @@
+# Who draws the preview of a link (WhatsApp, Slack, X and the like) has no session, and would only see the login.
+# It gets a title, a sentence and a picture from the landing (docker/nginx.conf of homelab-landing), never the app.
+# The User-Agent is not a proof of anything, and does not have to be: whoever fakes it sees that card.
+# WhatsApp is anchored because its own browser also carries the name, and that is a person.
+# Above the rules of platform/sso/gate.yaml (1000), which would send the visitor to the login.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: previews
+  namespace: landing
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      match: Method(`GET`) && HostRegexp(`^(core|halden|argo|grafana|9router|jellyfin|seerr|radarr|sonarr|prowlarr|bazarr|tcc|compilers|bichos|rabisco|testemunha)\.lab\.mateuseap\.com$`) && HeaderRegexp(`User-Agent`, `^WhatsApp/|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|Discordbot|LinkedInBot|SkypeUriPreview|redditbot|Pinterestbot|Iframely|Embedly|Cardyb|Mastodon`)
+      priority: 1100
+      services:
+        - name: landing
+          port: 80
+  tls: {} # each host's certificate comes from its own Ingress
