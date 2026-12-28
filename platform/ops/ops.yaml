@@ -75,6 +75,7 @@ spec:
           ports:
             - containerPort: 8080 # the browser
             - containerPort: 8081 # the agent
+            - containerPort: 8082 # the devices at home
           readinessProbe:
             httpGet: { path: /healthz, port: 8080 }
             periodSeconds: 5
@@ -93,6 +94,7 @@ spec:
             - { name: app, mountPath: /app }
             - { name: owner, mountPath: /etc/ops }
             - { name: agent, mountPath: /etc/agent }
+            - { name: devices, mountPath: /etc/devices }
             - { name: data, mountPath: /data }
       volumes:
         - name: app
@@ -101,6 +103,8 @@ spec:
           configMap: { name: ops-owner }
         - name: agent
           secret: { secretName: ops-agent }
+        - name: devices
+          secret: { secretName: ops-devices, optional: true } # without it nothing at home gets in, and the rest works
         - name: data
           persistentVolumeClaim: { claimName: ops }
 ---
@@ -110,7 +114,7 @@ metadata:
   name: ops
 spec:
   selector: { app: ops }
-  ports: [{ name: http, port: 8080 }]
+  ports: [{ name: http, port: 8080 }, { name: devices, port: 8082 }]
 ---
 # The agent runs on the host, which always reaches the pods of its own node, whatever the rules below say.
 # A fixed address, because the host does not use the cluster's DNS.
@@ -137,7 +141,7 @@ spec:
             matchLabels: { kubernetes.io/metadata.name: kube-system }
           podSelector:
             matchLabels: { app.kubernetes.io/name: traefik }
-      ports: [{ port: 8080, protocol: TCP }]
+      ports: [{ port: 8080, protocol: TCP }, { port: 8082, protocol: TCP }]
   egress:
     - to:
         - namespaceSelector:
@@ -169,3 +173,29 @@ spec:
             pathType: Prefix
             backend:
               service: { name: ops, port: { number: 8080 } }
+---
+# Where the notebook and the ESP32 at home call. They have no Google account to show: each one has a token of its own,
+# and only learns that there is something to do. One path, one method.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: calm
+spec:
+  rateLimit: { average: 120, period: 1m, burst: 60 } # both together ask about 16 times a minute
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: devices
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      match: Host(`core.lab.mateuseap.com`) && Method(`GET`) && Path(`/api/devices/next`)
+      priority: 700
+      middlewares:
+        - name: calm
+      services:
+        - name: ops
+          port: 8082
+  tls: {} # the certificate comes from Core's own Ingress

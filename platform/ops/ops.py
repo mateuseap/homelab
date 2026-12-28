@@ -1,8 +1,9 @@
 """Schedule, history and live progress of everything that is done to the homelab. Core shows it.
 
-Two doors. The browser's (/api/ops) comes through the Google gate and only answers the owner. The agent's
-is for the host: it asks for work, says how it goes and leaves facts, with a token. Nothing here can change
-the server: a run is the name of a task the agent already knows, with values inside the limits it declared.
+Three doors. The browser's (/api/ops) comes through the Google gate and only answers the owner. The agent's
+is for the host: it asks for work, says how it goes and leaves facts, with a token. The devices' (/api/devices)
+is for what is at home, each with a token of its own: it only learns that there is something to do. Nothing here
+can change the server: a run is the name of a task the agent already knows, with values inside the limits it declared.
 """
 import calendar
 import hmac
@@ -25,6 +26,11 @@ CORE = "https://core.lab.mateuseap.com"
 HERE = timezone(timedelta(hours=-3))  # Recife, which has no daylight saving time. The image has no time zone data
 KEEP_DAYS, KEEP_EVENTS, LATE = 365, 2000, 6 * 3600
 OVER = ("done", "failed", "cancelled")
+# What is at home is not the agent's, so `ops` knows these tasks by itself. The lane is the device that carries it out.
+HOME = {t["id"]: {"fields": [], "preview": False, "schedule": None, "group": "Devices", **t} for t in (
+    {"id": "notebook-suspend", "lane": "notebook", "name": "Suspend the notebook", "about": "It sleeps where it stopped, and wakes from here.", "touches": "everything that runs on it, which stops until it wakes", "spares": "open windows and files"},
+    {"id": "notebook-wake", "lane": "gateway", "name": "Wake the notebook", "about": "The ESP32 at home calls it over the Wi-Fi.", "touches": "nothing else", "spares": ""})}
+QUIET = 45  # seconds without a word from a device that asks at least every 25
 FILE = re.compile(r"[a-z0-9][a-z0-9._-]{0,80}\.(jpg|png|webp)")
 
 SCHEMA = """
@@ -97,7 +103,8 @@ class Store:
         self.db.row_factory = sqlite3.Row
         self.db.executescript("pragma journal_mode=wal;" + SCHEMA)
         self.work, self.seen, self.version, self.stop = threading.Condition(self.lock), 0, None, set()
-        self.tasks = {t["id"]: t for t in (self.fact("tasks") or {"value": []})["value"]}
+        self.tasks = {t["id"]: t for t in (self.fact("tasks") or {"value": []})["value"]} | HOME
+        self.met, self.told = (self.fact("met") or {"value": {}})["value"], None
 
     def rows(self, sql, *args):
         with self.lock:
@@ -118,9 +125,11 @@ class Store:
     def hello(self, version, tasks):
         """The agent has started. What it had in its hands before is lost."""
         with self.lock:
-            self.version, self.tasks = version, {t["id"]: t for t in tasks}
+            self.version, self.tasks = version, {t["id"]: t for t in tasks} | HOME
             self.learn("tasks", tasks)
-            for r in self.rows("select id from runs where state='running'"):
+            for r in self.rows("select id, task from runs where state='running'"):
+                if r["task"] in HOME:
+                    continue
                 self.report(r["id"], {"events": [{"level": "error", "text": "The agent restarted in the middle of this."}], "state": "failed", "summary": "Interrupted"})
         self.hub.send("routines", self.routines())
 
@@ -163,6 +172,7 @@ class Store:
                     self.start(r["task"], self.routine(r["task"])["params"], by="schedule")
                 except Bad as e:
                     print("not started:", r["task"], e, file=sys.stderr, flush=True)
+        self.settle()
         old = now - KEEP_DAYS * 86400
         self.rows("delete from events where run in (select id from runs where created<?)", old)
         self.rows("delete from runs where created<?", old)
@@ -200,6 +210,12 @@ class Store:
         if preview and not t.get("preview"):
             raise Bad("This task has no preview.")
         params = clean(t["fields"], params)
+        if task in HOME:
+            awake = self.near("notebook")
+            if awake == (task == "notebook-wake"):
+                raise Bad("The notebook is already awake." if awake else "The notebook is not awake.")
+            if not self.near(t["lane"]):
+                raise Bad("The ESP32 at home does not answer.")
         with self.work:
             if any(r["task"] == task and r["preview"] == preview and r["params"].get("app") == params.get("app") for r in self.active()):  # another app waits in line
                 raise Bad("This is already waiting or running.")
@@ -265,12 +281,50 @@ class Store:
                 self.report(number, {"state": "cancelled", "summary": "Cancelled before it started"})
             self.stop.add(number)
 
+    # What is at home. A device says nothing about itself: that it asks for work is the news.
+
+    def near(self, device):
+        return self.clock() - self.met.get(device, 0) < QUIET
+
+    def meet(self, device):
+        with self.lock:
+            self.met[device] = self.clock()
+            self.settle()
+
+    def devices(self):
+        """Asleep only when it was put to sleep from here. Any other silence may be a sleep, a trip or an empty battery."""
+        last = next(iter(self.rows("select task from runs where task in ('notebook-suspend','notebook-wake') and state='done' order by id desc limit 1")), None)
+        slept = last and last["task"] == "notebook-suspend" and (self.fact("slept") or {"value": 0})["value"] >= self.met.get("notebook", 0)
+        return {"notebook": {"state": "awake" if self.near("notebook") else "asleep" if slept else "silent", "seen": self.met.get("notebook")},
+                "gateway": {"state": "awake" if self.near("gateway") else "silent", "seen": self.met.get("gateway")}}
+
+    def settle(self):
+        """Ends a run by what happened, not by what was promised: the notebook spoke again, or went quiet."""
+        with self.lock:
+            now, met = self.clock(), self.met.get("notebook", 0)
+            for r in self.rows("select * from runs where task in ('notebook-suspend','notebook-wake') and state in ('queued','running')"):
+                if r["state"] == "queued":  # an order that waits would put it to sleep the moment it wakes
+                    end = now - r["created"] > QUIET and ("failed", "Nobody at home took the order")
+                elif r["task"] == "notebook-wake":
+                    end = met > r["started"] and ("done", "The notebook is awake") or now - r["started"] > 90 and ("failed", "The notebook did not wake")
+                else:
+                    end = met - r["started"] > 25 and ("failed", "The notebook is still awake") or now - met > QUIET and ("done", "The notebook is asleep")
+                if end:
+                    if end == ("done", "The notebook is asleep"):
+                        self.rows("insert or replace into facts values ('slept',?,?)", now, json.dumps(now))
+                    self.report(r["id"], {"state": end[0], "summary": end[1]})
+            state = self.devices()
+            if {k: v["state"] for k, v in state.items()} != self.told:
+                self.told = {k: v["state"] for k, v in state.items()}
+                self.rows("insert or replace into facts values ('met',?,?)", now, json.dumps(self.met))
+                self.hub.send("devices", state)
+
     def agent(self):
         return {"seen": self.seen or None, "alive": self.clock() - self.seen < 90, "version": self.version}
 
     def state(self):
-        return {"agent": self.agent(), "tasks": list(self.tasks.values()), "routines": self.routines(), "active": self.active(), "runs": self.runs(limit=30),
-                "facts": {r["name"]: r["at"] for r in self.rows("select name, at from facts where name!='tasks'")}}
+        return {"agent": self.agent(), "devices": self.devices(), "tasks": list(self.tasks.values()), "routines": self.routines(), "active": self.active(), "runs": self.runs(limit=30),
+                "facts": {r["name"]: r["at"] for r in self.rows("select name, at from facts where name not in ('tasks','met','slept')")}}
 
 class Handler(BaseHTTPRequestHandler):
     timeout, protocol_version = 60, "HTTP/1.1"
@@ -400,6 +454,27 @@ class Agent(Handler):
             case _:
                 self.reply(404)
 
+class Device(Handler):
+    """Open to the internet, because what is at home has no Google account to show. The answer is only yes or no:
+    what each device does with a yes is written in the device, so whoever takes this service over cannot ask for more."""
+
+    def answer(self, path, query):
+        given = self.headers.get("Authorization", "").encode()
+        name = next((n for n, token in self.server.tokens.items() if hmac.compare_digest(given, token)), None)
+        if not name:
+            return self.reply(403)
+        if (self.command, *path) != ("GET", "api", "devices", "next"):
+            return self.reply(404)
+        self.store.meet(name)
+        run = self.store.take(name, min(max(float(query.get("wait", 0)), 0), 25))
+        if run:
+            self.store.report(run["id"], {"events": [{"text": {"notebook": "The notebook took the order", "gateway": "The ESP32 is calling the notebook"}[name]}]})
+        self.reply(200 if run else 204)
+
+def token(path):
+    with open(path) as f:
+        return f"Bearer {f.read().strip()}".encode()
+
 def forever(every, what):
     while True:
         try:
@@ -412,14 +487,15 @@ def main():
     hub = Hub()
     store, view = Store("/data/ops.db", hub), cluster.View(hub)
     Handler.store, Handler.hub, Handler.view = store, hub, view
-    browser, agent = ThreadingHTTPServer(("", 8080), Browser), ThreadingHTTPServer(("", 8081), Agent)
-    browser.daemon_threads = agent.daemon_threads = True
+    browser, agent, devices = (ThreadingHTTPServer(("", port), door) for port, door in ((8080, Browser), (8081, Agent), (8082, Device)))
+    browser.daemon_threads = agent.daemon_threads = devices.daemon_threads = True
     with open("/etc/ops/emails") as f:
         browser.owner = f.readline().strip().lower()
-    with open("/etc/agent/token") as f:
-        agent.token = f"Bearer {f.read().strip()}".encode()
+    agent.token = token("/etc/agent/token")
+    devices.tokens = {n: token(f"/etc/devices/{n}") for n in ("notebook", "gateway") if os.path.exists(f"/etc/devices/{n}")}
     browser.files = agent.files = "/data/files"
     threading.Thread(target=agent.serve_forever, daemon=True).start()
+    threading.Thread(target=devices.serve_forever, daemon=True).start()
     threading.Thread(target=forever, args=(15, store.tick), daemon=True).start()
     threading.Thread(target=forever, args=(lambda: 4 if hub.watchers else 60, view.look), daemon=True).start()
     browser.serve_forever()
