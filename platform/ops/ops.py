@@ -29,7 +29,7 @@ OVER = ("done", "failed", "cancelled")
 # What is at home is not the agent's, so `ops` knows these tasks by itself. The lane is the device that carries it out.
 HOME = {t["id"]: {"fields": [], "preview": False, "schedule": None, "group": "Devices", **t} for t in (
     {"id": "notebook-suspend", "lane": "notebook", "name": "Suspend the notebook", "about": "It sleeps where it stopped, and wakes from here.", "touches": "everything that runs on it, which stops until it wakes", "spares": "open windows and files"},
-    {"id": "notebook-wake", "lane": "gateway", "name": "Wake the notebook", "about": "The ESP32 at home calls it over the Wi-Fi.", "touches": "nothing else", "spares": ""})}
+    {"id": "notebook-wake", "lane": "gateway", "name": "Wake the notebook", "about": "The ESP32 at home calls it over the Wi-Fi.", "touches": "the notebook, which goes on from where it stopped", "spares": ""})}
 QUIET = 45  # seconds without a word from a device that asks at least every 25
 FILE = re.compile(r"[a-z0-9][a-z0-9._-]{0,80}\.(jpg|png|webp)")
 
@@ -105,6 +105,7 @@ class Store:
         self.work, self.seen, self.version, self.stop = threading.Condition(self.lock), 0, None, set()
         self.tasks = {t["id"]: t for t in (self.fact("tasks") or {"value": []})["value"]} | HOME
         self.met, self.told = (self.fact("met") or {"value": {}})["value"], None
+        self.born, self.asks = clock(), {}  # before it was born it heard nobody, which says nothing about them
 
     def rows(self, sql, *args):
         with self.lock:
@@ -225,11 +226,11 @@ class Store:
         self.hub.send("run", {k: v for k, v in run.items() if k not in ("events", "result")})
         return run
 
-    def take(self, lane, wait):
-        """The next run of a lane, for the agent. Waits a little, so that it starts at once."""
+    def take(self, lane, wait, turn=None):
+        """The next run of a lane, for the agent. Waits a little, so that it starts at once. With a turn, only the newest one gets it."""
         until = time.monotonic() + wait
         with self.work:
-            while True:
+            while turn is None or turn == self.asks[lane]:
                 for r in self.rows("select * from runs where state='queued' order by id"):
                     if lane == ("look" if r["preview"] else self.tasks.get(r["task"], {}).get("lane", "work")):
                         self.rows("update runs set state='running', started=? where id=?", self.clock(), r["id"])
@@ -274,11 +275,13 @@ class Store:
 
     def cancel(self, number):
         with self.lock:
-            row = next(iter(self.rows("select state from runs where id=?", number)), None)
+            row = next(iter(self.rows("select state, task from runs where id=?", number)), None)
             if not row or row["state"] in OVER:
                 raise Bad("This is already over.")
             if row["state"] == "queued":
                 self.report(number, {"state": "cancelled", "summary": "Cancelled before it started"})
+            elif row["task"] in HOME:
+                raise Bad("The device already has this order.")
             self.stop.add(number)
 
     # What is at home. A device says nothing about itself: that it asks for work is the news.
@@ -287,9 +290,12 @@ class Store:
         return self.clock() - self.met.get(device, 0) < QUIET
 
     def meet(self, device):
-        with self.lock:
-            self.met[device] = self.clock()
+        """Says which turn this is. An older question of the same device is a line that dropped, and an order given to it would be lost."""
+        with self.work:
+            self.met[device], self.asks[device] = self.clock(), self.asks.get(device, 0) + 1
             self.settle()
+            self.work.notify_all()
+            return self.asks[device]
 
     def devices(self):
         """Asleep only when it was put to sleep from here. Any other silence may be a sleep, a trip or an empty battery."""
@@ -302,13 +308,14 @@ class Store:
         """Ends a run by what happened, not by what was promised: the notebook spoke again, or went quiet."""
         with self.lock:
             now, met = self.clock(), self.met.get("notebook", 0)
+            quiet, waited = now - max(met, self.born), lambda r: now - max(r["started"], self.born)
             for r in self.rows("select * from runs where task in ('notebook-suspend','notebook-wake') and state in ('queued','running')"):
-                if r["state"] == "queued":  # an order that waits would put it to sleep the moment it wakes
-                    end = now - r["created"] > QUIET and ("failed", "Nobody at home took the order")
+                if r["state"] == "queued":  # an order to sleep that waits would put it to sleep the moment it wakes
+                    end = now - r["created"] > (QUIET if r["task"] == "notebook-wake" else 10) and ("failed", "Nobody at home took the order")
                 elif r["task"] == "notebook-wake":
-                    end = met > r["started"] and ("done", "The notebook is awake") or now - r["started"] > 90 and ("failed", "The notebook did not wake")
+                    end = met > r["started"] and ("done", "The notebook is awake") or waited(r) > 90 and ("failed", "The notebook did not wake")
                 else:
-                    end = met - r["started"] > 25 and ("failed", "The notebook is still awake") or now - met > QUIET and ("done", "The notebook is asleep")
+                    end = met - r["started"] > 25 and ("failed", "The notebook is still awake") or quiet > QUIET and ("done", "The notebook is asleep")
                 if end:
                     if end == ("done", "The notebook is asleep"):
                         self.rows("insert or replace into facts values ('slept',?,?)", now, json.dumps(now))
@@ -457,16 +464,16 @@ class Agent(Handler):
 class Device(Handler):
     """Open to the internet, because what is at home has no Google account to show. The answer is only yes or no:
     what each device does with a yes is written in the device, so whoever takes this service over cannot ask for more."""
+    protocol_version = "HTTP/1.0"  # one question for each connection: Traefik shares them, and what is left in one would answer the next device
 
     def answer(self, path, query):
         given = self.headers.get("Authorization", "").encode()
-        name = next((n for n, token in self.server.tokens.items() if hmac.compare_digest(given, token)), None)
+        name = next((n for n in ("gateway", "notebook") if os.path.exists(f"{self.server.tokens}/{n}") and hmac.compare_digest(given, token(f"{self.server.tokens}/{n}"))), None)
         if not name:
             return self.reply(403)
         if (self.command, *path) != ("GET", "api", "devices", "next"):
             return self.reply(404)
-        self.store.meet(name)
-        run = self.store.take(name, min(max(float(query.get("wait", 0)), 0), 25))
+        run = self.store.take(name, min(25, max(0, float(query.get("wait", 0)))), self.store.meet(name))
         if run:
             self.store.report(run["id"], {"events": [{"text": {"notebook": "The notebook took the order", "gateway": "The ESP32 is calling the notebook"}[name]}]})
         self.reply(200 if run else 204)
@@ -492,7 +499,7 @@ def main():
     with open("/etc/ops/emails") as f:
         browser.owner = f.readline().strip().lower()
     agent.token = token("/etc/agent/token")
-    devices.tokens = {n: token(f"/etc/devices/{n}") for n in ("notebook", "gateway") if os.path.exists(f"/etc/devices/{n}")}
+    devices.tokens = "/etc/devices"  # read each time, so that a new one is worth at once and an old one no more
     browser.files = agent.files = "/data/files"
     threading.Thread(target=agent.serve_forever, daemon=True).start()
     threading.Thread(target=devices.serve_forever, daemon=True).start()

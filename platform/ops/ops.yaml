@@ -181,7 +181,8 @@ kind: Middleware
 metadata:
   name: calm
 spec:
-  rateLimit: { average: 120, period: 1m, burst: 60 } # both together ask about 16 times a minute
+  # Traefik does not see the visitor's address, so the count is by token: a flood without one cannot take the turn of the devices.
+  rateLimit: { average: 120, period: 1m, burst: 60, sourceCriterion: { requestHeaderName: Authorization } }
 ---
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
