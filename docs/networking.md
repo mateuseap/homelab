@@ -47,6 +47,10 @@ flowchart LR
 
 `9router.lab.mateuseap.com` is a direct public DNS A record to the VPS. No Cloudflare proxy, Cloudflare Tunnel, Nginx, or VPN hop is present. Traefik terminates TLS and sends requests to `router.9router.svc:80`, which targets the 9Router pod on port 20128. A service-scoped `ServersTransport` preserves long inference streams without changing timeout policy for unrelated applications.
 
+## Link previews
+
+When an address is pasted in a chat, a crawler opens it to draw a preview. Apps with their own repository carry the tags and the picture in their HTML. The ones behind the login, or that are not ours, would only show the login: `apps/landing/previews.yaml` sends those crawlers, by `User-Agent` and only for `GET`, to the landing, which answers with a title, a sentence and a picture for each host. It is above every rule of the login on purpose: nothing of the app is behind it, so a faked `User-Agent` only gets that card.
+
 ## Hostname map
 
 | Host | Backend | Notes |
