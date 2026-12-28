@@ -1,6 +1,6 @@
 # Control plane: progress
 
-Updated: 2026-12-27
+Updated: 2026-12-28
 
 | Front | State |
 |-------|-------|
@@ -14,6 +14,7 @@ Updated: 2026-12-27
 | CP-9 Sotto | live: rewritten, keeps the words and the sound of a meeting, with its database in the nightly backup. Google sign-in comes later; until then the shared password opens one library for everybody |
 | CP-10 Documentation | Core, homelab, Sotto, the streaming server, the landing and the portfolio are up to date |
 | Vulnerabilities | live: read every night, sorted by who can act. Our own apps are repaired from Core, and the repaired images of other projects are in |
+| Devices at home | the door of `ops` for the notebook and the ESP32 (ADR-011). The page is in Core, and the smart plugs come next |
 
 ## Done on the server
 
