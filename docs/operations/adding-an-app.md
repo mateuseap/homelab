@@ -121,7 +121,11 @@ Two things are load-bearing: the `release: monitoring` label (the operator only 
 
 Requests, failures, speed, memory, CPU and logs need none of this: Traefik and the cluster already give them. Add the app to `APPS` in `platform/dashboards/build.py`, run it, and the app has its page in Grafana. A section with the app's own metrics is one function in `OWN`. A namespace with a hyphen also goes in the rule for Traefik in `platform/monitoring/values.yaml`. See [dashboards](dashboards.md).
 
-## 6. Push
+## 6. Link preview
+
+Every app says what it is when its address is pasted in a chat: a title, a sentence and a 1200x630 picture made for the size of a chat, under 300 KB. An app with its own repository carries the tags and an `og.jpg` in its HTML. One behind the login, or that is not ours, gets a card in `homelab-landing` and its name in `apps/landing/previews.yaml`. How the pictures are drawn: the README of `homelab-landing`. Check with `curl -A WhatsApp/2 https://<host>/`.
+
+## 7. Push
 
 ```bash
 git checkout -b feat/<name>
