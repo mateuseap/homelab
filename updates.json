@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-27T16:18:23+00:00",
+ "checkedAt": "2026-12-28T20:08:08+00:00",
  "repo": "mateuseap/homelab",
  "items": [
   {
@@ -31,9 +31,25 @@
     "radarr"
    ],
    "pinned": "7.1.2.11103",
-   "newest": "7.1.2.11103",
-   "notes": "https://github.com/Radarr/Radarr/releases/tag/v7.1.2.11103",
-   "state": "current"
+   "newest": "7.2.0.11156",
+   "notes": "https://github.com/Radarr/Radarr/releases/tag/v7.2.0.11156",
+   "state": "resting",
+   "asks": [
+    "ghcr.io/home-operations/radarr:7.2.0.11156@sha256:fdb20f9fc00c36a098ba237c1d21e296e1234c8754ce07d828be164d19040b45"
+   ],
+   "seen": "2026-12-28T20:08:01+00:00",
+   "released": "2026-12-27T23:40:56+00:00",
+   "until": "2026-12-30T23:40:56+00:00",
+   "safety": {
+    "now": [
+     0,
+     0
+    ],
+    "then": [
+     0,
+     0
+    ]
+   }
   },
   {
    "id": "sonarr",
@@ -212,8 +228,8 @@
     "prometheus"
    ],
    "pinned": "96.9.5",
-   "newest": "96.11.0",
-   "notes": "https://github.com/prometheus-community/helm-charts/releases/tag/kube-prometheus-stack-96.11.0",
+   "newest": "96.11.1",
+   "notes": "https://github.com/prometheus-community/helm-charts/releases/tag/kube-prometheus-stack-96.11.1",
    "state": "resting",
    "asks": [
     "docker.io/grafana/grafana:13.4.1-distroless",
@@ -225,9 +241,9 @@
     "quay.io/prometheus/prometheus:v3.17.0-distroless",
     "registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.21.0"
    ],
-   "seen": "2026-12-26T15:45:33+00:00",
-   "released": "2026-12-26T15:02:30+00:00",
-   "until": "2026-12-29T15:02:30+00:00",
+   "seen": "2026-12-28T20:08:04+00:00",
+   "released": "2026-12-28T08:20:54+00:00",
+   "until": "2026-12-31T08:20:54+00:00",
    "safety": {
     "now": [
      0,
@@ -246,15 +262,15 @@
     "loki"
    ],
    "pinned": "22.6.1",
-   "newest": "22.8.0",
-   "notes": "https://github.com/grafana-community/helm-charts/releases/tag/loki-22.8.0",
+   "newest": "22.8.1",
+   "notes": "https://github.com/grafana-community/helm-charts/releases/tag/loki-22.8.1",
    "state": "resting",
    "asks": [
     "docker.io/grafana/loki:3.7.11"
    ],
-   "seen": "2026-12-26T15:45:32+00:00",
-   "released": "2026-12-26T14:18:44+00:00",
-   "until": "2026-12-29T14:18:44+00:00",
+   "seen": "2026-12-28T20:08:04+00:00",
+   "released": "2026-12-28T18:09:28+00:00",
+   "until": "2026-12-31T18:09:28+00:00",
    "safety": {
     "now": [
      0,
