@@ -70,7 +70,7 @@ The three come on [Halora](https://designsystem.lab.mateuseap.com), so a project
 
 ## What runs on it
 
-Twenty-six applications are self-hosted on the 2 vCPU / 8 GB VPS. Twenty run in the cluster, one folder each under [`apps/`](apps/) and one Application each under [`argocd/`](argocd/); Capo Aberto counts production and staging as two. The other six are the [streaming server](#streaming-server), in Docker Compose on the same host.
+Twenty-seven applications are self-hosted on the 2 vCPU / 8 GB VPS. Twenty-one run in the cluster, one folder each under [`apps/`](apps/) and one Application each under [`argocd/`](argocd/); Capo Aberto counts production and staging as two. The other six are the [streaming server](#streaming-server), in Docker Compose on the same host.
 
 | App | Purpose |
 |-----|---------|
@@ -81,7 +81,7 @@ Twenty-six applications are self-hosted on the 2 vCPU / 8 GB VPS. Twenty run in 
 | 🎙 **Sotto** | Writes down meetings while they happen, keeps words and sound to search and play again, and summarizes them through 9Router ([sotto.lab.mateuseap.com](https://sotto.lab.mateuseap.com)) |
 | 🎓 **TCC** | Private site for my undergraduate thesis behind an app-level login ([tcc.lab.mateuseap.com](https://tcc.lab.mateuseap.com)) |
 | 🧩 **Core** | The first page and the control plane of this homelab, behind Google sign-in: what needs attention, and the button that takes care of it. [More below](#core-where-it-is-run-from) ([core.lab.mateuseap.com](https://core.lab.mateuseap.com)) |
-| 🎛 **Halden** | Claude Code, Kiro and Antigravity of my own computers, commanded from any device: conversations with their subagents in a tree, missions shared by several agents, the hardware of the computer and what a local model costs, a workbench with editor, Git and terminals, the usage of 9Router, and notices on the phone. Google, then a passkey that the computer itself checks, and messages the server cannot read ([halden.lab.mateuseap.com](https://halden.lab.mateuseap.com)) |
+| 🎛 **Halden** | Claude Code, Kiro and Antigravity of my own computers, commanded from any device: conversations with their subagents in a tree, missions shared by several agents, the hardware of the computer and what a local model costs, a workbench with editor, Git and terminals, the usage of 9Router, and notices on the phone. Google, then a passkey that the computer itself checks, and messages the server cannot read ([halden.lab.mateuseap.com](https://halden.lab.mateuseap.com)). Being prepared for other people: [the page and the waiting list](https://gethalden.lab.mateuseap.com) |
 | 📦 **Drop** | Shares files for a short time, encrypted in the browser: the server cannot read them. 24 hours or one download by default, only invited Google accounts create, anyone with the link and the password downloads ([drop.lab.mateuseap.com](https://drop.lab.mateuseap.com), [guide](docs/operations/drop-guide.md)) |
 | 🧭 **9Router** | Self-hosted AI gateway providing authenticated rate-limit fallback for Claude Code ([9router.lab.mateuseap.com](https://9router.lab.mateuseap.com)) |
 | 🎪 **Capo Aberto** | Production web app and API at [capoaberto.com.br](https://capoaberto.com.br) |
@@ -98,6 +98,12 @@ Twenty-six applications are self-hosted on the 2 vCPU / 8 GB VPS. Twenty run in 
 Removed over time: Forja-Mundo was deleted, Faz Aí was renamed Bichos, and the Featherweight Java presentation (`fj.lab.mateuseap.com`) moved into the Compilers showcase. The host-level WireGuard hub went away on 2026-12-23, unused ([ADR-007](docs/adr/007-host-wireguard-hub.md)).
 
 <!-- made-by-core -->
+### Created from Core
+
+| App | Purpose |
+|-----|---------|
+| **Halden, the page** | The page that presents Halden, with the list of who wants to know when it opens ([gethalden.lab.mateuseap.com](https://gethalden.lab.mateuseap.com)) |
+
 <!-- /made-by-core -->
 
 ### Streaming server
@@ -135,7 +141,7 @@ The host is hardened by `bootstrap/install.sh`: 2 GB swap, fail2ban, key-only SS
 
 ## Architecture at a glance
 
-**The server.** One k3s node runs the platform and twenty apps, each one an ArgoCD Application defined in this repo. The streaming server runs beside it, in Docker Compose, and shares the same entrance.
+**The server.** One k3s node runs the platform and twenty-one apps, each one an ArgoCD Application defined in this repo. The streaming server runs beside it, in Docker Compose, and shares the same entrance.
 
 ```mermaid
 flowchart LR
