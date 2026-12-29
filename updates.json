@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-28T20:08:08+00:00",
+ "checkedAt": "2026-12-29T17:23:05+00:00",
  "repo": "mateuseap/homelab",
  "items": [
   {
@@ -58,9 +58,25 @@
     "sonarr"
    ],
    "pinned": "5.0.0.3190",
-   "newest": "5.0.0.3190",
-   "notes": "https://github.com/Sonarr/Sonarr/releases/tag/v5.0.0.3190",
-   "state": "current"
+   "newest": "5.0.0.3250",
+   "notes": "https://github.com/Sonarr/Sonarr/releases/tag/v5.0.0.3250",
+   "state": "resting",
+   "asks": [
+    "ghcr.io/home-operations/sonarr:5.0.0.3250@sha256:9a52797ff6fab7948b1b36bb11873d118b48484100d7f8e512f71db742965fcf"
+   ],
+   "seen": "2026-12-29T17:22:56+00:00",
+   "released": "2026-12-29T16:47:26+00:00",
+   "until": "2027-01-01T16:47:26+00:00",
+   "safety": {
+    "now": [
+     0,
+     0
+    ],
+    "then": [
+     0,
+     0
+    ]
+   }
   },
   {
    "id": "prowlarr",
@@ -228,22 +244,22 @@
     "prometheus"
    ],
    "pinned": "96.9.5",
-   "newest": "96.11.1",
-   "notes": "https://github.com/prometheus-community/helm-charts/releases/tag/kube-prometheus-stack-96.11.1",
+   "newest": "96.13.0",
+   "notes": "https://github.com/prometheus-community/helm-charts/releases/tag/kube-prometheus-stack-96.13.0",
    "state": "resting",
    "asks": [
     "docker.io/grafana/grafana:13.4.1-distroless",
     "docker.io/library/busybox:1.38.0",
-    "quay.io/kiwigrid/k8s-sidecar:2.20.0",
+    "quay.io/kiwigrid/k8s-sidecar:2.20.1",
     "quay.io/prometheus-operator/prometheus-config-reloader:v0.96.0",
     "quay.io/prometheus-operator/prometheus-operator:v0.96.0",
     "quay.io/prometheus/node-exporter:v1.13.1-distroless",
     "quay.io/prometheus/prometheus:v3.17.0-distroless",
     "registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.21.0"
    ],
-   "seen": "2026-12-28T20:08:04+00:00",
-   "released": "2026-12-28T08:20:54+00:00",
-   "until": "2026-12-31T08:20:54+00:00",
+   "seen": "2026-12-29T17:23:00+00:00",
+   "released": "2026-12-29T16:40:33+00:00",
+   "until": "2027-01-01T16:40:33+00:00",
    "safety": {
     "now": [
      0,
