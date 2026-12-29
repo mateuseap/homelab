@@ -175,7 +175,7 @@ spec:
               service: { name: ops, port: { number: 8080 } }
 ---
 # Where the notebook and the ESP32 at home call. They have no Google account to show: each one has a token of its own,
-# and only learns that there is something to do. One path, one method.
+# and only learns that there is something to do. The notebook also says how its hardware is. Two paths, one method each.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
@@ -192,7 +192,7 @@ spec:
   entryPoints: [websecure]
   routes:
     - kind: Rule
-      match: Host(`core.lab.mateuseap.com`) && Method(`GET`) && Path(`/api/devices/next`)
+      match: Host(`core.lab.mateuseap.com`) && ((Method(`GET`) && Path(`/api/devices/next`)) || (Method(`POST`) && Path(`/api/devices/report`)))
       priority: 700
       middlewares:
         - name: calm
