@@ -35,6 +35,7 @@ flowchart LR
     Traefik -->|9router.lab| R9R["9router"]
     Traefik -->|core.lab| CORE["core"]
     Traefik -->|halden.lab| HAL["halden"]
+    Traefik -->|gethalden.lab| HALP["halden-landing"]
     Traefik -->|drop.lab| DRP["drop"]
     Traefik -->|core.lab/enter/drop| DRP
     Traefik -->|argo.lab| ARG["argocd-server"]
@@ -64,6 +65,7 @@ When an address is pasted in a chat, a crawler opens it to draw a preview. Apps 
 | `livekit.lab.mateuseap.com` | LiveKit signaling | `wss` signaling only; media bypasses Traefik (see below) |
 | `core.lab.mateuseap.com` | Core, the private portal to the homelab | `core-tls`; behind Google sign-in, only its login page is open |
 | `halden.lab.mateuseap.com` | Halden, the page and the relay to my own computers | `halden-tls`; behind Google sign-in; `/machine` and `/meter` are open, and ask for the signature of a known computer; everything over WebSockets, except the usage of 9Router |
+| `gethalden.lab.mateuseap.com` | The page that presents Halden, and its waiting list | From [`charts/app`](../charts/app/); open to everybody |
 | `drop.lab.mateuseap.com` | Drop, temporary file sharing | `drop-tls`; open, because who receives has no account; who creates signs in with Google at `core.lab.mateuseap.com/enter/drop`, a path on the host that Google already knows |
 | `mixtape.lab.mateuseap.com` | Mixtape service | `mixtape-tls` |
 | `sotto.lab.mateuseap.com` | Sotto client and API | `sotto-tls`; app-level bcrypt login; meetings written down while they happen, over a WebSocket |
