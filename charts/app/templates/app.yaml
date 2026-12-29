@@ -69,6 +69,7 @@ spec:
             httpGet: { path: {{ $health }}, port: http }
             initialDelaySeconds: 15
             periodSeconds: 30
+          lifecycle: { preStop: { sleep: { seconds: 5 } } } # Traefik still sends visitors here for a moment after the new one is ready
           volumeMounts: [{ name: tmp, mountPath: /tmp }]
       volumes:
         - { name: tmp, emptyDir: { sizeLimit: 64Mi } }
