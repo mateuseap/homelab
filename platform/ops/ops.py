@@ -2,8 +2,8 @@
 
 Three doors. The browser's (/api/ops) comes through the Google gate and only answers the owner. The agent's
 is for the host: it asks for work, says how it goes and leaves facts, with a token. The devices' (/api/devices)
-is for what is at home, each with a token of its own: it only learns that there is something to do. Nothing here
-can change the server: a run is the name of a task the agent already knows, with values inside the limits it declared.
+is for what is at home, each with a token of its own: it learns that there is something to do, and the notebook
+also says how its hardware is. Nothing here can change the server: a run is the name of a task the agent already knows, with values inside the limits it declared.
 """
 import calendar
 import hmac
@@ -31,6 +31,7 @@ HOME = {t["id"]: {"fields": [], "preview": False, "schedule": None, "group": "De
     {"id": "notebook-suspend", "lane": "notebook", "name": "Suspend the notebook", "about": "It sleeps where it stopped, and wakes from here.", "touches": "everything that runs on it, which stops until it wakes", "spares": "open windows and files"},
     {"id": "notebook-wake", "lane": "gateway", "name": "Wake the notebook", "about": "The ESP32 at home calls it over the Wi-Fi.", "touches": "the notebook, which goes on from where it stopped", "spares": ""})}
 QUIET = 45  # seconds without a word from a device that asks at least every 25
+LOOKING = 45  # seconds that a page open in Core counts as somebody in front of it. It asks again every 20
 FILE = re.compile(r"[a-z0-9][a-z0-9._-]{0,80}\.(jpg|png|webp)")
 
 SCHEMA = """
@@ -105,6 +106,7 @@ class Store:
         self.work, self.seen, self.version, self.stop = threading.Condition(self.lock), 0, None, set()
         self.tasks = {t["id"]: t for t in (self.fact("tasks") or {"value": []})["value"]} | HOME
         self.met, self.told = (self.fact("met") or {"value": {}})["value"], None
+        self.machine, self.looked = (self.fact("machine") or {"value": None})["value"], 0
         self.born, self.asks = clock(), {}  # before it was born it heard nobody, which says nothing about them
 
     def rows(self, sql, *args):
@@ -284,7 +286,8 @@ class Store:
                 raise Bad("The device already has this order.")
             self.stop.add(number)
 
-    # What is at home. A device says nothing about itself: that it asks for work is the news.
+    # What is at home. That a device asks for work is how it is known to be awake. The notebook also says how its hardware
+    # is: `ops` shows the last thing it said and keeps no series, because the notebook has its own.
 
     def near(self, device):
         return self.clock() - self.met.get(device, 0) < QUIET
@@ -296,6 +299,24 @@ class Store:
             self.settle()
             self.work.notify_all()
             return self.asks[device]
+
+    def heard(self, said):
+        """The hardware of the notebook. Answers whether somebody is looking, so that it speaks more often only then."""
+        if not isinstance(said, dict) or not isinstance(said.get("now"), (dict, type(None))):
+            raise Bad("This is not how the hardware is.")
+        now, long = self.clock(), said.get("long")
+        with self.lock:
+            old = self.machine or {}
+            self.machine = {"at": now, "now": said.get("now"), "long": long if isinstance(long, dict) else old.get("long"), "longAt": now if isinstance(long, dict) else old.get("longAt")}
+            if isinstance(long, dict):  # every few minutes, and so it is known after a restart
+                self.rows("insert or replace into facts values ('machine',?,?)", now, json.dumps(self.machine))
+            told = {**self.machine, "long": None} if not isinstance(long, dict) else self.machine
+        self.hub.send("machine", told)
+        return now - self.looked < LOOKING
+
+    def look(self):
+        self.looked = self.clock()
+        return self.machine
 
     def devices(self):
         """Asleep only when it was put to sleep from here. Any other silence may be a sleep, a trip or an empty battery."""
@@ -331,7 +352,7 @@ class Store:
 
     def state(self):
         return {"agent": self.agent(), "devices": self.devices(), "tasks": list(self.tasks.values()), "routines": self.routines(), "active": self.active(), "runs": self.runs(limit=30),
-                "facts": {r["name"]: r["at"] for r in self.rows("select name, at from facts where name not in ('tasks','met','slept')")}}
+                "facts": {r["name"]: r["at"] for r in self.rows("select name, at from facts where name not in ('tasks','met','slept','machine')")}}
 
 class Handler(BaseHTTPRequestHandler):
     timeout, protocol_version = 60, "HTTP/1.1"
@@ -385,6 +406,8 @@ class Browser(Handler):
         match self.command, *path[2:]:
             case "GET", "state":
                 self.json(200, {**s.state(), "cluster": self.view.last})
+            case "GET", "machine":
+                self.json(200, s.look())
             case "GET", "stream":
                 self.stream()
             case "GET", "runs":
@@ -463,7 +486,8 @@ class Agent(Handler):
 
 class Device(Handler):
     """Open to the internet, because what is at home has no Google account to show. The answer is only yes or no:
-    what each device does with a yes is written in the device, so whoever takes this service over cannot ask for more."""
+    what each device does with a yes is written in the device, so whoever takes this service over cannot ask for more.
+    To the report of the notebook, yes means that somebody is looking, and it only makes the next one come sooner."""
     protocol_version = "HTTP/1.0"  # one question for each connection: Traefik shares them, and what is left in one would answer the next device
 
     def answer(self, path, query):
@@ -471,6 +495,8 @@ class Device(Handler):
         name = next((n for n in ("gateway", "notebook") if os.path.exists(f"{self.server.tokens}/{n}") and hmac.compare_digest(given, token(f"{self.server.tokens}/{n}"))), None)
         if not name:
             return self.reply(403)
+        if (name, self.command, *path) == ("notebook", "POST", "api", "devices", "report"):
+            return self.reply(200 if self.store.heard(json.loads(self.body(65536))) else 204)
         if (self.command, *path) != ("GET", "api", "devices", "next"):
             return self.reply(404)
         run = self.store.take(name, min(25, max(0, float(query.get("wait", 0)))), self.store.meet(name))

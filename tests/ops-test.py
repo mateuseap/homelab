@@ -220,6 +220,26 @@ assert again.active()[0]["state"] == "running"
 moment[0] += 46
 again.tick()
 assert not again.active() and again.devices()["notebook"]["state"] == "asleep"
+# The hardware of the notebook: only its token says it, only the owner reads it, and it speaks more often while somebody looks.
+report = lambda who, said, **k: http("device", "POST", "/api/devices/report", said, Authorization=f"Bearer {who}", **k)
+was, ops.Browser.store = ops.Browser.store, home
+try:
+    assert report("g4te", {"now": {"v": 1}})[0] == 404 and report("nobody", {"now": {}})[0] == 403, "only the notebook"
+    assert http("device", "GET", "/api/devices/report", Authorization="Bearer n0te")[0] == 404
+    for bad in ([], "x", {"now": 3}, {"now": [1]}):
+        assert report("n0te", bad)[0] == 400, bad
+    assert report("n0te", {"now": {"x": "a" * 70000}})[0] == 400, "too big"
+    assert report("n0te", {"now": {"v": 1, "cpu": 7}, "long": {"day": [1]}})[0] == 204, "nobody is looking"
+    seen = http("browser", "GET", "/api/ops/machine", **me)[1]
+    assert seen["now"]["cpu"] == 7 and seen["long"] == {"day": [1]} and http("browser", "GET", "/api/ops/machine")[0] == 403
+    assert report("n0te", {"now": {"v": 1, "cpu": 8}})[0] == 200, "and now somebody is"
+    assert home.machine["now"]["cpu"] == 8 and home.machine["long"] == {"day": [1]}, "the long part stays between two of them"
+    moment[0] += ops.LOOKING + 1
+    assert report("n0te", {"now": None})[0] == 204 and home.machine["now"] is None, "awake, and without Halden to say how it is"
+    assert ops.Store(f"{folder.name}/home.db", hub, lambda: moment[0]).machine["long"] == {"day": [1]}, "known after a restart"
+    assert "machine" not in home.state()["facts"]
+finally:
+    ops.Browser.store = was
 # What one device leaves in a shared connection does not become the answer of the other.
 with socket.create_connection(("127.0.0.1", doors["device"].server_port), timeout=5) as line:
     left = b"GET /healthz HTTP/1.1\r\nX: "

@@ -39,7 +39,7 @@ Hand-configured servers rot: undocumented tweaks pile up, migrations become arch
 | 🌐 **Addresses** | Add, move or close one: DNS, certificate, who may enter, and whether search engines may list it |
 | ✨ **New project** | From a name to an address that opens, with repository, image, database, certificate, metrics and backups |
 | 🎬 **Library** | The films and series of the streaming server by the space they take, removed with their files, torrent and request |
-| 💻 **Devices at home** | Suspend my notebook and wake it, from anywhere. An ESP32 at home calls it over the Wi-Fi. Both ask for orders and get a yes or a no, so nothing at home is open to the outside ([ADR-011](docs/adr/011-devices-at-home.md)) |
+| 💻 **Devices at home** | Suspend my notebook and wake it, from anywhere. An ESP32 at home calls it over the Wi-Fi. Both ask for orders and get a yes or a no, so nothing at home is open to the outside. While it is awake, its processor, memory, GPU, battery and the cost of the models that run on it are on the same page ([ADR-011](docs/adr/011-devices-at-home.md)) |
 | 👥 **Access** | Which Google accounts open which apps |
 
 ```mermaid
@@ -81,7 +81,7 @@ Twenty-six applications are self-hosted on the 2 vCPU / 8 GB VPS. Twenty run in 
 | 🎙 **Sotto** | Writes down meetings while they happen, keeps words and sound to search and play again, and summarizes them through 9Router ([sotto.lab.mateuseap.com](https://sotto.lab.mateuseap.com)) |
 | 🎓 **TCC** | Private site for my undergraduate thesis behind an app-level login ([tcc.lab.mateuseap.com](https://tcc.lab.mateuseap.com)) |
 | 🧩 **Core** | The first page and the control plane of this homelab, behind Google sign-in: what needs attention, and the button that takes care of it. [More below](#core-where-it-is-run-from) ([core.lab.mateuseap.com](https://core.lab.mateuseap.com)) |
-| 🎛 **Halden** | Claude Code, Kiro and Antigravity of my own computers, commanded from any device: conversations, missions shared by several agents, a workbench with editor, Git and terminals, the usage of 9Router, and notices on the phone. Google, then a passkey that the computer itself checks, and messages the server cannot read ([halden.lab.mateuseap.com](https://halden.lab.mateuseap.com)) |
+| 🎛 **Halden** | Claude Code, Kiro and Antigravity of my own computers, commanded from any device: conversations with their subagents in a tree, missions shared by several agents, the hardware of the computer and what a local model costs, a workbench with editor, Git and terminals, the usage of 9Router, and notices on the phone. Google, then a passkey that the computer itself checks, and messages the server cannot read ([halden.lab.mateuseap.com](https://halden.lab.mateuseap.com)) |
 | 📦 **Drop** | Shares files for a short time, encrypted in the browser: the server cannot read them. 24 hours or one download by default, only invited Google accounts create, anyone with the link and the password downloads ([drop.lab.mateuseap.com](https://drop.lab.mateuseap.com), [guide](docs/operations/drop-guide.md)) |
 | 🧭 **9Router** | Self-hosted AI gateway providing authenticated rate-limit fallback for Claude Code ([9router.lab.mateuseap.com](https://9router.lab.mateuseap.com)) |
 | 🎪 **Capo Aberto** | Production web app and API at [capoaberto.com.br](https://capoaberto.com.br) |
