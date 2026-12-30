@@ -30,7 +30,7 @@ PINNED = {
 }
 IMAGE = re.compile(r"(\bimage: ghcr\.io/originlabsbr/[\w-]+):([\w.-]+)")
 MADE = re.compile(r"([0-9a-f]{40})-(\d+)")  # the commit and the run that published it: only a repair puts this one to work
-PRIVATE = {"bemcasado", "core", "drop", "halden", "sotto", "tcc"}  # they have fix.yml too, and only the public ones can be looked at from here
+PRIVATE = {"bemcasado", "core", "drop", "halden", "licitacao-na-mao", "sotto", "tcc"}  # they have fix.yml too, and only the public ones can be looked at from here
 
 def bare(image):
     """docker.io/library/redis:7@sha256:... is redis."""

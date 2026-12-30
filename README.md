@@ -70,7 +70,7 @@ The three come on [Halora](https://designsystem.lab.mateuseap.com), so a project
 
 ## What runs on it
 
-Twenty-seven applications are self-hosted on the 2 vCPU / 8 GB VPS. Twenty-one run in the cluster, one folder each under [`apps/`](apps/) and one Application each under [`argocd/`](argocd/); Capo Aberto counts production and staging as two. The other six are the [streaming server](#streaming-server), in Docker Compose on the same host.
+Twenty-eight applications are self-hosted on the 2 vCPU / 8 GB VPS. Twenty-two run in the cluster, one folder each under [`apps/`](apps/) and one Application each under [`argocd/`](argocd/); Capo Aberto counts production and staging as two. The other six are the [streaming server](#streaming-server), in Docker Compose on the same host.
 
 | App | Purpose |
 |-----|---------|
@@ -83,6 +83,7 @@ Twenty-seven applications are self-hosted on the 2 vCPU / 8 GB VPS. Twenty-one r
 | 🧩 **Core** | The first page and the control plane of this homelab, behind Google sign-in: what needs attention, and the button that takes care of it. [More below](#core-where-it-is-run-from) ([core.lab.mateuseap.com](https://core.lab.mateuseap.com)) |
 | 🎛 **Halden** | Claude Code, Kiro and Antigravity of my own computers, commanded from any device: conversations with their subagents in a tree, missions shared by several agents, the hardware of the computer and what a local model costs, a workbench with editor, Git and terminals, the usage of 9Router, and notices on the phone. Google, then a passkey that the computer itself checks, and messages the server cannot read ([halden.lab.mateuseap.com](https://halden.lab.mateuseap.com)). Being prepared for other people: [the page and the waiting list](https://gethalden.lab.mateuseap.com) |
 | 📦 **Drop** | Shares files for a short time, encrypted in the browser: the server cannot read them. 24 hours or one download by default, only invited Google accounts create, anyone with the link and the password downloads ([drop.lab.mateuseap.com](https://drop.lab.mateuseap.com), [guide](docs/operations/drop-guide.md)) |
+| 📑 **Licitação na Mão** | Radar of public tenders for small companies, an Origin Labs product in closed test: reads what is open in the national portal, keeps what each company can do, and puts the deadlines in the calendar of the phone. The demo by CNPJ is open to everyone ([licitacaonamao.lab.mateuseap.com](https://licitacaonamao.lab.mateuseap.com)) |
 | 🧭 **9Router** | Self-hosted AI gateway providing authenticated rate-limit fallback for Claude Code ([9router.lab.mateuseap.com](https://9router.lab.mateuseap.com)) |
 | 🎪 **Capo Aberto** | Production web app and API at [capoaberto.com.br](https://capoaberto.com.br) |
 | 🎪 **Capo Aberto staging** | Separate staging environment at [staging.capoaberto.com.br](https://staging.capoaberto.com.br) |
@@ -141,7 +142,7 @@ The host is hardened by `bootstrap/install.sh`: 2 GB swap, fail2ban, key-only SS
 
 ## Architecture at a glance
 
-**The server.** One k3s node runs the platform and twenty-one apps, each one an ArgoCD Application defined in this repo. The streaming server runs beside it, in Docker Compose, and shares the same entrance.
+**The server.** One k3s node runs the platform and twenty-two apps, each one an ArgoCD Application defined in this repo. The streaming server runs beside it, in Docker Compose, and shares the same entrance.
 
 ```mermaid
 flowchart LR
@@ -152,7 +153,7 @@ flowchart LR
         argo["ArgoCD<br/>syncs this repo"]
         traefik["Traefik<br/>TLS, host routing"]
         sso["Google sign-in<br/>personal tools"]
-        products["<b>Products</b><br/>ChessKernel, PixelHub, Mixtape<br/>Capo Aberto (production, staging)<br/>Bem-casado, Gabarito"]
+        products["<b>Products</b><br/>ChessKernel, PixelHub, Mixtape<br/>Capo Aberto (production, staging)<br/>Bem-casado, Licitação na Mão, Gabarito"]
         tools["<b>Tools</b><br/>Core, 9Router, Sotto, Drop"]
         sites["<b>Sites and course work</b><br/>HomeLab, Origin Labs, Halora, TCC<br/>Compilers, Bichos, Rabisco, Testemunha"]
         platform["<b>Platform</b><br/>cert-manager, sealed-secrets<br/>Prometheus, Grafana, Loki, Alloy"]

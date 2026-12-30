@@ -220,3 +220,16 @@ metadata:
       accounts create. Image from the private mateuseap/drop repo.
   labels:
     app.kubernetes.io/part-of: homelab
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: licitacao-na-mao
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+    homelab.mateuseap.com/description: >-
+      Licitação na Mão: the public tenders that serve each company, one sheet
+      at a time. Public demo, accounts by invitation. Image from the private
+      mateuseap/licitacao-na-mao repo.
+  labels:
+    app.kubernetes.io/part-of: homelab
