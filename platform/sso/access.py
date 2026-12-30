@@ -16,7 +16,8 @@ from urllib.parse import parse_qs, urlsplit
 
 APPS = {f"{host}.lab.mateuseap.com": app for host, app in {
     "argo": "argocd", "grafana": "grafana", "9router": "9router", "core": "core", "jellyfin": "jellyfin",
-    "seerr": "seerr", "radarr": "radarr", "sonarr": "sonarr", "prowlarr": "prowlarr", "bazarr": "bazarr", "drop": "drop"}.items()}
+    "seerr": "seerr", "radarr": "radarr", "sonarr": "sonarr", "prowlarr": "prowlarr", "bazarr": "bazarr", "drop": "drop",
+    "licitacaonamao": "licitacao"}.items()}
 try:  # the addresses closed from Core, see changes/domains.py
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hosts.json")) as f:
         APPS |= json.load(f)

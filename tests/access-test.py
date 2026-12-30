@@ -47,6 +47,7 @@ assert json.loads(ask("GET", "/allowed/jellyfin")[1]) == [FRIEND] and json.loads
 
 # Drop asks here too, with its own host: only who was let in creates there
 assert check(OWNER, "drop") == 200 and check(FRIEND, "drop") == 403
+assert check(OWNER, "licitacaonamao") == 200 and check(FRIEND, "licitacaonamao") == 403
 assert put("eva@gmail.com", "drop") == ["drop"] and check("eva@gmail.com", "drop") == 200 and check("eva@gmail.com", "core") == 403
 
 # Seerr needs Jellyfin. Unknown and repeated names are dropped

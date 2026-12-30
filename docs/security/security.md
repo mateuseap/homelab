@@ -87,6 +87,13 @@ Its agents run on my own computers with every permission given, so this is the m
 - **`/meter` reads the usage of 9Router**, in a pod of its own with the token of the dashboard (sealed). It knows four questions, all of reading, answers only a signed computer, and reaches nothing but 9Router.
 - **What stays open:** whoever takes over the whole server could change the page it delivers. `halden lock`, typed in the computer, ends every access at any time.
 
+## Licitação na Mão: a public page with accounts
+
+- **Who may have an account:** the owner and the addresses given `licitacao` in Core. The way in is the one of Drop: Google at `core.lab.mateuseap.com/enter/licitacao`, a port that only Traefik reaches, a question to the access service, and a code that works once, for a minute, in the browser that started. Who leaves the list loses the session in ten minutes, and the calendar at once.
+- **What stays open:** the page and its demo, with a limit of questions per address and answers kept for five minutes. The calendar of each company opens with a secret address, because a calendar cannot sign in. Its owner can change it.
+- **What it keeps:** e-mail, companies (public data of the register), words, decisions and notes, in a database of its own that enters the nightly backup.
+- **What it reaches:** the DNS, its database, the access service, and https on the internet, never the private networks.
+
 ## Drop: files that the server cannot read
 
 - **Who may create:** the owner and the addresses given `drop` in Core. They sign in with Google at `core.lab.mateuseap.com/enter/drop`, which leads to a port of Drop that only Traefik reaches, and Drop asks the access service if that address may. It asks again while the session lasts, so removing someone ends it in about ten minutes.

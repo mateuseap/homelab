@@ -1,0 +1,90 @@
+# Public, without the Google gate: the demo is open to everyone, and accounts have a session of the app.
+# A visitor may send X-Auth-Request-Email here, and it means nothing: the app only reads it on port 8081, which this never reaches.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: licitacao-na-mao
+  namespace: licitacao-na-mao
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: licitacaonamao.lab.mateuseap.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: web, port: { number: 80 } } }
+  tls:
+    - hosts: [licitacaonamao.lab.mateuseap.com]
+      secretName: licitacao-na-mao-tls
+---
+# The `session` of platform/sso/gate.yaml, written again: an IngressRoute may not name a middleware of another namespace.
+# It overwrites X-Auth-Request-Email with what Google answered. Any account passes it, and that is enough here, because
+# the app then asks access.py whether that address may enter.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: session
+  namespace: licitacao-na-mao
+spec:
+  forwardAuth:
+    address: http://oauth2-proxy.sso:4180/
+    trustForwardHeader: false
+    maxResponseBodySize: 65536
+    authResponseHeaders: [X-Auth-Request-Email]
+---
+# The way in. It is on the host of Core because that one is already registered at Google.
+# Above the 900 of the to-login rule, which would otherwise send a visitor without a session to the login of Core.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: enter
+  namespace: licitacao-na-mao
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      match: Host(`core.lab.mateuseap.com`) && Method(`GET`) && Path(`/enter/licitacao`)
+      priority: 950
+      middlewares: [{ name: session }]
+      services: [{ name: gate, port: 8081 }]
+  tls: {} # the certificate comes from the Ingress of Core
+---
+# Prometheus reads the metrics from inside. From outside they do not exist.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: no-metrics
+  namespace: licitacao-na-mao
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      match: Host(`licitacaonamao.lab.mateuseap.com`) && (Path(`/metrics`) || Path(`/metrics/`))
+      priority: 1000
+      services: [{ kind: TraefikService, name: noop@internal }]
+  tls: {}
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: https-only
+  namespace: licitacao-na-mao
+spec:
+  redirectScheme: { scheme: https, permanent: true }
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: https-only
+  namespace: licitacao-na-mao
+spec:
+  entryPoints: [web]
+  routes:
+    - kind: Rule
+      match: Host(`licitacaonamao.lab.mateuseap.com`) && !PathPrefix(`/.well-known/acme-challenge/`)
+      priority: 1000
+      middlewares: [{ name: https-only }]
+      services: [{ kind: TraefikService, name: noop@internal }]
