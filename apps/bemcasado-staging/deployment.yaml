@@ -1,0 +1,93 @@
+# The staging of Bem-casado: what is in `develop` of its repository, a few minutes after each merge. A volume, keys and an operator password of its own,
+# the sandbox of Asaas, and never a real wedding. The password of the operator is on the server, in /root/.bemcasado-staging-super.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bemcasado
+  namespace: bemcasado-staging
+  labels: { homelab.mateuseap.com/follow: "true" } # the agent restarts it when the registry has a newer image
+spec:
+  replicas: 1
+  strategy: { type: Recreate }  # one writer: the volume is RWO and state lives in memory
+  selector:
+    matchLabels: { app: bemcasado }
+  template:
+    metadata:
+      labels: { app: bemcasado }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      imagePullSecrets:
+        - name: ghcr-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: app
+          image: ghcr.io/mateuseap/bemcasado-staging:latest
+          imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+            readOnlyRootFilesystem: true
+          env:
+            - { name: DATA_DIR, value: /data }
+            - { name: PORT, value: "8080" }
+            - { name: TZ, value: America/Recife }
+            - { name: PUBLIC_URL, value: "https://staging.usebemcasado.com.br" }
+            # Weddings open at /e/<slug>/ only: no names and no certificates of their own here.
+            - { name: ASAAS_ENV, value: sandbox }
+            - { name: ASAAS_USER_AGENT, value: bemcasado-staging }
+            - { name: MAIL_FROM, value: "Bem-casado staging <staging@usebemcasado.com.br>" }
+            - { name: MAX_TOTAL_GB, value: "2" }
+            - { name: MAX_FILE_GB, value: "1" }
+            - { name: MIN_FREE_GB, value: "15" } # stops before production does
+          # SESSION_SECRET, SUPER_PASSWORD, MEDIA_KEYS, ASAAS_WEBHOOK_AUTH_TOKEN, and the keys that open the sandbox of Asaas and Resend.
+          # Without ASAAS_API_KEY nothing is charged, and without RESEND_API_KEY no e-mail leaves.
+          envFrom: [{ secretRef: { name: secrets } }]
+          ports:
+            - { name: http, containerPort: 8080 }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 192Mi }
+          # Files from before encryption are sealed before the port opens
+          startupProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+            failureThreshold: 360
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          volumeMounts:
+            - { name: data, mountPath: /data }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: bemcasado-data }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: bemcasado-data
+  namespace: bemcasado-staging
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests: { storage: 5Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bemcasado
+  namespace: bemcasado-staging
+spec:
+  selector: { app: bemcasado }
+  ports:
+    - { name: http, port: 80, targetPort: http }

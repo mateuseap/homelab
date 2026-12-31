@@ -46,7 +46,7 @@ spec:
       expression: request.userInfo.username == 'system:serviceaccount:bemcasado:bemcasado'
   variables:
     - name: taken
-      expression: "['mateuseap.com', 'capoaberto.com.br', 'capoaberto.com', 'chesskernel.com']"
+      expression: "['mateuseap.com', 'capoaberto.com.br', 'capoaberto.com', 'chesskernel.com', 'licitacaonamao.com.br', 'staging.usebemcasado.com.br']"
     - name: hosts
       expression: "has(object.spec.rules) ? object.spec.rules.map(r, has(r.host) ? r.host : '') : ['']"
   validations:

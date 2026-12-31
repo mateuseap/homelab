@@ -18,6 +18,7 @@ configMapGenerator:
       - Apps/app-capoaberto.json
       - Apps/app-capoaberto-staging.json
       - Apps/app-bemcasado.json
+      - Apps/app-bemcasado-staging.json
       - Apps/app-chesskernel.json
       - Apps/app-pixelhub.json
       - Apps/app-sotto.json
@@ -26,6 +27,7 @@ configMapGenerator:
       - Apps/app-halden.json
       - Apps/app-drop.json
       - Apps/app-licitacao-na-mao.json
+      - Apps/app-licitacao-na-mao-staging.json
       - Apps/app-media.json
       - Apps/app-gabarito.json
       - Apps/app-mixtape.json

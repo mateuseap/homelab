@@ -1,0 +1,89 @@
+# The staging of Licitação na Mão: what is in `develop` of its repository, a few minutes after each merge. The same as apps/licitacao-na-mao, but for
+# the image, the addresses, a database of its own without a backup, the sandbox of Asaas, and the portal, of which it reads one kind of notice only.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: licitacao-na-mao
+  namespace: licitacao-na-mao-staging
+  labels: { homelab.mateuseap.com/follow: "true" } # the agent restarts it when the registry has a newer image
+spec:
+  replicas: 1 # one reader of the portal, and the codes of the sign-in live in memory
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: licitacao-na-mao }
+  template:
+    metadata:
+      labels: { app: licitacao-na-mao }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      imagePullSecrets: [{ name: ghcr-pull }]
+      terminationGracePeriodSeconds: 15
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: licitacao-na-mao
+          image: ghcr.io/mateuseap/licitacao-na-mao-staging:latest
+          imagePullPolicy: Always
+          env:
+            - name: DATABASE_PASSWORD
+              valueFrom: { secretKeyRef: { name: secrets, key: DATABASE_PASSWORD } }
+            - { name: DATABASE_URL, value: "postgres://app:$(DATABASE_PASSWORD)@postgres:5432/app" }
+            - { name: PUBLIC_URL, value: "https://staging.licitacaonamao.com.br" }
+            - { name: ALSO_AT, value: "https://licitacaonamao.lab.mateuseap.com" }
+            - { name: COLLECT, value: "8" } # Direct purchases, 23 pages. The portal counts the requests of the whole house, and production comes first.
+            # Where people sign in with Google (ingress.yaml), and who says if that address may enter.
+            - { name: GATE_URL, value: "https://core.lab.mateuseap.com/enter/licitacao-staging" }
+            - { name: ACCESS_URL, value: "http://access.sso.svc:8080/check" }
+            - { name: ACCESS_HOST, value: staging.licitacaonamao.com.br } # A name access.py does not know, so it is only for the owner.
+            - { name: MAIL_FROM, value: "Licitação na Mão staging <staging@licitacaonamao.com.br>" }
+            - name: RESEND_API_KEY # A key of its own. Without it no e-mail leaves.
+              valueFrom: { secretKeyRef: { name: secrets, key: RESEND_API_KEY, optional: true } }
+            - name: ASAAS_API_KEY # Of the sandbox: a key that does not begin with $aact_prod_ only talks to it.
+              valueFrom: { secretKeyRef: { name: secrets, key: ASAAS_API_KEY, optional: true } }
+            - { name: NODE_OPTIONS, value: "--max-old-space-size=160" }
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: gate, containerPort: 8081 }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 20m, memory: 96Mi }
+            limits: { memory: 256Mi }
+          lifecycle: { preStop: { sleep: { seconds: 3 } } } # Keep answering while Traefik drops this pod, or a deploy returns 502.
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 20
+            periodSeconds: 30
+            failureThreshold: 5
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes:
+        - { name: tmp, emptyDir: { sizeLimit: 32Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: licitacao-na-mao-staging
+  labels: { app: licitacao-na-mao }
+spec:
+  selector: { app: licitacao-na-mao }
+  ports: [{ name: http, port: 80, targetPort: http }]
+---
+# The port that believes who Google says is here. Only the route behind the sign-in points to it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: gate
+  namespace: licitacao-na-mao-staging
+spec:
+  selector: { app: licitacao-na-mao }
+  ports: [{ name: gate, port: 8081, targetPort: gate }]

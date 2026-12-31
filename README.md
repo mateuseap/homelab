@@ -70,7 +70,7 @@ The three come on [Halora](https://designsystem.lab.mateuseap.com), so a project
 
 ## What runs on it
 
-Twenty-eight applications are self-hosted on the 2 vCPU / 8 GB VPS. Twenty-two run in the cluster, one folder each under [`apps/`](apps/) and one Application each under [`argocd/`](argocd/); Capo Aberto counts production and staging as two. The other six are the [streaming server](#streaming-server), in Docker Compose on the same host.
+Thirty applications are self-hosted on the 2 vCPU / 8 GB VPS. Twenty-four run in the cluster, one folder each under [`apps/`](apps/) and one Application each under [`argocd/`](argocd/); the three products on sale, Capo Aberto, Bem-casado and Licitação na Mão, count production and staging as two. The other six are the [streaming server](#streaming-server), in Docker Compose on the same host.
 
 | App | Purpose |
 |-----|---------|
@@ -84,6 +84,7 @@ Twenty-eight applications are self-hosted on the 2 vCPU / 8 GB VPS. Twenty-two r
 | 🎛 **Halden** | Claude Code, Kiro and Antigravity of my own computers, commanded from any device: conversations with their subagents in a tree, missions shared by several agents, the hardware of the computer and what a local model costs, a workbench with editor, Git and terminals, the usage of 9Router, and notices on the phone. Google, then a passkey that the computer itself checks, and messages the server cannot read ([halden.lab.mateuseap.com](https://halden.lab.mateuseap.com)). Being prepared for other people: [the page and the waiting list](https://gethalden.lab.mateuseap.com) |
 | 📦 **Drop** | Shares files for a short time, encrypted in the browser: the server cannot read them. 24 hours or one download by default, only invited Google accounts create, anyone with the link and the password downloads ([drop.lab.mateuseap.com](https://drop.lab.mateuseap.com), [guide](docs/operations/drop-guide.md)) |
 | 📑 **Licitação na Mão** | Finds the public tenders that serve each company in Brazil, an Origin Labs product in closed test. It reads the national portal several times a day, about 26 thousand open at once, drawn as one light each on a map of the country. A CNPJ or a word shows the right ones, and each company has a panel with when they close, how much they add up to and where they are, tasks for each one and warnings in the calendar of the phone. The search is open to everyone ([licitacaonamao.com.br](https://licitacaonamao.com.br)) |
+| 📑 **Licitação na Mão staging** | What is in `develop`, a few minutes after each merge, at [staging.licitacaonamao.com.br](https://staging.licitacaonamao.com.br) and [licitacaonamao.lab.mateuseap.com](https://licitacaonamao.lab.mateuseap.com): its own database, the sandbox of the payments, one kind of notice only, out of the search engines |
 | 🧭 **9Router** | Self-hosted AI gateway providing authenticated rate-limit fallback for Claude Code ([9router.lab.mateuseap.com](https://9router.lab.mateuseap.com)) |
 | 🎪 **Capo Aberto** | Production web app and API at [capoaberto.com.br](https://capoaberto.com.br) |
 | 🎪 **Capo Aberto staging** | Separate staging environment at [staging.capoaberto.com.br](https://staging.capoaberto.com.br) |
@@ -92,6 +93,7 @@ Twenty-eight applications are self-hosted on the 2 vCPU / 8 GB VPS. Twenty-two r
 | 🐞 **Bichos** | Interactive presentation with a battle screen and a 6-minute tournament ([bichos.lab.mateuseap.com](https://bichos.lab.mateuseap.com)) |
 | ✏️ **Rabisco** | Drawing game for friends or the classroom, with phone-only rooms, round results and sounds, judged by a doodle classifier that runs on each phone ([rabisco.lab.mateuseap.com](https://rabisco.lab.mateuseap.com)) |
 | 💍 **Bem-casado** | Private photo and video wall per wedding, sold as one-time Pix plans: guests join only through revocable QR invites (optional venue lock), post photos and videos with captions and likes; couples customize the site (photos, theme, typography), print QR cards and download everything; an operator console provisions weddings and tracks payments. Media stays encrypted at rest, with off-site backups. Hosts: [usebemcasado.com.br](https://usebemcasado.com.br) (lab host `bemcasado.lab.mateuseap.com`); code in the private [bemcasado](https://github.com/mateuseap/bemcasado) repo |
+| 💍 **Bem-casado staging** | What is in `develop`, a few minutes after each merge, at [staging.usebemcasado.com.br](https://staging.usebemcasado.com.br) and [bemcasado.lab.mateuseap.com](https://bemcasado.lab.mateuseap.com): its own volume and keys, the sandbox of the payments, never a real wedding, out of the search engines |
 | 🕵 **Testemunha** | Static interactive site from the media-interaction repository ([testemunha.lab.mateuseap.com](https://testemunha.lab.mateuseap.com)) |
 | ☕ **Compilers showcase** | CIN0150 Compiladores (CIn-UFPE, 2026.2) material built on Halora: the Featherweight Java seminar, the three R-Python class phases (parser, type checker, interpreter and TAC) and the R-Python technical documentation and presentation script rendered from the repository ([compilers.lab.mateuseap.com](https://compilers.lab.mateuseap.com)) |
 | 🏗 **[HomeLab Landing](https://github.com/mateuseap/homelab-landing)** | This platform's public showcase at [homelab.mateuseap.com](https://homelab.mateuseap.com), redesigned and served by the cluster itself |
@@ -142,7 +144,7 @@ The host is hardened by `bootstrap/install.sh`: 2 GB swap, fail2ban, key-only SS
 
 ## Architecture at a glance
 
-**The server.** One k3s node runs the platform and twenty-two apps, each one an ArgoCD Application defined in this repo. The streaming server runs beside it, in Docker Compose, and shares the same entrance.
+**The server.** One k3s node runs the platform and twenty-four apps, each one an ArgoCD Application defined in this repo. The streaming server runs beside it, in Docker Compose, and shares the same entrance.
 
 ```mermaid
 flowchart LR
@@ -153,7 +155,7 @@ flowchart LR
         argo["ArgoCD<br/>syncs this repo"]
         traefik["Traefik<br/>TLS, host routing"]
         sso["Google sign-in<br/>personal tools"]
-        products["<b>Products</b><br/>ChessKernel, PixelHub, Mixtape<br/>Capo Aberto (production, staging)<br/>Bem-casado, Licitação na Mão, Gabarito"]
+        products["<b>Products</b><br/>ChessKernel, PixelHub, Mixtape<br/>Gabarito<br/>Capo Aberto, Bem-casado and<br/>Licitação na Mão (production, staging)"]
         tools["<b>Tools</b><br/>Core, 9Router, Sotto, Drop"]
         sites["<b>Sites and course work</b><br/>HomeLab, Origin Labs, Halora, TCC<br/>Compilers, Bichos, Rabisco, Testemunha"]
         platform["<b>Platform</b><br/>cert-manager, sealed-secrets<br/>Prometheus, Grafana, Loki, Alloy"]

@@ -1,6 +1,6 @@
 # Networking
 
-One node, one IP, many cluster hostnames. This document describes how names reach the node, how the node routes them, how certificates are issued, and the single exception to host-based routing (LiveKit media). Twenty applications are self-hosted through this cluster: ChessKernel, PixelHub, Mixtape, Gabarito, Sotto, 9Router, Core, Halden, Drop, TCC, Capo Aberto (production and staging), Origin Labs Landing, the Halora design system site, Bichos, Rabisco, Bem-casado (wedding photo walls), Testemunha, the Compilers showcase, and HomeLab Landing. Supporting hosts expose infrastructure services such as ArgoCD and Grafana. For the decisions behind this design, see [ADR-005](adr/005-wildcard-dns-traefik-sni-routing.md) and [ADR-004](adr/004-cert-manager-http01-vs-dns01.md).
+One node, one IP, many cluster hostnames. This document describes how names reach the node, how the node routes them, how certificates are issued, and the single exception to host-based routing (LiveKit media). Twenty-four applications are self-hosted through this cluster: ChessKernel, PixelHub, Mixtape, Gabarito, Sotto, 9Router, Core, Halden and its page, Drop, TCC, three products with production and staging (Capo Aberto, Bem-casado and Licitação na Mão), Origin Labs Landing, the Halora design system site, Bichos, Rabisco, Testemunha, the Compilers showcase, and HomeLab Landing. Supporting hosts expose infrastructure services such as ArgoCD and Grafana. For the decisions behind this design, see [ADR-005](adr/005-wildcard-dns-traefik-sni-routing.md) and [ADR-004](adr/004-cert-manager-http01-vs-dns01.md).
 
 ## Wildcard DNS
 
@@ -15,8 +15,8 @@ The platform needs exactly one record to serve any number of `.lab` hosts, plus 
 | `*.lab` | A | node public IP | the `mateuseap.com` DNS provider |
 | a custom apex, e.g. `chesskernel.com` | A | node public IP | that domain's DNS provider |
 | `www` on the custom domain | A (or CNAME to the apex) | node public IP | same provider |
-| `usebemcasado.com.br`, `www`, `*` (wedding subdomains) | A | node public IP | the domain's DNS provider (Hostinger) |
-| `licitacaonamao.com.br` (`www` is a CNAME to it) | A | node public IP | the domain's DNS provider (Hostinger) |
+| `usebemcasado.com.br`, `www`, `*` (wedding subdomains, and `staging`) | A | node public IP | the domain's DNS provider (Hostinger) |
+| `licitacaonamao.com.br` (`www` is a CNAME to it), `staging` | A | node public IP | the domain's DNS provider (Hostinger) |
 
 The apex of `mateuseap.com` and its `www` stay outside this cluster, and `homelab.mateuseap.com` is a direct subdomain with its own A record that points at the node; only the `*.lab` label is delegated to the node, so the wildcard never collides with those public sites. Adding a `.lab` service needs no new record because the wildcard already covers it. A custom domain needs its own apex record because a wildcard for one registrable domain does not cover a different one. Keep the TTL low (300s) while setting up, and confirm resolution with `dig +short <host>` before expecting a certificate: cert-manager can only pass HTTP-01 once the host resolves to the node.
 
@@ -40,6 +40,9 @@ flowchart LR
     Traefik -->|drop.lab| DRP["drop"]
     Traefik -->|core.lab/enter/drop| DRP
     Traefik -->|licitacaonamao.com.br, core.lab/enter/licitacao| LIC["licitacao-na-mao"]
+    Traefik -->|staging.licitacaonamao.com.br, licitacaonamao.lab| LICS["licitacao-na-mao-staging"]
+    Traefik -->|usebemcasado.com.br| BEM["bemcasado"]
+    Traefik -->|staging.usebemcasado.com.br, bemcasado.lab| BEMS["bemcasado-staging"]
     Traefik -->|argo.lab| ARG["argocd-server"]
     Traefik -->|grafana.lab| GRAF["grafana"]
     Traefik -->|jellyfin.lab, seerr.lab| MED["streaming server<br/>(Docker Compose on the host)"]
@@ -69,12 +72,14 @@ When an address is pasted in a chat, a crawler opens it to draw a preview. Apps 
 | `halden.lab.mateuseap.com` | Halden, the page and the relay to my own computers | `halden-tls`; behind Google sign-in; `/machine` and `/meter` are open, and ask for the signature of a known computer; everything over WebSockets, except the usage of 9Router |
 | `gethalden.lab.mateuseap.com` | The page that presents Halden, and its waiting list | From [`charts/app`](../charts/app/); open to everybody |
 | `drop.lab.mateuseap.com` | Drop, temporary file sharing | `drop-tls`; open, because who receives has no account; who creates signs in with Google at `core.lab.mateuseap.com/enter/drop`, a path on the host that Google already knows |
-| `licitacaonamao.com.br` (`www` and `licitacaonamao.lab.mateuseap.com` go to it) | Licitação na Mão, radar of public tenders | one for each: `licitacaonamao-com-br-tls`, `www-licitacaonamao-com-br-tls`, `licitacao-na-mao-tls`; the page and its demo are open; accounts sign in with Google at `core.lab.mateuseap.com/enter/licitacao`, like Drop |
+| `licitacaonamao.com.br` (`www` goes to it) | Licitação na Mão, radar of public tenders | one for each: `licitacaonamao-com-br-tls`, `www-licitacaonamao-com-br-tls`; the page and its demo are open; accounts sign in with Google at `core.lab.mateuseap.com/enter/licitacao`, like Drop |
 | `mixtape.lab.mateuseap.com` | Mixtape service | `mixtape-tls` |
 | `sotto.lab.mateuseap.com` | Sotto client and API | `sotto-tls`; app-level bcrypt login; meetings written down while they happen, over a WebSocket |
 | `tcc.lab.mateuseap.com` | TCC site (thesis PDF, slides, notebooks) | `tcc-tls`; app-level bcrypt login, same model as Sotto; `noindex` headers |
-| `capoaberto.com.br`, `www.capoaberto.com.br`, `capoaberto.lab.mateuseap.com` | Capo Aberto web and API | Own A records for the `.com.br` hosts; `/api` stripped by a Traefik Middleware |
-| `staging.capoaberto.com.br` | Capo Aberto staging | Separate Ingress per host; `noindex` header Middleware |
+| `capoaberto.com.br`, `www.capoaberto.com.br` | Capo Aberto web and API | Own A records for the `.com.br` hosts; `/api` stripped by a Traefik Middleware |
+| `staging.capoaberto.com.br`, `capoaberto.lab.mateuseap.com` | Capo Aberto staging | Separate Ingress per host; `noindex` header Middleware |
+| `staging.usebemcasado.com.br`, `bemcasado.lab.mateuseap.com` | Bem-casado staging | Same as above |
+| `staging.licitacaonamao.com.br`, `licitacaonamao.lab.mateuseap.com` | Licitação na Mão staging | Same as above; the owner signs in with Google at `core.lab.mateuseap.com/enter/licitacao-staging` |
 | `originlabs.lab.mateuseap.com` | Origin Labs landing | `originlabs-landing-tls` |
 | `designsystem.lab.mateuseap.com` | Halora design system docs and CDN | `halora-site-tls`; `/cdn/halora@<version>/` paths are immutable and CORS-open |
 | `jellyfin.lab.mateuseap.com` | Jellyfin, streaming server | Runs in Docker Compose on the host, outside the cluster; TLS and routing at Traefik (`apps/media`); its page has a Google button, TV and phone apps use Quick Connect |
