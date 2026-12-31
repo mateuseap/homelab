@@ -135,7 +135,7 @@ flowchart LR
     Traefik -- "9router.lab" --> R9C["9router"]
     Traefik -- "drop.lab" --> DROPC["drop"]
     Traefik -- "core.lab/enter/drop (Google)" --> DROPC
-    Traefik -- "licitacaonamao.lab" --> LICC["licitacao-na-mao"]
+    Traefik -- "licitacaonamao.com.br" --> LICC["licitacao-na-mao"]
     Traefik -- "core.lab/enter/licitacao (Google)" --> LICC
     Traefik -- "core.lab" --> COREC["core"]
     Traefik -- "halden.lab (wss)" --> HALD["halden"]

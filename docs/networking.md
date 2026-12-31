@@ -39,7 +39,7 @@ flowchart LR
     Traefik -->|gethalden.lab| HALP["halden-landing"]
     Traefik -->|drop.lab| DRP["drop"]
     Traefik -->|core.lab/enter/drop| DRP
-    Traefik -->|licitacaonamao.lab, core.lab/enter/licitacao| LIC["licitacao-na-mao"]
+    Traefik -->|licitacaonamao.com.br, core.lab/enter/licitacao| LIC["licitacao-na-mao"]
     Traefik -->|argo.lab| ARG["argocd-server"]
     Traefik -->|grafana.lab| GRAF["grafana"]
     Traefik -->|jellyfin.lab, seerr.lab| MED["streaming server<br/>(Docker Compose on the host)"]
@@ -69,7 +69,7 @@ When an address is pasted in a chat, a crawler opens it to draw a preview. Apps 
 | `halden.lab.mateuseap.com` | Halden, the page and the relay to my own computers | `halden-tls`; behind Google sign-in; `/machine` and `/meter` are open, and ask for the signature of a known computer; everything over WebSockets, except the usage of 9Router |
 | `gethalden.lab.mateuseap.com` | The page that presents Halden, and its waiting list | From [`charts/app`](../charts/app/); open to everybody |
 | `drop.lab.mateuseap.com` | Drop, temporary file sharing | `drop-tls`; open, because who receives has no account; who creates signs in with Google at `core.lab.mateuseap.com/enter/drop`, a path on the host that Google already knows |
-| `licitacaonamao.lab.mateuseap.com` | Licitação na Mão, radar of public tenders | `licitacao-na-mao-tls`; the page and its demo are open; accounts sign in with Google at `core.lab.mateuseap.com/enter/licitacao`, like Drop |
+| `licitacaonamao.com.br` (`www` and `licitacaonamao.lab.mateuseap.com` go to it) | Licitação na Mão, radar of public tenders | one for each: `licitacaonamao-com-br-tls`, `www-licitacaonamao-com-br-tls`, `licitacao-na-mao-tls`; the page and its demo are open; accounts sign in with Google at `core.lab.mateuseap.com/enter/licitacao`, like Drop |
 | `mixtape.lab.mateuseap.com` | Mixtape service | `mixtape-tls` |
 | `sotto.lab.mateuseap.com` | Sotto client and API | `sotto-tls`; app-level bcrypt login; meetings written down while they happen, over a WebSocket |
 | `tcc.lab.mateuseap.com` | TCC site (thesis PDF, slides, notebooks) | `tcc-tls`; app-level bcrypt login, same model as Sotto; `noindex` headers |
