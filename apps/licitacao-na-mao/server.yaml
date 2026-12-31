@@ -39,6 +39,8 @@ spec:
             - { name: ACCESS_HOST, value: licitacaonamao.lab.mateuseap.com } # the name access.py knows, also with the new address
             - name: RESEND_API_KEY # Without it no e-mail leaves, and the page says so.
               valueFrom: { secretKeyRef: { name: secrets, key: RESEND_API_KEY, optional: true } }
+            - name: ASAAS_API_KEY # The Pix. With it only the owner sees the plan, until SELL_FROM (a day, as 2027-01-15) opens it to everyone.
+              valueFrom: { secretKeyRef: { name: secrets, key: ASAAS_API_KEY, optional: true } }
             - { name: NODE_OPTIONS, value: "--max-old-space-size=160" }
           ports:
             - { name: http, containerPort: 8080 }
