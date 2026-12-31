@@ -1,7 +1,7 @@
 {
  "id": "fcac9ec8e5",
  "kind": "update",
- "state": "working",
+ "state": "done",
  "steps": [
   {
    "id": "check",
@@ -33,7 +33,7 @@
   "https://github.com/mateuseap/homelab/pull/681",
   "https://github.com/mateuseap/homelab/pull/682"
  ],
- "summary": null,
+ "summary": "Done: update Radarr 7.2.0.11156",
  "issue": 680,
  "log": "https://github.com/mateuseap/homelab/actions/runs/52891921544",
  "released": "429299ad3b424be33a1dcff8894df26e20a48d84"
