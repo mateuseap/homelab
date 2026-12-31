@@ -1,0 +1,127 @@
+# Two addresses, one Ingress for each, so that a certificate still pending never breaks the other. Search engines are told to stay out.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: no-index
+  namespace: licitacao-na-mao-staging
+spec:
+  headers:
+    customResponseHeaders:
+      X-Robots-Tag: noindex, nofollow
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: staging
+  namespace: licitacao-na-mao-staging
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.middlewares: licitacao-na-mao-staging-no-index@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: staging.licitacaonamao.com.br
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: web, port: { number: 80 } } }
+  tls:
+    - hosts: [staging.licitacaonamao.com.br]
+      secretName: staging-tls
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: lab
+  namespace: licitacao-na-mao-staging
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.middlewares: licitacao-na-mao-staging-no-index@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: licitacaonamao.lab.mateuseap.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: web, port: { number: 80 } } }
+  tls:
+    - hosts: [licitacaonamao.lab.mateuseap.com]
+      secretName: lab-tls
+---
+# The `session` of platform/sso/gate.yaml, written again: an IngressRoute may not name a middleware of another namespace.
+# It overwrites X-Auth-Request-Email with what Google answered.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: session
+  namespace: licitacao-na-mao-staging
+spec:
+  forwardAuth:
+    address: http://oauth2-proxy.sso:4180/
+    trustForwardHeader: false
+    maxResponseBodySize: 65536
+    authResponseHeaders: [X-Auth-Request-Email]
+---
+# The app knows its way in by one name, whichever copy it is.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: way-in
+  namespace: licitacao-na-mao-staging
+spec:
+  replacePath: { path: /enter/licitacao }
+---
+# The way in, on the host of Core, as in apps/licitacao-na-mao.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: enter
+  namespace: licitacao-na-mao-staging
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      match: Host(`core.lab.mateuseap.com`) && Method(`GET`) && Path(`/enter/licitacao-staging`)
+      priority: 950
+      middlewares: [{ name: session }, { name: way-in }]
+      services: [{ name: gate, port: 8081 }]
+  tls: {} # the certificate comes from the Ingress of Core
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: no-metrics
+  namespace: licitacao-na-mao-staging
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      match: (Host(`staging.licitacaonamao.com.br`) || Host(`licitacaonamao.lab.mateuseap.com`)) && (Path(`/metrics`) || Path(`/metrics/`))
+      priority: 1000
+      services: [{ kind: TraefikService, name: noop@internal }]
+  tls: {}
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: https-only
+  namespace: licitacao-na-mao-staging
+spec:
+  redirectScheme: { scheme: https, permanent: true }
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: https-only
+  namespace: licitacao-na-mao-staging
+spec:
+  entryPoints: [web]
+  routes:
+    - kind: Rule
+      match: (Host(`staging.licitacaonamao.com.br`) || Host(`licitacaonamao.lab.mateuseap.com`)) && !PathPrefix(`/.well-known/acme-challenge/`)
+      priority: 1000
+      middlewares: [{ name: https-only }]
+      services: [{ kind: TraefikService, name: noop@internal }]

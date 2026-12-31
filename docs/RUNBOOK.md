@@ -87,6 +87,15 @@ cluster and from the PC with the backup.
 - Prices, company details and opening or closing sales are settings in the
   operator console (`/super`), not manifests.
 
+## Stagings of Bem-casado and Licitação na Mão
+
+- Each merge to `develop` in their repositories publishes `ghcr.io/mateuseap/<app>-staging:latest`, and the agent starts it within five minutes. Nothing here is released by hand.
+- **Keys.** `ASAAS_API_KEY` (of the sandbox) and `RESEND_API_KEY` are fields of the Secret `secrets` in each `apps/<app>-staging/sealed-secrets.yaml`. Both are optional: without the first nothing is charged, without the second no e-mail leaves. Seal with `kubeseal --raw --namespace <app>-staging --name secrets`, release, and restart the deployment.
+- **Bem-casado:** the password of `/super` is on the server, in `/root/.bemcasado-staging-super`. The sales are closed to strangers, and who is signed in at `/super` opens `/comprar`. A Pix is paid in the panel of the sandbox.
+- **Licitação na Mão:** only the owner enters. Its notices began as a copy of the public ones of production, and it reads only the direct purchases (`COLLECT`). To copy them again: `kubectl -n licitacao-na-mao exec postgres-0 -- pg_dump -U app -d app --data-only -t notice`, into an empty `notice` of the staging.
+- Both answer `X-Robots-Tag: noindex, nofollow`, at `staging.<domain>` and at the `.lab` address.
+- Neither has a backup. If one breaks beyond repair, delete its volume and it is born again.
+
 ## Restore a database backup
 
 ```bash

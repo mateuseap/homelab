@@ -1,27 +1,6 @@
-# The first address, which now only goes to the one of the product (below). The way in still asks for its name, in server.yaml.
 # Public, without the Google gate: the demo is open to everyone, and accounts have a session of the app.
 # A visitor may send X-Auth-Request-Email here, and it means nothing: the app only reads it on port 8081, which this never reaches.
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: licitacao-na-mao
-  namespace: licitacao-na-mao
-  annotations:
-    cert-manager.io/cluster-issuer: letsencrypt-prod
-    traefik.ingress.kubernetes.io/router.middlewares: licitacao-na-mao-to-product@kubernetescrd
-spec:
-  ingressClassName: traefik
-  rules:
-    - host: licitacaonamao.lab.mateuseap.com
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend: { service: { name: web, port: { number: 80 } } }
-  tls:
-    - hosts: [licitacaonamao.lab.mateuseap.com]
-      secretName: licitacao-na-mao-tls
----
+# licitacaonamao.lab.mateuseap.com is the staging (apps/licitacao-na-mao-staging). The way in still asks for that name, in server.yaml.
 # The address of the product. One Ingress for each host, so that a certificate still pending never breaks the others.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -118,7 +97,7 @@ spec:
   entryPoints: [websecure]
   routes:
     - kind: Rule
-      match: (Host(`licitacaonamao.com.br`) || Host(`licitacaonamao.lab.mateuseap.com`)) && (Path(`/metrics`) || Path(`/metrics/`))
+      match: Host(`licitacaonamao.com.br`) && (Path(`/metrics`) || Path(`/metrics/`))
       priority: 1000
       services: [{ kind: TraefikService, name: noop@internal }]
   tls: {}
@@ -140,7 +119,7 @@ spec:
   entryPoints: [web]
   routes:
     - kind: Rule
-      match: (Host(`licitacaonamao.com.br`) || Host(`licitacaonamao.lab.mateuseap.com`)) && !PathPrefix(`/.well-known/acme-challenge/`)
+      match: Host(`licitacaonamao.com.br`) && !PathPrefix(`/.well-known/acme-challenge/`)
       priority: 1000
       middlewares: [{ name: https-only }]
       services: [{ kind: TraefikService, name: noop@internal }]

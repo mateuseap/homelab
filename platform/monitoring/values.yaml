@@ -86,7 +86,7 @@ prometheus:
             - { action: drop, sourceLabels: [service], regex: ".+-cm-acme-http-solver-.+" }
             # "chesskernel-server-3001@kubernetes" belongs to the namespace chesskernel, like every other metric of it.
             # A namespace with a hyphen has to be in this list (tests/charts.py checks). Projects from Core are the last rule.
-            - { action: replace, sourceLabels: [service], regex: "(capoaberto-staging|compilers-showcase|originlabs-landing|licitacao-na-mao|[^-]+)-.*", targetLabel: namespace, replacement: "$1" }
+            - { action: replace, sourceLabels: [service], regex: "(capoaberto-staging|bemcasado-staging|compilers-showcase|originlabs-landing|licitacao-na-mao-staging|licitacao-na-mao|[^-]+)-.*", targetLabel: namespace, replacement: "$1" }
             - { action: replace, sourceLabels: [service], regex: "(.+)-web-80@kubernetes", targetLabel: namespace, replacement: "$1" }
     cert-manager:
       namespaceSelector: { matchNames: [cert-manager] }

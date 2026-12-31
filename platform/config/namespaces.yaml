@@ -152,8 +152,7 @@ metadata:
       Bem-casado: private photo and video wall per wedding (QR invite
       access, couple admin with site customization and printable QR cards,
       operator console). Image from the private mateuseap/bemcasado repo,
-      PVC for media. Public at usebemcasado.com.br (lab host
-      bemcasado.lab.mateuseap.com).
+      PVC for media. Public at usebemcasado.com.br.
   labels:
     app.kubernetes.io/part-of: homelab
 ---
@@ -231,5 +230,31 @@ metadata:
       Licitação na Mão: the public tenders that serve each company, one sheet
       at a time. Public demo, accounts by invitation. Image from the private
       mateuseap/licitacao-na-mao repo.
+  labels:
+    app.kubernetes.io/part-of: homelab
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: bemcasado-staging
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+    homelab.mateuseap.com/description: >-
+      Bem-casado staging: what is in develop, at staging.usebemcasado.com.br
+      and bemcasado.lab.mateuseap.com. Its own volume and the sandbox of
+      Asaas, never a real wedding.
+  labels:
+    app.kubernetes.io/part-of: homelab
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: licitacao-na-mao-staging
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+    homelab.mateuseap.com/description: >-
+      Licitação na Mão staging: what is in develop, at
+      staging.licitacaonamao.com.br and licitacaonamao.lab.mateuseap.com. Its
+      own database, the sandbox of Asaas, and only the owner enters.
   labels:
     app.kubernetes.io/part-of: homelab
