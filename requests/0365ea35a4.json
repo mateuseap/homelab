@@ -19,7 +19,9 @@
    "at": 1798683886
   }
  ],
- "pulls": [],
+ "pulls": [
+  "https://github.com/mateuseap/homelab/pull/675"
+ ],
  "summary": null,
  "issue": 674,
  "log": "https://github.com/mateuseap/homelab/actions/runs/52886004656"
