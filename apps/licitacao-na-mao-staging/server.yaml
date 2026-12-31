@@ -40,7 +40,7 @@ spec:
             - { name: ACCESS_URL, value: "http://access.sso.svc:8080/check" }
             - { name: ACCESS_HOST, value: staging.licitacaonamao.com.br } # A name access.py does not know, so it is only for the owner.
             - { name: MAIL_FROM, value: "Licitação na Mão staging <staging@licitacaonamao.com.br>" }
-            - name: RESEND_API_KEY # A key of its own. Without it no e-mail leaves.
+            - name: RESEND_API_KEY # The same key as production. Without it no e-mail leaves.
               valueFrom: { secretKeyRef: { name: secrets, key: RESEND_API_KEY, optional: true } }
             - name: ASAAS_API_KEY # Of the sandbox: a key that does not begin with $aact_prod_ only talks to it.
               valueFrom: { secretKeyRef: { name: secrets, key: ASAAS_API_KEY, optional: true } }
