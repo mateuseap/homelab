@@ -1,3 +1,4 @@
+# The first address, which now only goes to the one of the product (below). The way in still asks for its name, in server.yaml.
 # Public, without the Google gate: the demo is open to everyone, and accounts have a session of the app.
 # A visitor may send X-Auth-Request-Email here, and it means nothing: the app only reads it on port 8081, which this never reaches.
 apiVersion: networking.k8s.io/v1
@@ -7,6 +8,7 @@ metadata:
   namespace: licitacao-na-mao
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.middlewares: licitacao-na-mao-to-product@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:
