@@ -41,7 +41,6 @@ spec:
             # Weddings open at /e/<slug>/ only: no names and no certificates of their own here.
             - { name: ASAAS_ENV, value: sandbox }
             - { name: ASAAS_USER_AGENT, value: bemcasado-staging }
-            - { name: MAIL_FROM, value: "Bem-casado staging <staging@usebemcasado.com.br>" }
             - { name: MAX_TOTAL_GB, value: "2" }
             - { name: MAX_FILE_GB, value: "1" }
             - { name: MIN_FREE_GB, value: "15" } # stops before production does
