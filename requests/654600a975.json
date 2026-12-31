@@ -17,5 +17,8 @@
  "pulls": [],
  "summary": null,
  "issue": 683,
- "log": "https://github.com/mateuseap/homelab/actions/runs/52893030769"
+ "log": "https://github.com/mateuseap/homelab/actions/runs/52893030769",
+ "built": {
+  "bemcasado": true
+ }
 }
