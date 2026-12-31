@@ -1,7 +1,7 @@
 {
  "id": "654600a975",
  "kind": "fix",
- "state": "working",
+ "state": "done",
  "steps": [
   {
    "id": "check",
@@ -15,7 +15,7 @@
   }
  ],
  "pulls": [],
- "summary": null,
+ "summary": "Repaired: bemcasado",
  "issue": 683,
  "log": "https://github.com/mateuseap/homelab/actions/runs/52893030769",
  "built": {
