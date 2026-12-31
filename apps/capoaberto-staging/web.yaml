@@ -21,7 +21,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: web
-          image: ghcr.io/originlabsbr/capoaberto-web:d2347d17ef998bba1670810ecd36acaeed038006-52221823105
+          image: ghcr.io/originlabsbr/capoaberto-web:ab0e51b3b798fd755bcb91a92c8a7673b57d1799-53049899023
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
