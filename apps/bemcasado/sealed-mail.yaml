@@ -1,0 +1,9 @@
+# The key that sends the e-mails to who bought. The staging uses the same one.
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata: { name: bemcasado-mail, namespace: bemcasado }
+spec:
+  encryptedData:
+    RESEND_API_KEY: AgC07fom1FbdPAez2fOUeWpNLAVao+qjyZYiB/4w6GHhrmnlnA0UgXZbyc0ulLxE/aIV3npqGUYlP5SjqnfLmrJGWmvNiGzrh1AML2EV6mRtcM07qyTNfZnhb8CxKExNRonVmU9aELikwG0QOQ6tQE7zybT/Nzyzq2tvx0evQKqkJ421rAtMaCisnGnRLmb0fgrOH2AQdNjYjxq16TVhESJTIL1axAkiem9mAqa+g1XOhaVkehf0aKB6lwe/idVePxEHCxriC3YCsf+TDowjMCALq97iLCvubPi/g01WlsH8m9+ZZhyLhIptudGwmEmFL75YaNSGy70HdjRn4GvIfLLCYpynuf++qHDGI3PUJA0ToS/TR+wuMim8xVGp6SjR/KkNHYgcnPI97QPdFG/B4PnkOqLnZe8D4Ex96H2AyUC15RrKBFyI/RFl5hxW/dnBrChf33ojEz0p/IDK39aOucDKLf863PBpnO/stZLLO7zHktXNuNU1xlZbeejqtV41JxH4BiKCmVU9wmXSu94OMmBRwYULILtU7zydypuIWmPLGWwwbQVKOT0Y3qaRRACodtISURTwk5XGZnd3FUaedJ3wuhAk3HNJwrsk1z9L3cxzJT2UPhqKzBLxJePvs/4H8KYbuzmV/wT8SNgqCJbMED0qWsxUCItgpK8uVAAWXndEtdJz06isMQh5zb3829LRUKQSyVQKxjyFLWFl/EF4kJBg+NwBZUmgaeJ9Jl6xNrEg/SD8/xI=
+  template:
+    metadata: { name: bemcasado-mail, namespace: bemcasado }
