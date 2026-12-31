@@ -4,7 +4,7 @@ This repo is the single source of truth for a live single-node cluster. ArgoCD w
 
 ## Golden rules
 
-- **A merge to `main` deploys.** ArgoCD auto-syncs every Application. There is no separate deploy step and no staging cluster. Treat `main` as production.
+- **A merge to `main` deploys.** ArgoCD auto-syncs every Application. There is no separate deploy step and no staging of the platform itself, only of three products (`apps/*-staging`). Treat `main` as production.
 - **Never commit plaintext secrets.** Seal them first (see below). The repo is public.
 - **Change one thing at a time.** Then confirm the affected app returns green in ArgoCD and healthy in Grafana before moving on.
 - **English only, and no em dash characters** anywhere in docs or manifests.

@@ -46,6 +46,9 @@ spec:
               valueFrom: { secretKeyRef: { name: bemcasado-asaas, key: ASAAS_API_KEY } }
             - name: ASAAS_WEBHOOK_AUTH_TOKEN
               valueFrom: { secretKeyRef: { name: bemcasado-asaas, key: ASAAS_WEBHOOK_AUTH_TOKEN } }
+            # E-mails to who bought. The secret appears when its key is sealed; without it none leaves, and the pages do not promise it.
+            - name: RESEND_API_KEY
+              valueFrom: { secretKeyRef: { name: bemcasado-mail, key: RESEND_API_KEY, optional: true } }
             # local-path does not enforce PVC size; the app enforces these
             # so guests can never fill the shared node disk.
             - { name: MAX_TOTAL_GB, value: "30" }

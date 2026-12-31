@@ -120,3 +120,9 @@ spec:
           podSelector:
             matchLabels: { app: licitacao-na-mao }
       ports: [{ port: 8080, protocol: TCP }]
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: licitacao-na-mao-staging }
+          podSelector:
+            matchLabels: { app: licitacao-na-mao }
+      ports: [{ port: 8080, protocol: TCP }]
