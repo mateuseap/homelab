@@ -32,7 +32,7 @@ spec:
             - name: DATABASE_PASSWORD
               valueFrom: { secretKeyRef: { name: secrets, key: DATABASE_PASSWORD } }
             - { name: DATABASE_URL, value: "postgres://app:$(DATABASE_PASSWORD)@postgres:5432/app" }
-            - { name: PUBLIC_URL, value: "https://licitacaonamao.lab.mateuseap.com" }
+            - { name: PUBLIC_URL, value: "https://licitacaonamao.com.br" }
             # Where people sign in with Google (ingress.yaml), and who says if that address may enter.
             - { name: GATE_URL, value: "https://core.lab.mateuseap.com/enter/licitacao" }
             - { name: ACCESS_URL, value: "http://access.sso.svc:8080/check" }
