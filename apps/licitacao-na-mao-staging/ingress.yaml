@@ -51,6 +51,42 @@ spec:
     - hosts: [licitacaonamao.lab.mateuseap.com]
       secretName: lab-tls
 ---
+# Until 2026-12-31 this address was a permanent redirect to production, and a browser that saw it goes there without asking us again.
+# Opening /limpar once makes it forget. ponytail: delete the three below when nobody lands in production from here any more.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: forget
+  namespace: licitacao-na-mao-staging
+spec:
+  headers:
+    customResponseHeaders:
+      Clear-Site-Data: '"cache"'
+      Cache-Control: no-store
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: to-home
+  namespace: licitacao-na-mao-staging
+spec:
+  redirectRegex: { regex: "^https://licitacaonamao.lab.mateuseap.com/limpar.*", replacement: "https://licitacaonamao.lab.mateuseap.com/", permanent: false }
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: forget
+  namespace: licitacao-na-mao-staging
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      match: Host(`licitacaonamao.lab.mateuseap.com`) && Path(`/limpar`)
+      priority: 1000
+      middlewares: [{ name: no-index }, { name: forget }, { name: to-home }]
+      services: [{ kind: TraefikService, name: noop@internal }]
+  tls: {}
+---
 # The `session` of platform/sso/gate.yaml, written again: an IngressRoute may not name a middleware of another namespace.
 # It overwrites X-Auth-Request-Email with what Google answered.
 apiVersion: traefik.io/v1alpha1
