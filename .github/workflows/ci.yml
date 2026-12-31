@@ -1,7 +1,11 @@
 name: CI
 
+# On push, and not on pull request: GitHub holds the run of a pull request opened by our robot until somebody approves it,
+# and marks it as failed when the pull request closes. What the robot pushes starts nothing, and it runs the same tests
+# before it merges or offers anything (changes/run.py, updates/check.py).
 on:
-  pull_request:
+  push:
+    branches-ignore: [main] # it only gets what develop already tested
 
 permissions:
   contents: read
