@@ -87,7 +87,7 @@ Twenty-eight applications are self-hosted on the 2 vCPU / 8 GB VPS. Twenty-two r
 | 🧭 **9Router** | Self-hosted AI gateway providing authenticated rate-limit fallback for Claude Code ([9router.lab.mateuseap.com](https://9router.lab.mateuseap.com)) |
 | 🎪 **Capo Aberto** | Production web app and API at [capoaberto.com.br](https://capoaberto.com.br) |
 | 🎪 **Capo Aberto staging** | Separate staging environment at [staging.capoaberto.com.br](https://staging.capoaberto.com.br) |
-| 🏢 **Origin Labs Landing** | Company landing page, with each product (Capô Aberto, Halden, Bem-casado and Halora) in its own colors and a scene of what it does ([originlabs.lab.mateuseap.com](https://originlabs.lab.mateuseap.com)) |
+| 🏢 **Origin Labs Landing** | Company landing page, with each product (Capô Aberto, Halden, Bem-casado, Licitação na Mão and Halora) in its own colors and a scene of what it does ([originlabs.lab.mateuseap.com](https://originlabs.lab.mateuseap.com)) |
 | 🎨 **[Halora](https://github.com/originlabsbr/halora)** | The Origin Labs design system: documentation and versioned CDN at [designsystem.lab.mateuseap.com](https://designsystem.lab.mateuseap.com). The portfolio, the blog, Gabarito, the Compilers showcase, the Origin Labs and HomeLab landings, and every project born from the [templates](#a-new-project-from-its-name-to-its-address) are built on it |
 | 🐞 **Bichos** | Interactive presentation with a battle screen and a 6-minute tournament ([bichos.lab.mateuseap.com](https://bichos.lab.mateuseap.com)) |
 | ✏️ **Rabisco** | Drawing game for friends or the classroom, with phone-only rooms, round results and sounds, judged by a doodle classifier that runs on each phone ([rabisco.lab.mateuseap.com](https://rabisco.lab.mateuseap.com)) |
