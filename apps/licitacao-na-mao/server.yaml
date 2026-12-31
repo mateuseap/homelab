@@ -36,7 +36,7 @@ spec:
             # Where people sign in with Google (ingress.yaml), and who says if that address may enter.
             - { name: GATE_URL, value: "https://core.lab.mateuseap.com/enter/licitacao" }
             - { name: ACCESS_URL, value: "http://access.sso.svc:8080/check" }
-            - { name: ACCESS_licitacaonamao.lab.mateuseap.com, value: licitacaonamao.lab.mateuseap.com }
+            - { name: ACCESS_HOST, value: licitacaonamao.lab.mateuseap.com } # the name access.py knows, also with the new address
             - { name: NODE_OPTIONS, value: "--max-old-space-size=160" }
           ports:
             - { name: http, containerPort: 8080 }
