@@ -20,6 +20,60 @@ spec:
     - hosts: [licitacaonamao.lab.mateuseap.com]
       secretName: licitacao-na-mao-tls
 ---
+# The address of the product. One Ingress for each host, so that a certificate still pending never breaks the others.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: product
+  namespace: licitacao-na-mao
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: licitacaonamao.com.br
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: web, port: { number: 80 } } }
+  tls:
+    - hosts: [licitacaonamao.com.br]
+      secretName: licitacaonamao-com-br-tls
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: to-product
+  namespace: licitacao-na-mao
+spec:
+  redirectRegex:
+    regex: ^https?://[^/]+/(.*)
+    replacement: https://licitacaonamao.com.br/${1}
+    permanent: true
+---
+# www goes to the address without it.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: product-www
+  namespace: licitacao-na-mao
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.middlewares: licitacao-na-mao-to-product@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: www.licitacaonamao.com.br
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: web, port: { number: 80 } } }
+  tls:
+    - hosts: [www.licitacaonamao.com.br]
+      secretName: www-licitacaonamao-com-br-tls
+---
 # The `session` of platform/sso/gate.yaml, written again: an IngressRoute may not name a middleware of another namespace.
 # It overwrites X-Auth-Request-Email with what Google answered. Any account passes it, and that is enough here, because
 # the app then asks access.py whether that address may enter.
@@ -62,7 +116,7 @@ spec:
   entryPoints: [websecure]
   routes:
     - kind: Rule
-      match: Host(`licitacaonamao.lab.mateuseap.com`) && (Path(`/metrics`) || Path(`/metrics/`))
+      match: (Host(`licitacaonamao.com.br`) || Host(`licitacaonamao.lab.mateuseap.com`)) && (Path(`/metrics`) || Path(`/metrics/`))
       priority: 1000
       services: [{ kind: TraefikService, name: noop@internal }]
   tls: {}
@@ -84,7 +138,7 @@ spec:
   entryPoints: [web]
   routes:
     - kind: Rule
-      match: Host(`licitacaonamao.lab.mateuseap.com`) && !PathPrefix(`/.well-known/acme-challenge/`)
+      match: (Host(`licitacaonamao.com.br`) || Host(`licitacaonamao.lab.mateuseap.com`)) && !PathPrefix(`/.well-known/acme-challenge/`)
       priority: 1000
       middlewares: [{ name: https-only }]
       services: [{ kind: TraefikService, name: noop@internal }]
