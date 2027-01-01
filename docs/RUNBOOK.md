@@ -70,7 +70,7 @@ Sotto and the projects created from Core are saved by the agent instead, at 00:3
 Bem-casado is not part of the nightly CronJob. Its photos are encrypted in the
 app, and the owner's PC pulls the encrypted files every six hours with
 `BACKUP_TOKEN`. Install, restore and drill:
-[bemcasado `docs/deployment/backups.md`](https://github.com/mateuseap/bemcasado/blob/main/docs/deployment/backups.md).
+[bemcasado `docs/deployment/backups.md`](https://github.com/originlabsbr/bemcasado/blob/main/docs/deployment/backups.md).
 
 `bemcasado-keys` holds `MEDIA_KEYS`. **Nothing can read the photos or their
 backup without it**, so keep its value in the password manager, apart from the

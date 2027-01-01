@@ -24,7 +24,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: app
-          image: ghcr.io/mateuseap/bemcasado:latest  # a new one starts when somebody says so in Core
+          image: ghcr.io/originlabsbr/bemcasado:latest  # a new one starts when somebody says so in Core
           imagePullPolicy: Always
           securityContext:
             allowPrivilegeEscalation: false
