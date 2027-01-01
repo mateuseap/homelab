@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-31T17:19:14+00:00",
+ "checkedAt": "2027-01-01T17:33:24+00:00",
  "repo": "mateuseap/homelab",
  "items": [
   {
@@ -44,13 +44,12 @@
    "pinned": "5.0.0.3190",
    "newest": "5.0.0.3250",
    "notes": "https://github.com/Sonarr/Sonarr/releases/tag/v5.0.0.3250",
-   "state": "resting",
+   "state": "ready",
    "asks": [
     "ghcr.io/home-operations/sonarr:5.0.0.3250@sha256:9a52797ff6fab7948b1b36bb11873d118b48484100d7f8e512f71db742965fcf"
    ],
    "seen": "2026-12-29T17:22:56+00:00",
    "released": "2026-12-29T16:47:26+00:00",
-   "until": "2027-01-01T16:47:26+00:00",
    "safety": {
     "now": [
      0,
@@ -60,7 +59,8 @@
      0,
      0
     ]
-   }
+   },
+   "pr": 734
   },
   {
    "id": "prowlarr",
@@ -246,15 +246,15 @@
     "loki"
    ],
    "pinned": "22.6.1",
-   "newest": "22.8.3",
-   "notes": "https://github.com/grafana-community/helm-charts/releases/tag/loki-22.8.3",
+   "newest": "22.8.4",
+   "notes": "https://github.com/grafana-community/helm-charts/releases/tag/loki-22.8.4",
    "state": "resting",
    "asks": [
     "docker.io/grafana/loki:3.7.11"
    ],
-   "seen": "2026-12-31T17:19:08+00:00",
-   "released": "2026-12-31T14:42:03+00:00",
-   "until": "2027-01-03T14:42:03+00:00",
+   "seen": "2027-01-01T17:33:09+00:00",
+   "released": "2027-01-01T07:41:20+00:00",
+   "until": "2027-01-04T07:41:20+00:00",
    "safety": {
     "now": [
      0,
