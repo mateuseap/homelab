@@ -1,0 +1,15 @@
+# The page of Radiola, a desktop app. charts/app turns it into what runs, and checks every field.
+name: radiola
+title: Radiola
+about: The page of Radiola, a record player for what the computer is playing, with the downloads
+stack: site
+image: ghcr.io/mateuseap/radiola
+private: false
+running: true
+size: small
+database: false
+landing: false
+hosts:
+  - host: radiola.lab.mateuseap.com
+    access: public
+    index: true

@@ -42,3 +42,4 @@ configMapGenerator:
       - Apps/app-monitoring.json
       - Apps/app-argocd.json
       - Apps/app-halden-landing.json
+      - Apps/app-radiola.json
