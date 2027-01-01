@@ -5,6 +5,7 @@ kind: Deployment
 metadata:
   name: halden
   namespace: halden
+  labels: { homelab.mateuseap.com/follow: "true" } # the agent restarts it when the registry has a newer image
 spec:
   replicas: 1 # the computer and the browser have to meet in the same pod
   strategy: { type: Recreate }

@@ -3,6 +3,7 @@ kind: Deployment
 metadata:
   name: bemcasado
   namespace: bemcasado
+  labels: { homelab.mateuseap.com/follow: "true" } # the agent restarts it when the registry has a newer image
 spec:
   replicas: 1
   strategy: { type: Recreate }  # one writer: the volume is RWO and state lives in memory
@@ -24,7 +25,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: app
-          image: ghcr.io/originlabsbr/bemcasado:latest  # a new one starts when somebody says so in Core
+          image: ghcr.io/originlabsbr/bemcasado:latest
           imagePullPolicy: Always
           securityContext:
             allowPrivilegeEscalation: false

@@ -6,6 +6,7 @@ kind: Deployment
 metadata:
   name: halden-meter
   namespace: halden
+  labels: { homelab.mateuseap.com/follow: "true" } # the agent restarts it when the registry has a newer image
 spec:
   replicas: 1 # the limits of what 9Router is asked, and the signatures already used, are in the memory of one pod
   strategy: { type: Recreate }
