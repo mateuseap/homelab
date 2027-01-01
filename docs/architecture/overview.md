@@ -1,6 +1,6 @@
 # Platform Overview
 
-This homelab is one VPS (2 vCPU, 8 GB, 179.197.71.43) running single-node k3s, declared entirely in this git repo. ArgoCD watches the repo and makes the cluster match it. Twenty-four applications are self-hosted on top: ChessKernel, PixelHub, Mixtape, Gabarito, Sotto, 9Router, Core, Halden and its page, Drop, TCC, three products with production and staging (Capo Aberto, Bem-casado and Licitação na Mão), Origin Labs Landing, the Halora design system site, Bichos, Rabisco, Testemunha, the Compilers showcase, and HomeLab Landing. ArgoCD, Traefik, cert-manager, sealed-secrets, Prometheus, Grafana, exporters, data stores, and backup jobs are supporting infrastructure.
+This homelab is one VPS (2 vCPU, 8 GB, 179.197.71.43) running single-node k3s, declared entirely in this git repo. ArgoCD watches the repo and makes the cluster match it. Twenty-five applications are self-hosted on top: ChessKernel, PixelHub, Mixtape, Radiola, Gabarito, Sotto, 9Router, Core, Halden and its page, Drop, TCC, three products with production and staging (Capo Aberto, Bem-casado and Licitação na Mão), Origin Labs Landing, the Halora design system site, Bichos, Rabisco, Testemunha, the Compilers showcase, and HomeLab Landing. ArgoCD, Traefik, cert-manager, sealed-secrets, Prometheus, Grafana, exporters, data stores, and backup jobs are supporting infrastructure.
 
 For the decisions behind this design, see the [ADRs](../adr/). For the original design note, see [docs/specs](../specs/). For step-by-step operations, see the [runbook](../RUNBOOK.md).
 
@@ -103,6 +103,7 @@ graph LR
         CK["chesskernel"]
         PH["pixelhub"]
         MIX["mixtape"]
+        RAD["radiola"]
         SOT["sotto"]
         R9R["9router"]
         DRP["drop"]
@@ -131,6 +132,7 @@ flowchart LR
     Traefik -- "chesskernel.com<br/>chesskernel.lab" --> CClient["chesskernel client"]
     Traefik -- "pixelhub.lab" --> PClient["pixelhub client"]
     Traefik -- "mixtape.lab" --> MClient["mixtape"]
+    Traefik -- "radiola.lab" --> RClient["radiola"]
     Traefik -- "sotto.lab" --> SClient["sotto client"]
     Traefik -- "9router.lab" --> R9C["9router"]
     Traefik -- "drop.lab" --> DROPC["drop"]
@@ -203,6 +205,7 @@ Credentials come from the sealed `r2-backup-credentials`. Restore is a manual `g
 | `chesskernel` | Client, NestJS server, PostgreSQL, Redis, backup CronJob |
 | `pixelhub` | Client, Colyseus server, LiveKit SFU |
 | `mixtape` | Single node/express service, PVC-backed storage, multiple 3D sound-equipment UIs |
+| `radiola` | The page of Radiola: static files in nginx, through `charts/app`; the app itself runs on the computer of who downloads it |
 | `gabarito` | Static Vite site behind nginx, no backend; student progress lives in the browser |
 | `sotto` | Client (nginx) + Node server; writes down meetings with Deepgram, keeps words and sound in SQLite and Opus on a PVC, summarizes through 9Router |
 | `drop` | Drop: one Node server that keeps sealed pieces of files in SQLite and on a PVC that is not backed up, and asks `sso` who may create; no key, no way out besides that question |
