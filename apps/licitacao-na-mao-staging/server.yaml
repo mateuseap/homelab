@@ -26,7 +26,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: licitacao-na-mao
-          image: ghcr.io/mateuseap/licitacao-na-mao-staging:latest
+          image: ghcr.io/originlabsbr/licitacao-na-mao-staging:latest
           imagePullPolicy: Always
           env:
             - name: DATABASE_PASSWORD
