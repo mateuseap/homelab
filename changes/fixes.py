@@ -31,7 +31,7 @@ PINNED = {
 IMAGE = re.compile(r"(\bimage: ghcr\.io/originlabsbr/[\w-]+):([\w.-]+)")
 MADE = re.compile(r"([0-9a-f]{40})-(\d+)")  # the commit and the run that published it: only a repair puts this one to work
 ORG = {"bemcasado", "halden", "halden-landing", "licitacao-na-mao"}  # products of Origin Labs that follow their latest image: their repositories are in the organization
-PRIVATE = {"bemcasado", "core", "drop", "halden", "licitacao-na-mao", "sotto", "tcc"}  # they have fix.yml too, and only the public ones can be looked at from here
+PRIVATE = ORG | {"core", "drop", "sotto", "tcc"}  # they have fix.yml too, and only the public ones can be looked at from here
 
 def bare(image):
     """docker.io/library/redis:7@sha256:... is redis."""

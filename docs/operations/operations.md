@@ -75,6 +75,8 @@ jobs:
     with: { publish: publish-images.yml, tests: ci.yml }
 ```
 
+`tests` runs in the branch of the repair, before anybody merges it. When it is the same workflow that publishes, it must publish only from `main` (and `develop`, for a staging).
+
 An app on a fixed image also publishes a tag of its own for each run, `${{ github.sha }}-${{ github.run_id }}`, and has a line in `PINNED`. A repair only goes in when what runs is what is in `main`, so it never carries other work with it.
 
 It also needs **Settings, Actions, Allow GitHub Actions to create pull requests**, in the organization too when there is one. The projects made from the templates have the file already.
