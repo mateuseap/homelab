@@ -27,7 +27,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: app
-          image: ghcr.io/mateuseap/bemcasado-staging:latest
+          image: ghcr.io/originlabsbr/bemcasado-staging:latest
           imagePullPolicy: Always
           securityContext:
             allowPrivilegeEscalation: false
