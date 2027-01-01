@@ -139,7 +139,7 @@ Open a PR (see [CONTRIBUTING](../../CONTRIBUTING.md)). Once merged to `main`, Ar
 ## Upgrading components
 
 - **Third-party images and charts** are pinned here, images with their digest. `updates/` looks for new versions every day and opens a pull request for each one, listed in Core, in Operations. Read what changed and send the ones you want. How it works and how it is undone: [updates](updates.md).
-- **First-party images** track `:latest`, pushed by CI on merge. Core says when a newer one is waiting and starts it. By hand, restart only Deployment names present in that app, for example `kubectl -n <name> rollout restart deploy/<deployment>`.
+- **First-party images** track `:latest`, pushed by CI on merge. With the label `homelab.mateuseap.com/follow: "true"` in the Deployment, the agent starts a newer one by itself, about five minutes after it is published. Without it, Core says that one is waiting and starts it when you ask. By hand, restart only Deployment names present in that app, for example `kubectl -n <name> rollout restart deploy/<deployment>`.
 - **A new third-party image or chart** goes in `IMAGES` or `CHARTS`, in `updates/check.py`, with an exact version in the manifest. The monitoring app uses `ServerSideApply=true` because the Prometheus CRDs exceed the client-side apply size limit.
 - **ArgoCD itself** is installed by `bootstrap/install.sh`, at the version of `ARGOCD_VERSION`. Raising it and re-running the script upgrades it; the runtime trims (dex and notifications scaled to zero, `server.insecure=true`) are re-applied idempotently.
 - **k3s** upgrades are node-level, done over SSH, outside GitOps: [runbook](../RUNBOOK.md#update-k3s).
