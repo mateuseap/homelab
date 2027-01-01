@@ -510,6 +510,13 @@ with tempfile.TemporaryDirectory() as folder:
     left = {i["image"]: i["way"]["how"] for i in told["vulnerabilities"]["images"]}
     assert left[web + old] == "promote", left
 
+    # One of the organization that follows its latest image is read by its own name, like the others.
+    shop = "ghcr.io/originlabsbr/bemcasado:latest"
+    tasks.tell_known([img(shop, apps=["bemcasado"])])
+    tasks.scan = lambda job, only: [img(shop, 0, 0, apps=["bemcasado"])]
+    job.seen = []
+    assert gitops.repaired(job, {"build": ["bemcasado"]}, {"images": [shop.removesuffix(":latest")]})["summary"] == "10 known vulnerabilities before, 0 now" and [r["name"] for r in job.seen] == ["bemcasado"], job.seen
+
 # The repaired images: only what was chosen, one app at a time, and back to the original when one does not work.
 # What runs goes by the name that the lists have, even when Docker only knows its digest, and a repaired one by the name of the original.
 one, two = "sha256:" + "1" * 64, "sha256:" + "2" * 64
