@@ -252,6 +252,7 @@ def api(*args, env=None):
 heard = []
 assert fixes.build(["core", "mixtape", "tcc"], api, lambda b: heard.append(dict(b)), c, c.sleep) == {"tcc": False, "core": False, "mixtape": True} and len(heard) == 2
 assert {token for _, token in calls} == {"k"} and all("actions/workflows/fix.yml" in " ".join(a) for a, _ in calls)
+assert [fixes.repository(a) for a in ("bemcasado", "halora", "mixtape")] == ["originlabsbr/bemcasado", "originlabsbr/halora", "mateuseap/mixtape"]
 real, fixes.build = fixes.build, lambda apps, run, tell: {a: a == "mixtape" for a in apps}
 said = runner.perform({**want, "id": "abcd1240", "build": ["core", "mixtape"]}, 15)
 assert said["state"] == "done" and said["summary"] == "Repaired: mixtape" and said["built"] == {"core": False, "mixtape": True} and not said["pulls"], said

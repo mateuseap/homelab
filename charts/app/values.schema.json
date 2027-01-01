@@ -9,7 +9,7 @@
     "title": { "type": "string", "pattern": "^[^\\n\\r<>|`]{2,40}$" },
     "about": { "type": "string", "pattern": "^[^\\n\\r<>|`]{10,160}$" },
     "stack": { "enum": ["site", "app", "api"] },
-    "image": { "type": "string", "pattern": "^ghcr\\.io/mateuseap/[a-z0-9][a-z0-9-]*$" },
+    "image": { "type": "string", "pattern": "^ghcr\\.io/(mateuseap|originlabsbr)/[a-z0-9][a-z0-9-]*$" },
     "private": { "type": "boolean" },
     "running": { "type": "boolean" },
     "size": { "enum": ["small", "medium", "large"] },

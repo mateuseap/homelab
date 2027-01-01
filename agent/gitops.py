@@ -320,7 +320,7 @@ def repaired(job, request, said, commit=None):
         time.sleep(10)
     label = lambda image: name.split("/")[-1] if (name := fixes.bare(image)) in names else None
     # Staging and production share the names of their images, and only one of them was repaired.
-    rows, then, now = repairs.proof(job, label, lambda i: next((a for a in fixes.PINNED if a in i["apps"] and a in pinned), None) if "/originlabsbr/" in i["image"] else label(i["image"]))
+    rows, then, now = repairs.proof(job, label, lambda i: next((a for a in fixes.PINNED if a in i["apps"] and a in pinned), None) if "/originlabsbr/" in i["image"] and set(i["apps"]) & set(fixes.PINNED) else label(i["image"]))
     job.seen = [r for r in job.seen if r["state"] != "ok"] + rows
     return {"summary": f"{many(then, 'known vulnerability', 'known vulnerabilities')} before, {now} now"}
 

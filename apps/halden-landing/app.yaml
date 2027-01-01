@@ -3,7 +3,7 @@ name: halden-landing
 title: Halden, the page
 about: The page that presents Halden, with the list of who wants to know when it opens
 stack: app
-image: ghcr.io/mateuseap/halden-landing
+image: ghcr.io/originlabsbr/halden-landing
 private: true
 running: true
 size: small

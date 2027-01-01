@@ -30,6 +30,7 @@ PINNED = {
 }
 IMAGE = re.compile(r"(\bimage: ghcr\.io/originlabsbr/[\w-]+):([\w.-]+)")
 MADE = re.compile(r"([0-9a-f]{40})-(\d+)")  # the commit and the run that published it: only a repair puts this one to work
+ORG = {"bemcasado", "halden", "halden-landing", "licitacao-na-mao"}  # products of Origin Labs that follow their latest image: their repositories are in the organization
 PRIVATE = {"bemcasado", "core", "drop", "halden", "licitacao-na-mao", "sotto", "tcc"}  # they have fix.yml too, and only the public ones can be looked at from here
 
 def bare(image):
@@ -92,7 +93,7 @@ class NoKey(Exception):
     pass
 
 def repository(app):
-    return PINNED[app]["repo"] if app in PINNED else f"{OWNER}/{app}"
+    return PINNED[app]["repo"] if app in PINNED else f"{'originlabsbr' if app in ORG else OWNER}/{app}"
 
 def asker(app, run):
     """Asks GitHub about the workflows of one repository, with the key of its owner. The key can start workflows and nothing else."""
