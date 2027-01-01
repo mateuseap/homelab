@@ -1,4 +1,4 @@
-# Licitação na Mão (mateuseap/licitacao-na-mao): reads the public tenders that are open and hands each company the ones that serve it.
+# Licitação na Mão (originlabsbr/licitacao-na-mao): reads the public tenders that are open and hands each company the ones that serve it.
 # Not on charts/app because it has a second port, the one that believes who Google says is here.
 apiVersion: apps/v1
 kind: Deployment
@@ -26,7 +26,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: licitacao-na-mao
-          image: ghcr.io/mateuseap/licitacao-na-mao:latest
+          image: ghcr.io/originlabsbr/licitacao-na-mao:latest
           imagePullPolicy: Always
           env:
             - name: DATABASE_PASSWORD

@@ -1,4 +1,4 @@
-# Halden (mateuseap/halden): the page that commands the coding agents of my own computers, and the relay that carries sealed
+# Halden (originlabsbr/halden): the page that commands the coding agents of my own computers, and the relay that carries sealed
 # messages to them. No agent, key, database or volume here: the computers check who enters, see the docs of its repository.
 apiVersion: apps/v1
 kind: Deployment
@@ -25,7 +25,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: halden
-          image: ghcr.io/mateuseap/halden:latest
+          image: ghcr.io/originlabsbr/halden:latest
           imagePullPolicy: Always
           env:
             - { name: SITE, value: "https://halden.lab.mateuseap.com" }

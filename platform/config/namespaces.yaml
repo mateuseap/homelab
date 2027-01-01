@@ -151,7 +151,7 @@ metadata:
     homelab.mateuseap.com/description: >-
       Bem-casado: private photo and video wall per wedding (QR invite
       access, couple admin with site customization and printable QR cards,
-      operator console). Image from the private mateuseap/bemcasado repo,
+      operator console). Image from the private originlabsbr/bemcasado repo,
       PVC for media. Public at usebemcasado.com.br.
   labels:
     app.kubernetes.io/part-of: homelab
@@ -203,7 +203,7 @@ metadata:
     homelab.mateuseap.com/description: >-
       Halden, the page that commands the coding agents of my own computers
       from any device. Only carries sealed messages. Image from the private
-      mateuseap/halden repo.
+      originlabsbr/halden repo.
   labels:
     app.kubernetes.io/part-of: homelab
 ---
@@ -229,7 +229,7 @@ metadata:
     homelab.mateuseap.com/description: >-
       Licitação na Mão: the public tenders that serve each company, one sheet
       at a time. Public demo, accounts by invitation. Image from the private
-      mateuseap/licitacao-na-mao repo.
+      originlabsbr/licitacao-na-mao repo.
   labels:
     app.kubernetes.io/part-of: homelab
 ---
