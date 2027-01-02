@@ -36,13 +36,15 @@ spec:
     - to:
         - ipBlock: { cidr: 10.42.0.1/32 }
       ports:
-        - { port: 18081, protocol: TCP } # Mythria
         - { port: 18096, protocol: TCP } # Jellyfin
         - { port: 15055, protocol: TCP } # Seerr
         - { port: 17878, protocol: TCP } # Radarr
         - { port: 18989, protocol: TCP } # Sonarr
         - { port: 19696, protocol: TCP } # Prowlarr
         - { port: 16767, protocol: TCP } # Bazarr
+    - to:
+        - ipBlock: { cidr: 172.18.0.0/24 } # Mythria: Docker rewrites the address before the policy looks
+      ports: [{ port: 80, protocol: TCP }]
     - to:
         - ipBlock: { cidr: 185.199.108.0/22 } # raw.githubusercontent.com, for updates.json
       ports: [{ port: 443, protocol: TCP }]
