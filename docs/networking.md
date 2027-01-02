@@ -33,7 +33,7 @@ flowchart LR
     Traefik -->|mixtape.lab| MIX["mixtape"]
     Traefik -->|radiola.lab| RAD["radiola"]
     Traefik -->|recifeentregas.lab| REC["recife-entregas"]
-    Traefik -->|pegaboi.lab| PBO["pega-boi"]
+    Traefik -->|pegaboi.lab| PBO["pegaboi"]
     Traefik -->|sotto.lab| SOT["sotto"]
     Traefik -->|tcc.lab| TCC["tcc site"]
     Traefik -->|9router.lab| R9R["9router"]
