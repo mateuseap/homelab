@@ -32,7 +32,7 @@ flowchart LR
     Traefik -->|pixelhub.lab| PH["pixelhub client"]
     Traefik -->|mixtape.lab| MIX["mixtape"]
     Traefik -->|radiola.lab| RAD["radiola"]
-    Traefik -->|recifeentregas.lab| REC["recife-entregas"]
+    Traefik -->|recifeentregas.lab| REC["recifeentregas"]
     Traefik -->|pegaboi.lab| PBO["pegaboi"]
     Traefik -->|sotto.lab| SOT["sotto"]
     Traefik -->|tcc.lab| TCC["tcc site"]
@@ -78,7 +78,7 @@ When an address is pasted in a chat, a crawler opens it to draw a preview. Apps 
 | `licitacaonamao.com.br` (`www` goes to it) | Licitação na Mão, radar of public tenders | one for each: `licitacaonamao-com-br-tls`, `www-licitacaonamao-com-br-tls`; the page and its demo are open; accounts sign in with Google at `core.lab.mateuseap.com/enter/licitacao`, like Drop |
 | `mixtape.lab.mateuseap.com` | Mixtape service | `mixtape-tls` |
 | `radiola.lab.mateuseap.com` | The page of Radiola, a desktop app | made by `charts/app` |
-| `recifeentregas.lab.mateuseap.com` | Recife Entregas, a game in the browser | made by `charts/app`. `recife-entregas.lab.mateuseap.com`, the address of before, only hands the saved game over and sends people here |
+| `recifeentregas.lab.mateuseap.com` | Recife Entregas, a game in the browser | made by `charts/app` |
 | `pegaboi.lab.mateuseap.com` | Pega Boi, a game in the browser | made by `charts/app` |
 | `sotto.lab.mateuseap.com` | Sotto client and API | `sotto-tls`; app-level bcrypt login; meetings written down while they happen, over a WebSocket |
 | `tcc.lab.mateuseap.com` | TCC site (thesis PDF, slides, notebooks) | `tcc-tls`; app-level bcrypt login, same model as Sotto; `noindex` headers |
