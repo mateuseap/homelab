@@ -36,6 +36,7 @@ spec:
     - to:
         - ipBlock: { cidr: 10.42.0.1/32 }
       ports:
+        - { port: 18081, protocol: TCP } # Mythria
         - { port: 18096, protocol: TCP } # Jellyfin
         - { port: 15055, protocol: TCP } # Seerr
         - { port: 17878, protocol: TCP } # Radarr
