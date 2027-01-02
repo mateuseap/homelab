@@ -70,7 +70,7 @@ The three come on [Halora](https://designsystem.lab.mateuseap.com), so a project
 
 ## What runs on it
 
-Thirty-three applications are self-hosted on the 2 vCPU / 8 GB VPS. Twenty-seven run in the cluster, one folder each under [`apps/`](apps/) and one Application each under [`argocd/`](argocd/); the three products on sale, Capo Aberto, Bem-casado and Licitação na Mão, count production and staging as two. Six are the [streaming server](#streaming-server) and one is Mythria, in Docker Compose on the same host.
+Thirty-four applications are self-hosted on the 2 vCPU / 8 GB VPS. Twenty-seven run in the cluster, one folder each under [`apps/`](apps/) and one Application each under [`argocd/`](argocd/); the three products on sale, Capo Aberto, Bem-casado and Licitação na Mão, count production and staging as two. Six are the [streaming server](#streaming-server) and one is Mythria, in Docker Compose on the same host.
 
 | App | Purpose |
 |-----|---------|
