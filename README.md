@@ -70,7 +70,7 @@ The three come on [Halora](https://designsystem.lab.mateuseap.com), so a project
 
 ## What runs on it
 
-Thirty-two applications are self-hosted on the 2 vCPU / 8 GB VPS. Twenty-six run in the cluster, one folder each under [`apps/`](apps/) and one Application each under [`argocd/`](argocd/); the three products on sale, Capo Aberto, Bem-casado and Licitação na Mão, count production and staging as two. The other six are the [streaming server](#streaming-server), in Docker Compose on the same host.
+Thirty-three applications are self-hosted on the 2 vCPU / 8 GB VPS. Twenty-seven run in the cluster, one folder each under [`apps/`](apps/) and one Application each under [`argocd/`](argocd/); the three products on sale, Capo Aberto, Bem-casado and Licitação na Mão, count production and staging as two. The other six are the [streaming server](#streaming-server), in Docker Compose on the same host.
 
 | App | Purpose |
 |-----|---------|
@@ -79,6 +79,7 @@ Thirty-two applications are self-hosted on the 2 vCPU / 8 GB VPS. Twenty-six run
 | 🎵 **[Mixtape](https://github.com/mateuseap/mixtape)** | Open library of interactive 3D sound equipment: MP3 player, CD player ([mixtape.lab.mateuseap.com](https://mixtape.lab.mateuseap.com)) |
 | 📻 **[Radiola](https://github.com/mateuseap/radiola)** | Open source desktop app for the second monitor: a record player that shows what is playing in Spotify, YouTube Music or any player, and keeps every album heard on a shelf. Here runs its page, with the room live and the downloads for Linux, Windows and macOS ([radiola.lab.mateuseap.com](https://radiola.lab.mateuseap.com)) |
 | 🛵 **[Recife Entregas](https://github.com/mateuseap/recife-entregas)** | A motorbike game in the real centre of Recife, built from OpenStreetMap: deliver, fill the garage with six bikes, or just ride. It runs whole in the browser, on computers and phones, so the server only hands out files ([recife-entregas.lab.mateuseap.com](https://recife-entregas.lab.mateuseap.com)) |
+| 🐂 **[Pega Boi](https://github.com/mateuseap/pega-boi)** | Vaquejada in 3D in the countryside of Pernambuco: six vaqueiros, six breeds of horse and six of ox, four towns at six hours of the day, a northeastern announcer and original songs. It runs whole in the browser, on computers and phones, so the server only hands out files ([pegaboi.lab.mateuseap.com](https://pegaboi.lab.mateuseap.com)) |
 | ✅ **[Gabarito](https://github.com/mateuseap/gabarito)** | Practice exams in the real test format, from the ETE-PE school selection to the AWS and Azure certifications ([gabarito.lab.mateuseap.com](https://gabarito.lab.mateuseap.com)) |
 | 🎙 **Sotto** | Writes down meetings while they happen, keeps words and sound to search and play again, and summarizes them through 9Router ([sotto.lab.mateuseap.com](https://sotto.lab.mateuseap.com)) |
 | 🎓 **TCC** | Private site for my undergraduate thesis behind an app-level login ([tcc.lab.mateuseap.com](https://tcc.lab.mateuseap.com)) |
@@ -146,7 +147,7 @@ The host is hardened by `bootstrap/install.sh`: 2 GB swap, fail2ban, key-only SS
 
 ## Architecture at a glance
 
-**The server.** One k3s node runs the platform and twenty-six apps, each one an ArgoCD Application defined in this repo. The streaming server runs beside it, in Docker Compose, and shares the same entrance.
+**The server.** One k3s node runs the platform and twenty-seven apps, each one an ArgoCD Application defined in this repo. The streaming server runs beside it, in Docker Compose, and shares the same entrance.
 
 ```mermaid
 flowchart LR
@@ -157,7 +158,7 @@ flowchart LR
         argo["ArgoCD<br/>syncs this repo"]
         traefik["Traefik<br/>TLS, host routing"]
         sso["Google sign-in<br/>personal tools"]
-        products["<b>Products</b><br/>ChessKernel, PixelHub, Mixtape<br/>Gabarito, Radiola, Recife Entregas<br/>Capo Aberto, Bem-casado and<br/>Licitação na Mão (production, staging)"]
+        products["<b>Products</b><br/>ChessKernel, PixelHub, Mixtape<br/>Gabarito, Radiola<br/>Recife Entregas, Pega Boi<br/>Capo Aberto, Bem-casado and<br/>Licitação na Mão (production, staging)"]
         tools["<b>Tools</b><br/>Core, 9Router, Sotto, Drop"]
         sites["<b>Sites and course work</b><br/>HomeLab, Origin Labs, Halora, TCC<br/>Compilers, Bichos, Rabisco, Testemunha"]
         platform["<b>Platform</b><br/>cert-manager, sealed-secrets<br/>Prometheus, Grafana, Loki, Alloy"]
@@ -200,7 +201,7 @@ flowchart LR
 ```mermaid
 flowchart LR
     dev(["push to main"])
-    subgraph app["first-party app repos<br/>ChessKernel, PixelHub, Mixtape, Radiola,<br/>Recife Entregas, Sotto, Drop"]
+    subgraph app["first-party app repos<br/>ChessKernel, PixelHub, Mixtape, Radiola,<br/>Recife Entregas, Pega Boi, Sotto, Drop"]
         ci["GitHub Actions<br/>build image"]
     end
     ghcr[("GHCR")]
@@ -293,7 +294,7 @@ Point `*.lab.yourdomain.com` at the machine, seal your secrets, restore the late
 | [Design Spec](docs/specs/) | Original platform design note and rationale |
 | [References](docs/references.md) | Curated study links for every technology in the stack |
 
-Grafana has seven dashboards about the homelab (Homelab, Server, Cluster, Traffic, Storage, Delivery, Logs) and 25 pages of apps, one for each, all drawn by one Python file ([dashboards](docs/operations/dashboards.md)). Requests, failures and speed come from Traefik, so every app has them without a line of code.
+Grafana has seven dashboards about the homelab (Homelab, Server, Cluster, Traffic, Storage, Delivery, Logs) and 30 pages of apps, one for each, all drawn by one Python file ([dashboards](docs/operations/dashboards.md)). Requests, failures and speed come from Traefik, so every app has them without a line of code.
 
 ## Contributing
 
