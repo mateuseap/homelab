@@ -104,7 +104,7 @@ graph LR
         PH["pixelhub"]
         MIX["mixtape"]
         RAD["radiola"]
-        REC["recife-entregas"]
+        REC["recifeentregas"]
         PBO["pegaboi"]
         SOT["sotto"]
         R9R["9router"]
@@ -135,7 +135,7 @@ flowchart LR
     Traefik -- "pixelhub.lab" --> PClient["pixelhub client"]
     Traefik -- "mixtape.lab" --> MClient["mixtape"]
     Traefik -- "radiola.lab" --> RClient["radiola"]
-    Traefik -- "recifeentregas.lab" --> RECC["recife-entregas"]
+    Traefik -- "recifeentregas.lab" --> RECC["recifeentregas"]
     Traefik -- "pegaboi.lab" --> PBOC["pegaboi"]
     Traefik -- "sotto.lab" --> SClient["sotto client"]
     Traefik -- "9router.lab" --> R9C["9router"]
@@ -210,7 +210,7 @@ Credentials come from the sealed `r2-backup-credentials`. Restore is a manual `g
 | `pixelhub` | Client, Colyseus server, LiveKit SFU |
 | `mixtape` | Single node/express service, PVC-backed storage, multiple 3D sound-equipment UIs |
 | `radiola` | The page of Radiola: static files in nginx, through `charts/app`; the app itself runs on the computer of who downloads it |
-| `recife-entregas` | Recife Entregas: static files in nginx, through `charts/app`; the game and its progress live in the browser of who plays |
+| `recifeentregas` | Recife Entregas: static files in nginx, through `charts/app`; the game and its progress live in the browser of who plays |
 | `pegaboi` | Pega Boi: static files in nginx, through `charts/app`; the game and its progress live in the browser of who plays |
 | `gabarito` | Static Vite site behind nginx, no backend; student progress lives in the browser |
 | `sotto` | Client (nginx) + Node server; writes down meetings with Deepgram, keeps words and sound in SQLite and Opus on a PVC, summarizes through 9Router |
