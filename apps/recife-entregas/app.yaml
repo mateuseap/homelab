@@ -10,6 +10,10 @@ size: small
 database: false
 landing: false
 hosts:
-  - host: recife-entregas.lab.mateuseap.com
+  - host: recifeentregas.lab.mateuseap.com
     access: public
     index: true
+  # The address of before. Not a redirect here: the game itself hands the progress kept in the browser to the new one.
+  - host: recife-entregas.lab.mateuseap.com
+    access: public
+    index: false
