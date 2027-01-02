@@ -1,6 +1,6 @@
 # Networking
 
-One node, one IP, many cluster hostnames. This document describes how names reach the node, how the node routes them, how certificates are issued, and the single exception to host-based routing (LiveKit media). Twenty-five applications are self-hosted through this cluster: ChessKernel, PixelHub, Mixtape, Radiola, Gabarito, Sotto, 9Router, Core, Halden and its page, Drop, TCC, three products with production and staging (Capo Aberto, Bem-casado and Licitação na Mão), Origin Labs Landing, the Halora design system site, Bichos, Rabisco, Testemunha, the Compilers showcase, and HomeLab Landing. Supporting hosts expose infrastructure services such as ArgoCD and Grafana. For the decisions behind this design, see [ADR-005](adr/005-wildcard-dns-traefik-sni-routing.md) and [ADR-004](adr/004-cert-manager-http01-vs-dns01.md).
+One node, one IP, many cluster hostnames. This document describes how names reach the node, how the node routes them, how certificates are issued, and the single exception to host-based routing (LiveKit media). Twenty-six applications are self-hosted through this cluster: ChessKernel, PixelHub, Mixtape, Radiola, Gabarito, Sotto, 9Router, Core, Halden and its page, Drop, TCC, three products with production and staging (Capo Aberto, Bem-casado and Licitação na Mão), Origin Labs Landing, the Halora design system site, Bichos, Rabisco, Testemunha, the Compilers showcase, and HomeLab Landing. Supporting hosts expose infrastructure services such as ArgoCD and Grafana. For the decisions behind this design, see [ADR-005](adr/005-wildcard-dns-traefik-sni-routing.md) and [ADR-004](adr/004-cert-manager-http01-vs-dns01.md).
 
 ## Wildcard DNS
 
@@ -32,6 +32,7 @@ flowchart LR
     Traefik -->|pixelhub.lab| PH["pixelhub client"]
     Traefik -->|mixtape.lab| MIX["mixtape"]
     Traefik -->|radiola.lab| RAD["radiola"]
+    Traefik -->|recife-entregas.lab| REC["recife-entregas"]
     Traefik -->|sotto.lab| SOT["sotto"]
     Traefik -->|tcc.lab| TCC["tcc site"]
     Traefik -->|9router.lab| R9R["9router"]
@@ -76,6 +77,7 @@ When an address is pasted in a chat, a crawler opens it to draw a preview. Apps 
 | `licitacaonamao.com.br` (`www` goes to it) | Licitação na Mão, radar of public tenders | one for each: `licitacaonamao-com-br-tls`, `www-licitacaonamao-com-br-tls`; the page and its demo are open; accounts sign in with Google at `core.lab.mateuseap.com/enter/licitacao`, like Drop |
 | `mixtape.lab.mateuseap.com` | Mixtape service | `mixtape-tls` |
 | `radiola.lab.mateuseap.com` | The page of Radiola, a desktop app | made by `charts/app` |
+| `recife-entregas.lab.mateuseap.com` | Recife Entregas, a game in the browser | made by `charts/app` |
 | `sotto.lab.mateuseap.com` | Sotto client and API | `sotto-tls`; app-level bcrypt login; meetings written down while they happen, over a WebSocket |
 | `tcc.lab.mateuseap.com` | TCC site (thesis PDF, slides, notebooks) | `tcc-tls`; app-level bcrypt login, same model as Sotto; `noindex` headers |
 | `capoaberto.com.br`, `www.capoaberto.com.br` | Capo Aberto web and API | Own A records for the `.com.br` hosts; `/api` stripped by a Traefik Middleware |
