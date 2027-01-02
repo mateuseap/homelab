@@ -1,9 +1,9 @@
 # Pega Boi, a game that runs whole in the browser. charts/app turns it into what runs, and checks every field.
-name: pega-boi
+name: pegaboi
 title: Pega Boi
 about: Vaquejada in 3D in the countryside of Pernambuco, in the browser, static files only
 stack: site
-image: ghcr.io/mateuseap/pega-boi
+image: ghcr.io/mateuseap/pegaboi
 private: false
 running: true
 size: small

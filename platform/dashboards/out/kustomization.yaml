@@ -42,6 +42,6 @@ configMapGenerator:
       - Apps/app-monitoring.json
       - Apps/app-argocd.json
       - Apps/app-halden-landing.json
-      - Apps/app-pega-boi.json
+      - Apps/app-pegaboi.json
       - Apps/app-radiola.json
       - Apps/app-recife-entregas.json
