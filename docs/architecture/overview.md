@@ -135,7 +135,7 @@ flowchart LR
     Traefik -- "pixelhub.lab" --> PClient["pixelhub client"]
     Traefik -- "mixtape.lab" --> MClient["mixtape"]
     Traefik -- "radiola.lab" --> RClient["radiola"]
-    Traefik -- "recife-entregas.lab" --> RECC["recife-entregas"]
+    Traefik -- "recifeentregas.lab" --> RECC["recife-entregas"]
     Traefik -- "pegaboi.lab" --> PBOC["pega-boi"]
     Traefik -- "sotto.lab" --> SClient["sotto client"]
     Traefik -- "9router.lab" --> R9C["9router"]
