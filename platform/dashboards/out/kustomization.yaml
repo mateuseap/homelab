@@ -44,4 +44,4 @@ configMapGenerator:
       - Apps/app-halden-landing.json
       - Apps/app-pegaboi.json
       - Apps/app-radiola.json
-      - Apps/app-recife-entregas.json
+      - Apps/app-recifeentregas.json

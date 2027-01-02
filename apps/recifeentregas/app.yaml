@@ -1,9 +1,9 @@
 # Recife Entregas, a game that runs whole in the browser. charts/app turns it into what runs, and checks every field.
-name: recife-entregas
+name: recifeentregas
 title: Recife Entregas
 about: A motorbike game in the real centre of Recife, in the browser, static files only
 stack: site
-image: ghcr.io/mateuseap/recife-entregas
+image: ghcr.io/mateuseap/recifeentregas
 private: false
 running: true
 size: small
@@ -13,7 +13,3 @@ hosts:
   - host: recifeentregas.lab.mateuseap.com
     access: public
     index: true
-  # The address of before. Not a redirect here: the game itself hands the progress kept in the browser to the new one.
-  - host: recife-entregas.lab.mateuseap.com
-    access: public
-    index: false
